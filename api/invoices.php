@@ -1,0 +1,171 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/includes/auth.php';
+
+try {
+    $ctx = get_auth_context();
+    $user = $ctx['user'];
+    if (!$user) {
+        json_err('Unauthorized', 401);
+    }
+
+    $oid = (int)$user['org_id'];
+
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $invoices = query_all('SELECT * FROM invoices WHERE org_id = ? ORDER BY id DESC LIMIT 100', [$oid]);
+        $payments = query_all('SELECT p.*, i.invoice_no, i.customer_name FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE p.org_id = ? ORDER BY p.id DESC LIMIT 100', [$oid]);
+        $tickets = query_all('SELECT t.*, (SELECT COUNT(*) FROM ticket_replies tr WHERE tr.ticket_id = t.id) AS reply_count FROM support_tickets t WHERE t.org_id = ? ORDER BY t.id DESC LIMIT 100', [$oid]);
+        $customerLogins = query_all('SELECT cu.id, cu.full_name, cu.email, cu.phone, cu.is_active, cu.created_at, a.acct_name, a.acct_code FROM customer_users cu JOIN accounts a ON a.id = cu.account_id WHERE cu.org_id = ? ORDER BY cu.id DESC', [$oid]);
+        $accounts = query_all('SELECT id, acct_code, acct_name FROM accounts WHERE org_id = ? ORDER BY acct_name ASC', [$oid]);
+        json_ok(['invoices' => $invoices, 'payments' => $payments, 'tickets' => $tickets, 'customerLogins' => $customerLogins, 'accounts' => $accounts]);
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        json_err('Method not allowed', 405);
+    }
+
+    $body = read_json_body();
+    $action = (string)($body['action'] ?? '');
+
+    if ($action === 'invoice_detail') {
+        $id = (int)($body['id'] ?? 0);
+        $invoice = query_one('SELECT * FROM invoices WHERE id = ? AND org_id = ?', [$id, $oid]);
+        if (!$invoice) {
+            json_err('Invoice not found.', 404);
+        }
+        $details = query_all('SELECT * FROM invoice_details WHERE invoice_id = ? ORDER BY id ASC', [$id]);
+        $payments = query_all('SELECT * FROM payments WHERE invoice_id = ? ORDER BY id DESC', [$id]);
+        json_ok(['invoice' => $invoice, 'details' => $details, 'payments' => $payments]);
+    }
+
+    if ($action === 'invoice_save') {
+        $accountId = !empty($body['account_id']) ? (int)$body['account_id'] : null;
+        $acct = $accountId ? query_one('SELECT acct_name FROM accounts WHERE id = ? AND org_id = ?', [$accountId, $oid]) : null;
+        $customerName = trim((string)($acct['acct_name'] ?? $body['customer_name'] ?? ''));
+        $lines = is_array($body['items'] ?? null) ? $body['items'] : [];
+        if ($customerName === '' || empty($lines)) {
+            json_err('Customer and line items are required.');
+        }
+
+        $sub = 0.0;
+        $tax = 0.0;
+        foreach ($lines as $ln) {
+            $lt = (float)($ln['qty'] ?? 0) * (float)($ln['unit_price'] ?? 0);
+            $sub += $lt;
+            $tax += $lt * ((float)($ln['gst_rate'] ?? 18) / 100);
+        }
+        $grand = round($sub + $tax, 2);
+        $invNo = 'INV-' . date('y') . '-' . random_int(100, 899);
+
+        $invId = with_transaction(function (PDO $pdo) use ($oid, $accountId, $body, $invNo, $customerName, $sub, $tax, $grand, $lines) {
+            $res = tx_exec_run(
+                $pdo,
+                "INSERT INTO invoices (org_id, account_id, po_no, invoice_no, invoice_date, due_date, caseno, quote_no, customer_name, subtotal, tax_total, grand_total, paid_amount, status, notes)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'Unpaid', ?)",
+                [
+                    $oid, $accountId, (string)($body['po_no'] ?? ''), $invNo, date('Y-m-d'),
+                    $body['due_date'] ?? date('Y-m-d', strtotime('+15 days')),
+                    (string)($body['caseno'] ?? ''), (string)($body['quote_no'] ?? ''), $customerName,
+                    round($sub, 2), round($tax, 2), $grand, (string)($body['notes'] ?? ''),
+                ]
+            );
+            $iid = $res['insertId'];
+            foreach ($lines as $ln) {
+                $lt = (float)($ln['qty'] ?? 0) * (float)($ln['unit_price'] ?? 0);
+                tx_exec_run(
+                    $pdo,
+                    'INSERT INTO invoice_details (invoice_id, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                    [$iid, (string)($ln['item_code'] ?? 'ITEM'), (string)($ln['item_name'] ?? 'Item'), (string)($ln['hsn_code'] ?? ''), (float)($ln['qty'] ?? 1), (float)($ln['unit_price'] ?? 0), (float)($ln['gst_rate'] ?? 18), round($lt, 2)]
+                );
+            }
+            return $iid;
+        });
+
+        log_audit($oid, (int)$user['id'], $user['full_name'], 'Invoices', 'Created Invoice', 'Invoice', $invNo, "$customerName (₹$grand)");
+        json_ok(['id' => $invId, 'invoice_no' => $invNo]);
+    }
+
+    if ($action === 'record_payment') {
+        $invoiceId = (int)($body['invoice_id'] ?? 0);
+        $inv = query_one('SELECT * FROM invoices WHERE id = ? AND org_id = ?', [$invoiceId, $oid]);
+        if (!$inv) {
+            json_err('Invoice not found.');
+        }
+        $balance = max(0.0, round((float)$inv['grand_total'] - (float)$inv['paid_amount'], 2));
+        $amount = (float)($body['amount'] ?? $balance);
+        if ($amount <= 0 || $amount > $balance) {
+            json_err("Amount must be between 1 and ₹$balance");
+        }
+
+        $newPaid = round((float)$inv['paid_amount'] + $amount, 2);
+        $newStatus = $newPaid >= (float)$inv['grand_total'] ? 'Paid' : 'Partial';
+        $payNo = 'PAY-' . date('y') . '-' . random_int(1000, 8999);
+
+        exec_run(
+            "INSERT INTO payments (org_id, account_id, invoice_id, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Completed', ?)",
+            [$oid, $inv['account_id'], $invoiceId, $payNo, date('Y-m-d'), $amount, $body['payment_mode'] ?? 'NEFT / RTGS', (string)($body['reference_no'] ?? $payNo), $user['full_name'], (string)($body['notes'] ?? 'Recorded by staff')]
+        );
+        exec_run('UPDATE invoices SET paid_amount = ?, status = ? WHERE id = ?', [$newPaid, $newStatus, $invoiceId]);
+        log_audit($oid, (int)$user['id'], $user['full_name'], 'Invoices', "Recorded Payment ₹$amount", 'Invoice', $inv['invoice_no'], $payNo);
+        json_ok(['payment_no' => $payNo, 'status' => $newStatus]);
+    }
+
+    if ($action === 'ticket_status') {
+        $id = (int)($body['id'] ?? 0);
+        $status = (string)($body['status'] ?? 'Resolved');
+        exec_run('UPDATE support_tickets SET status = ?, updated_at = NOW() WHERE id = ? AND org_id = ?', [$status, $id, $oid]);
+        log_audit($oid, (int)$user['id'], $user['full_name'], 'Support', "Ticket -> $status", 'Ticket', (string)$id);
+        json_ok();
+    }
+
+    if ($action === 'ticket_detail') {
+        $id = (int)($body['id'] ?? 0);
+        $ticket = query_one('SELECT * FROM support_tickets WHERE id = ? AND org_id = ?', [$id, $oid]);
+        if (!$ticket) {
+            json_err('Ticket not found.', 404);
+        }
+        $replies = query_all('SELECT * FROM ticket_replies WHERE ticket_id = ? ORDER BY id ASC', [$id]);
+        json_ok(['ticket' => $ticket, 'replies' => $replies]);
+    }
+
+    if ($action === 'ticket_reply') {
+        $ticketId = (int)($body['ticket_id'] ?? 0);
+        $msg = trim((string)($body['message'] ?? ''));
+        if (!$ticketId || $msg === '') {
+            json_err('Message required.');
+        }
+        exec_run('INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message) VALUES (?, ?, ?, ?, ?)', [$oid, $ticketId, 'staff', $user['full_name'], $msg]);
+        exec_run("UPDATE support_tickets SET status = IF(status = 'Open', 'In Progress', status), updated_at = NOW() WHERE id = ? AND org_id = ?", [$ticketId, $oid]);
+        log_audit($oid, (int)$user['id'], $user['full_name'], 'Support', 'Replied to Ticket', 'Ticket', (string)$ticketId);
+        json_ok();
+    }
+
+    if ($action === 'customer_login_create') {
+        $accountId = (int)($body['account_id'] ?? 0);
+        $fullName = trim((string)($body['full_name'] ?? ''));
+        $email = trim((string)($body['email'] ?? ''));
+        $password = (string)($body['password'] ?? '');
+        if (!$accountId || $fullName === '' || $email === '' || strlen($password) < 6) {
+            json_err('Account, full name, email, and password (min 6 chars) are required.');
+        }
+        $dupS = query_one('SELECT id FROM staff WHERE LOWER(email) = LOWER(?)', [$email]);
+        $dupC = query_one('SELECT id FROM customer_users WHERE LOWER(email) = LOWER(?)', [$email]);
+        if ($dupS || $dupC) {
+            json_err('Email is already registered.');
+        }
+
+        exec_run(
+            'INSERT INTO customer_users (org_id, account_id, full_name, email, phone, password_hash) VALUES (?, ?, ?, ?, ?, ?)',
+            [$oid, $accountId, $fullName, $email, (string)($body['phone'] ?? ''), hash_password_abpt($password)]
+        );
+        log_audit($oid, (int)$user['id'], $user['full_name'], 'CustomerPortal', 'Created Customer Login', 'Customer', $email);
+        notify_org($oid, $user['full_name'], 'Customer Portal Access Created', "Portal login issued for $email", 'CustomerPortal', '/invoices?tab=portals');
+        json_ok(['email' => $email]);
+    }
+
+    json_err('Unknown invoice/support action');
+} catch (Throwable $e) {
+    json_err($e->getMessage(), 500);
+}

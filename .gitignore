@@ -1,13 +1,11 @@
-node_modules/
-.next/
-out/
-data/
+.env
+.env.*
+!.env.example
+includes/config.local.php
 *.sqlite
 *.sqlite*
 *.db
 *.db-*
-.env
-.env*.local
 *.log
 .DS_Store
 Thumbs.db

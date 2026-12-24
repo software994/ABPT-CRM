@@ -2,6 +2,11 @@ node_modules/
 .next/
 out/
 data/
+*.sqlite
+*.sqlite*
+*.db
+*.db-*
+.env
 .env*.local
 *.log
 .DS_Store

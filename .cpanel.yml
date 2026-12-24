@@ -2,9 +2,9 @@
 deployment:
   tasks:
     - export REPOPATH=/home/rahulrsk/repositories/ABPT-CRM
-    - /bin/sh -c 'NV=$(ls -d /home/rahulrsk/nodevenv/repositories/ABPT-CRM/*/bin 2>/dev/null | head -n 1); if [ -n "$NV" ]; then export PATH="$NV:$PATH"; cd $REPOPATH && npm install --omit=dev && npm run build && mkdir -p tmp && touch tmp/restart.txt; fi'
+    - /bin/sh -c 'NV=/home/rahulrsk/nodevenv/repositories/ABPT-CRM/20/bin; [ -d "$NV" ] || NV=$(ls -d /home/rahulrsk/nodevenv/repositories/ABPT-CRM/*/bin 2>/dev/null | sort -V | tail -n 1); if [ -n "$NV" ]; then export PATH="$NV:$PATH"; cd $REPOPATH && npm install --omit=dev && npm run build && mkdir -p tmp && touch tmp/restart.txt; fi'
     - export DEPLOYPATH=/home/rahulrsk/public_html/ABPT-CRM
     - /bin/mkdir -p $DEPLOYPATH/tmp
-    - /bin/cp -R package.json package-lock.json next.config.mjs jsconfig.json server.js src database .env.example $DEPLOYPATH/
-    - /bin/sh -c 'NV=$(ls -d /home/rahulrsk/nodevenv/public_html/ABPT-CRM/*/bin 2>/dev/null | head -n 1); if [ -n "$NV" ]; then export PATH="$NV:$PATH"; cd $DEPLOYPATH && npm install --omit=dev && npm run build; fi'
+    - /bin/cp -R package.json package-lock.json next.config.mjs jsconfig.json server.js src .env.example .nvmrc .npmrc $DEPLOYPATH/
+    - /bin/sh -c 'NV=/home/rahulrsk/nodevenv/public_html/ABPT-CRM/20/bin; [ -d "$NV" ] || NV=$(ls -d /home/rahulrsk/nodevenv/public_html/ABPT-CRM/*/bin 2>/dev/null | sort -V | tail -n 1); if [ -n "$NV" ]; then export PATH="$NV:$PATH"; cd $DEPLOYPATH && npm install --omit=dev && npm run build; fi'
     - /bin/touch $DEPLOYPATH/tmp/restart.txt

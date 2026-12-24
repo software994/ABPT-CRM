@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import fs from 'fs';
+import path from 'path';
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { NextResponse } from 'next/server';
@@ -55,16 +56,18 @@ export async function POST(req) {
     : repoDir;
 
   try {
+    const nodeBin = path.dirname(process.execPath);
     const cmds = [
+      `export PATH="${nodeBin}:$PATH"`,
       `cd "${repoDir}" && git pull origin main`,
       ...(appDir !== repoDir
-        ? [`cp -R "${repoDir}/package.json" "${repoDir}/package-lock.json" "${repoDir}/next.config.mjs" "${repoDir}/jsconfig.json" "${repoDir}/server.js" "${repoDir}/src" "${repoDir}/database" "${appDir}/"`]
+        ? [`cp -R "${repoDir}/package.json" "${repoDir}/package-lock.json" "${repoDir}/next.config.mjs" "${repoDir}/jsconfig.json" "${repoDir}/server.js" "${repoDir}/src" "${repoDir}/.nvmrc" "${repoDir}/.npmrc" "${appDir}/"`]
         : []),
       `cd "${appDir}" && npm install --omit=dev && npm run build && mkdir -p tmp && touch tmp/restart.txt`,
     ];
 
     const { stdout, stderr } = await execAsync(cmds.join(' && '), { maxBuffer: 1024 * 1024 * 4 });
-    return NextResponse.json({ ok: true, repoDir, appDir, log: stdout.slice(-1500), stderr: stderr.slice(-500) });
+    return NextResponse.json({ ok: true, repoDir, appDir, node: process.version, log: stdout.slice(-1500), stderr: stderr.slice(-500) });
   } catch (err) {
     return NextResponse.json({ ok: false, error: err.message }, { status: 500 });
   }

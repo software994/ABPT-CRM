@@ -24,6 +24,7 @@ export async function GET() {
       node: process.version,
       latency_ms: Date.now() - started,
       config: {
+        mode: cfg.mode,
         host: cfg.host,
         port: cfg.port,
         database: verRows[0]?.active_db || cfg.database,

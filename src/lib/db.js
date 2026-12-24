@@ -3,6 +3,16 @@ import mysql from 'mysql2/promise';
 
 const globalForDb = globalThis;
 
+function resolveBridgeConfig() {
+  const url = String(process.env.DB_BRIDGE_URL || '').trim();
+  const key = String(process.env.DB_BRIDGE_KEY || '').trim();
+  return {
+    enabled: Boolean(url),
+    url,
+    key,
+  };
+}
+
 function resolveDbConfig() {
   const rawUrl = process.env.DATABASE_URL || process.env.MYSQL_URL || '';
   if (rawUrl) {
@@ -47,8 +57,28 @@ function resolveDbConfig() {
 }
 
 export function getDbConfigSummary() {
+  const bridge = resolveBridgeConfig();
+  if (bridge.enabled) {
+    let bridgeHost = bridge.url;
+    try {
+      bridgeHost = new URL(bridge.url).host;
+    } catch {}
+    return {
+      mode: 'https_bridge',
+      host: bridgeHost,
+      port: 443,
+      database: process.env.DB_NAME || 'rahulrsk_abptone',
+      userConfigured: Boolean(bridge.key),
+      passwordConfigured: Boolean(bridge.key),
+      sslEnabled: bridge.url.startsWith('https://'),
+      source: 'DB_BRIDGE_URL',
+      configured: Boolean(bridge.url && bridge.key),
+    };
+  }
+
   const cfg = resolveDbConfig();
   return {
+    mode: 'direct_mysql',
     host: cfg.host,
     port: cfg.port,
     database: cfg.database,
@@ -65,8 +95,12 @@ export function formatDbError(err) {
   const message = err?.message || 'Database connection failed';
   let hint = 'Verify DB_HOST, DB_PORT, DB_NAME, DB_USER, and DB_PASS in Vercel Project Environment Variables.';
 
-  if (code === 'ETIMEDOUT' || code === 'ECONNREFUSED' || code === 'EHOSTUNREACH') {
-    hint = 'MySQL server unreachable from Vercel. In cPanel -> Remote MySQL, add "%" to allow Vercel dynamic IPs and ensure port 3306 is open in server firewall.';
+  if (code === 'BRIDGE_AUTH_ERROR') {
+    hint = 'DB_BRIDGE_KEY in Vercel does not match BRIDGE_SECRET inside cpanel-bridge/abpt-db-bridge.php.';
+  } else if (code === 'BRIDGE_HTTP_ERROR') {
+    hint = 'Ensure abpt-db-bridge.php is uploaded to cPanel public_html and DB_BRIDGE_URL is correct.';
+  } else if (code === 'ETIMEDOUT' || code === 'ECONNREFUSED' || code === 'EHOSTUNREACH') {
+    hint = 'MySQL port 3306 is unreachable from Vercel. Either open port 3306 in server firewall OR set DB_BRIDGE_URL + DB_BRIDGE_KEY using cpanel-bridge/abpt-db-bridge.php.';
   } else if (code === 'ENOTFOUND') {
     hint = 'DB_HOST hostname could not be resolved. Use the server IP or valid MySQL hostname.';
   } else if (code === 'ER_ACCESS_DENIED_ERROR') {
@@ -80,7 +114,73 @@ export function formatDbError(err) {
   return { code, message, hint };
 }
 
+async function callBridge(action, payload = {}) {
+  const bridge = resolveBridgeConfig();
+  if (!bridge.url || !bridge.key) {
+    const err = new Error('DB_BRIDGE_URL or DB_BRIDGE_KEY is missing.');
+    err.code = 'BRIDGE_HTTP_ERROR';
+    throw err;
+  }
+
+  const encoded = Buffer.from(JSON.stringify({ action, ...payload }), 'utf8').toString('base64');
+  let res;
+  try {
+    res = await fetch(bridge.url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Bridge-Key': bridge.key,
+        Authorization: `Bearer ${bridge.key}`,
+      },
+      body: JSON.stringify({ b64: encoded }),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (fetchErr) {
+    const err = new Error(fetchErr?.message || 'Bridge network failure');
+    err.code = fetchErr?.name === 'TimeoutError' ? 'ETIMEDOUT' : 'BRIDGE_HTTP_ERROR';
+    throw err;
+  }
+
+  const data = await res.json().catch(() => ({ ok: false, error: `Invalid bridge JSON (HTTP ${res.status})` }));
+  if (!res.ok || !data.ok) {
+    const err = new Error(data.error || `Bridge HTTP ${res.status}`);
+    err.code = res.status === 401 ? 'BRIDGE_AUTH_ERROR' : data.code || 'BRIDGE_HTTP_ERROR';
+    throw err;
+  }
+  return data;
+}
+
+function createBridgeAdapter() {
+  return {
+    isBridge: true,
+    async execute(sql, params = []) {
+      const data = await callBridge('exec', { sql, params });
+      if (/^\s*(SELECT|SHOW|DESCRIBE|EXPLAIN)\b/i.test(sql)) {
+        return [data.rows || []];
+      }
+      return [{ insertId: Number(data.insertId || 0), affectedRows: Number(data.affectedRows || 0) }];
+    },
+    async query(sql) {
+      const trimmed = String(sql || '').trim();
+      if (/^\s*(SELECT|SHOW|DESCRIBE|EXPLAIN)\b/i.test(trimmed) && !trimmed.includes(';\n')) {
+        const data = await callBridge('exec', { sql: trimmed, params: [] });
+        return [data.rows || []];
+      }
+      await callBridge('batch', { sql: trimmed });
+      return [[]];
+    },
+  };
+}
+
 function getPool() {
+  const bridge = resolveBridgeConfig();
+  if (bridge.enabled) {
+    if (!globalForDb.__abptBridgeAdapter) {
+      globalForDb.__abptBridgeAdapter = createBridgeAdapter();
+    }
+    return globalForDb.__abptBridgeAdapter;
+  }
   if (!globalForDb.__abptMysqlPool) {
     const cfg = resolveDbConfig();
     if (!cfg.user) {
@@ -159,6 +259,23 @@ export async function execRun(sql, params = []) {
 
 export async function withTransaction(fn) {
   const pool = await ensureDb();
+  if (pool.isBridge) {
+    const tx = {
+      async queryAll(sql, params = []) {
+        const [rows] = await pool.execute(sql, params);
+        return rows;
+      },
+      async queryOne(sql, params = []) {
+        const [rows] = await pool.execute(sql, params);
+        return rows[0] || null;
+      },
+      async execRun(sql, params = []) {
+        const [res] = await pool.execute(sql, params);
+        return { insertId: Number(res.insertId || 0), affectedRows: Number(res.affectedRows || 0) };
+      },
+    };
+    return fn(tx);
+  }
   const conn = await pool.getConnection();
   await conn.beginTransaction();
   const tx = {

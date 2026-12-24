@@ -1,444 +1,484 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import crypto from 'node:crypto';
-import { DatabaseSync } from 'node:sqlite';
-
-const DEFAULT_CPANEL_DATA = '/home/rahulrsk/abpt_data';
-const DATA_DIR =
-  process.env.ABPT_DATA_DIR ||
-  (fs.existsSync(DEFAULT_CPANEL_DATA) ? DEFAULT_CPANEL_DATA : path.join(process.cwd(), 'data'));
-const DB_PATH = path.join(DATA_DIR, 'abpt_crm.sqlite');
+import mysql from 'mysql2/promise';
 
 const globalForDb = globalThis;
 
-export function getDb() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+function getPool() {
+  if (!globalForDb.__abptMysqlPool) {
+    globalForDb.__abptMysqlPool = mysql.createPool({
+      host: process.env.DB_HOST || 'localhost',
+      port: Number(process.env.DB_PORT || 3306),
+      database: process.env.DB_NAME || 'rahulrsk_abptone',
+      user: process.env.DB_USER || '',
+      password: process.env.DB_PASS || '',
+      waitForConnections: true,
+      connectionLimit: 10,
+      dateStrings: true,
+      multipleStatements: true,
+    });
   }
-  if (!globalForDb.__abptDb || !fs.existsSync(DB_PATH)) {
-    const db = new DatabaseSync(DB_PATH);
-    db.exec(`
-      PRAGMA journal_mode = WAL;
-      PRAGMA synchronous = NORMAL;
-      PRAGMA foreign_keys = ON;
-    `);
-    initSchema(db);
-    seedRolesIfEmpty(db);
-    seedCustomerPortalIfEmpty(db);
-    globalForDb.__abptDb = db;
-  }
-  return globalForDb.__abptDb;
+  return globalForDb.__abptMysqlPool;
 }
 
-export function resetDbConnection() {
-  if (globalForDb.__abptDb) {
-    try {
-      globalForDb.__abptDb.close();
-    } catch {}
-    globalForDb.__abptDb = null;
+export async function ensureDb() {
+  const pool = getPool();
+  if (!globalForDb.__abptMysqlReady) {
+    globalForDb.__abptMysqlReady = (async () => {
+      await initSchema(pool);
+      await seedRolesIfEmpty(pool);
+      await seedCustomerPortalIfEmpty(pool);
+      return pool;
+    })().catch((err) => {
+      globalForDb.__abptMysqlReady = null;
+      throw err;
+    });
+  }
+  return globalForDb.__abptMysqlReady;
+}
+
+export async function queryAll(sql, params = []) {
+  const pool = await ensureDb();
+  const [rows] = await pool.execute(sql, params);
+  return rows;
+}
+
+export async function queryOne(sql, params = []) {
+  const rows = await queryAll(sql, params);
+  return rows[0] || null;
+}
+
+export async function execRun(sql, params = []) {
+  const pool = await ensureDb();
+  const [res] = await pool.execute(sql, params);
+  return { insertId: Number(res.insertId || 0), affectedRows: Number(res.affectedRows || 0) };
+}
+
+export async function withTransaction(fn) {
+  const pool = await ensureDb();
+  const conn = await pool.getConnection();
+  await conn.beginTransaction();
+  const tx = {
+    async queryAll(sql, params = []) {
+      const [rows] = await conn.execute(sql, params);
+      return rows;
+    },
+    async queryOne(sql, params = []) {
+      const [rows] = await conn.execute(sql, params);
+      return rows[0] || null;
+    },
+    async execRun(sql, params = []) {
+      const [res] = await conn.execute(sql, params);
+      return { insertId: Number(res.insertId || 0), affectedRows: Number(res.affectedRows || 0) };
+    },
+  };
+  try {
+    const out = await fn(tx);
+    await conn.commit();
+    return out;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
   }
 }
 
-function initSchema(db) {
-  db.exec(`
+async function initSchema(pool) {
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS organizations (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_code TEXT UNIQUE NOT NULL,
-      company_name TEXT NOT NULL,
-      gstin TEXT DEFAULT '',
-      financial_year TEXT DEFAULT '2026-2027',
-      currency TEXT DEFAULT 'INR',
-      warehouse_name TEXT DEFAULT 'Main Warehouse',
-      location_format TEXT DEFAULT 'Zone-Aisle-Rack-Bin',
-      location_separator TEXT DEFAULT '-',
-      location_segments_json TEXT DEFAULT '["Zone","Aisle","Rack","Bin"]',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_code VARCHAR(32) NOT NULL UNIQUE,
+      company_name VARCHAR(255) NOT NULL,
+      gstin VARCHAR(64) DEFAULT '',
+      financial_year VARCHAR(32) DEFAULT '2026-2027',
+      currency VARCHAR(16) DEFAULT 'INR',
+      warehouse_name VARCHAR(150) DEFAULT 'Main Warehouse',
+      location_format VARCHAR(150) DEFAULT 'Zone-Aisle-Rack-Bin',
+      location_separator VARCHAR(8) DEFAULT '-',
+      location_segments_json TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS roles (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      role_key TEXT UNIQUE NOT NULL,
-      role_name TEXT NOT NULL,
-      description TEXT DEFAULT ''
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      role_key VARCHAR(64) NOT NULL UNIQUE,
+      role_name VARCHAR(120) NOT NULL,
+      description VARCHAR(255) DEFAULT ''
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS role_permissions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      role_id INTEGER NOT NULL,
-      module_key TEXT NOT NULL,
-      can_view INTEGER DEFAULT 1,
-      can_create INTEGER DEFAULT 0,
-      can_edit INTEGER DEFAULT 0,
-      can_approve INTEGER DEFAULT 0,
-      can_delete INTEGER DEFAULT 0,
-      UNIQUE(role_id, module_key),
-      FOREIGN KEY(role_id) REFERENCES roles(id) ON DELETE CASCADE
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      role_id INT NOT NULL,
+      module_key VARCHAR(64) NOT NULL,
+      can_view TINYINT(1) DEFAULT 1,
+      can_create TINYINT(1) DEFAULT 0,
+      can_edit TINYINT(1) DEFAULT 0,
+      can_approve TINYINT(1) DEFAULT 0,
+      can_delete TINYINT(1) DEFAULT 0,
+      UNIQUE KEY uq_role_mod (role_id, module_key),
+      CONSTRAINT fk_rp_role FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS staff (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      emp_code TEXT NOT NULL,
-      full_name TEXT NOT NULL,
-      email TEXT UNIQUE NOT NULL,
-      phone TEXT DEFAULT '',
-      password_hash TEXT NOT NULL,
-      role_id INTEGER NOT NULL,
-      branch TEXT DEFAULT 'Head Office',
-      is_active INTEGER DEFAULT 1,
-      onboarding_done INTEGER DEFAULT 0,
-      tutorial_done INTEGER DEFAULT 0,
-      theme_key TEXT DEFAULT 'cobalt',
-      custom_primary TEXT DEFAULT '#044c9d',
-      custom_accent TEXT DEFAULT '#0ca1f6',
-      custom_sidebar TEXT DEFAULT '#02264e',
-      header_layout TEXT DEFAULT 'horizontal',
-      font_scale TEXT DEFAULT 'small',
-      leads_view_pref TEXT DEFAULT 'accordion',
-      dismissed_welcome INTEGER DEFAULT 0,
-      created_at TEXT DEFAULT (datetime('now')),
-      FOREIGN KEY(org_id) REFERENCES organizations(id) ON DELETE CASCADE,
-      FOREIGN KEY(role_id) REFERENCES roles(id)
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      emp_code VARCHAR(32) NOT NULL,
+      full_name VARCHAR(150) NOT NULL,
+      email VARCHAR(190) NOT NULL UNIQUE,
+      phone VARCHAR(40) DEFAULT '',
+      password_hash VARCHAR(255) NOT NULL,
+      role_id INT NOT NULL,
+      branch VARCHAR(100) DEFAULT 'Head Office',
+      is_active TINYINT(1) DEFAULT 1,
+      onboarding_done TINYINT(1) DEFAULT 0,
+      tutorial_done TINYINT(1) DEFAULT 0,
+      theme_key VARCHAR(32) DEFAULT 'cobalt',
+      custom_primary VARCHAR(16) DEFAULT '#044c9d',
+      custom_accent VARCHAR(16) DEFAULT '#0ca1f6',
+      custom_sidebar VARCHAR(16) DEFAULT '#02264e',
+      header_layout VARCHAR(24) DEFAULT 'horizontal',
+      font_scale VARCHAR(24) DEFAULT 'small',
+      leads_view_pref VARCHAR(24) DEFAULT 'accordion',
+      dismissed_welcome TINYINT(1) DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT fk_staff_org FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE,
+      CONSTRAINT fk_staff_role FOREIGN KEY (role_id) REFERENCES roles(id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS staff_sessions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      session_token TEXT UNIQUE NOT NULL,
-      staff_id INTEGER NOT NULL,
-      ip_address TEXT DEFAULT '127.0.0.1',
-      user_agent TEXT DEFAULT '',
-      is_active INTEGER DEFAULT 1,
-      login_at TEXT DEFAULT (datetime('now')),
-      last_seen_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      session_token VARCHAR(96) NOT NULL UNIQUE,
+      staff_id INT NOT NULL,
+      ip_address VARCHAR(64) DEFAULT '127.0.0.1',
+      user_agent VARCHAR(255) DEFAULT '',
+      is_active TINYINT(1) DEFAULT 1,
+      login_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_ss_org (org_id, is_active)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS accounts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      acct_code TEXT NOT NULL,
-      acct_name TEXT NOT NULL,
-      industry TEXT DEFAULT '',
-      gstin TEXT DEFAULT '',
-      city TEXT DEFAULT '',
-      phone TEXT DEFAULT '',
-      credit_limit REAL DEFAULT 0,
-      health_score INTEGER DEFAULT 85,
-      owner_id INTEGER,
-      created_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      acct_code VARCHAR(32) NOT NULL,
+      acct_name VARCHAR(255) NOT NULL,
+      industry VARCHAR(120) DEFAULT '',
+      gstin VARCHAR(64) DEFAULT '',
+      city VARCHAR(100) DEFAULT '',
+      phone VARCHAR(40) DEFAULT '',
+      credit_limit DECIMAL(14,2) DEFAULT 0.00,
+      health_score INT DEFAULT 85,
+      owner_id INT DEFAULT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_accounts_org (org_id, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS contacts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      account_id INTEGER,
-      assigned_sales_id INTEGER,
-      full_name TEXT NOT NULL,
-      designation TEXT DEFAULT '',
-      email TEXT DEFAULT '',
-      phone TEXT DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      account_id INT DEFAULT NULL,
+      assigned_sales_id INT DEFAULT NULL,
+      full_name VARCHAR(150) NOT NULL,
+      designation VARCHAR(120) DEFAULT '',
+      email VARCHAR(190) DEFAULT '',
+      phone VARCHAR(40) DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_contacts_org_acct (org_id, account_id, assigned_sales_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS leads (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      caseno TEXT NOT NULL,
-      title TEXT NOT NULL,
-      customer_po_no TEXT DEFAULT '',
-      item_name TEXT DEFAULT '',
-      item_desc TEXT DEFAULT '',
-      order_qty REAL DEFAULT 0,
-      delivery_qty REAL DEFAULT 0,
-      expected_date TEXT DEFAULT '',
-      account_id INTEGER,
-      contact_id INTEGER,
-      assigned_sales_id INTEGER,
-      lead_quality TEXT DEFAULT 'Raw',
-      lead_source TEXT DEFAULT 'Direct',
-      stage TEXT DEFAULT 'New',
-      expected_value REAL DEFAULT 0,
-      probability INTEGER DEFAULT 20,
-      next_followup_date TEXT DEFAULT '',
-      priority TEXT DEFAULT 'Medium',
-      notes TEXT DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now')),
-      updated_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      caseno VARCHAR(40) NOT NULL,
+      title VARCHAR(255) NOT NULL,
+      customer_po_no VARCHAR(80) DEFAULT '',
+      item_name VARCHAR(255) DEFAULT '',
+      item_desc TEXT,
+      order_qty DECIMAL(12,2) DEFAULT 0.00,
+      delivery_qty DECIMAL(12,2) DEFAULT 0.00,
+      expected_date VARCHAR(20) DEFAULT '',
+      account_id INT DEFAULT NULL,
+      contact_id INT DEFAULT NULL,
+      assigned_sales_id INT DEFAULT NULL,
+      lead_quality VARCHAR(32) DEFAULT 'Raw',
+      lead_source VARCHAR(64) DEFAULT 'Direct',
+      stage VARCHAR(64) DEFAULT 'New',
+      expected_value DECIMAL(14,2) DEFAULT 0.00,
+      probability INT DEFAULT 20,
+      next_followup_date VARCHAR(20) DEFAULT '',
+      priority VARCHAR(32) DEFAULT 'Medium',
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      KEY idx_leads_org_stage (org_id, stage, id),
+      KEY idx_leads_org_sales (org_id, assigned_sales_id, stage),
+      KEY idx_leads_org_followup (org_id, next_followup_date),
+      KEY idx_leads_org_quality (org_id, lead_quality)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS lead_activities (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      lead_id INTEGER NOT NULL,
-      caseno TEXT DEFAULT '',
-      activity_type TEXT NOT NULL,
-      summary TEXT NOT NULL,
-      notes TEXT DEFAULT '',
-      next_followup_date TEXT DEFAULT '',
-      staff_id INTEGER,
-      staff_name TEXT DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      lead_id INT NOT NULL,
+      caseno VARCHAR(40) DEFAULT '',
+      activity_type VARCHAR(40) NOT NULL,
+      summary VARCHAR(255) NOT NULL,
+      notes TEXT,
+      next_followup_date VARCHAR(20) DEFAULT '',
+      staff_id INT DEFAULT NULL,
+      staff_name VARCHAR(150) DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_la_lead (org_id, lead_id, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-    -- Master-Detail Pair: Quotes + Quote Details
     CREATE TABLE IF NOT EXISTS quotes (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      quote_no TEXT NOT NULL,
-      revision_no INTEGER DEFAULT 1,
-      quote_date TEXT NOT NULL,
-      lead_id INTEGER,
-      caseno TEXT DEFAULT '',
-      customer_name TEXT NOT NULL,
-      sales_person TEXT DEFAULT '',
-      created_by INTEGER,
-      status TEXT DEFAULT 'Draft',
-      validity_days INTEGER DEFAULT 15,
-      subtotal REAL DEFAULT 0,
-      tax_total REAL DEFAULT 0,
-      grand_total REAL DEFAULT 0,
-      notes TEXT DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      quote_no VARCHAR(40) NOT NULL,
+      revision_no INT DEFAULT 1,
+      quote_date VARCHAR(20) NOT NULL,
+      lead_id INT DEFAULT NULL,
+      caseno VARCHAR(40) DEFAULT '',
+      customer_name VARCHAR(255) NOT NULL,
+      sales_person VARCHAR(150) DEFAULT '',
+      created_by INT DEFAULT NULL,
+      status VARCHAR(48) DEFAULT 'Draft',
+      validity_days INT DEFAULT 15,
+      subtotal DECIMAL(14,2) DEFAULT 0.00,
+      tax_total DECIMAL(14,2) DEFAULT 0.00,
+      grand_total DECIMAL(14,2) DEFAULT 0.00,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_quotes_org_status (org_id, status, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS quote_details (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      quote_id INTEGER NOT NULL,
-      item_id INTEGER,
-      item_code TEXT NOT NULL,
-      item_name TEXT NOT NULL,
-      make TEXT DEFAULT '',
-      hsn_code TEXT DEFAULT '',
-      qty REAL NOT NULL,
-      unit_price REAL NOT NULL,
-      gst_rate REAL DEFAULT 18,
-      line_total REAL NOT NULL,
-      FOREIGN KEY(quote_id) REFERENCES quotes(id) ON DELETE CASCADE
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      quote_id INT NOT NULL,
+      item_id INT DEFAULT NULL,
+      item_code VARCHAR(80) NOT NULL,
+      item_name VARCHAR(255) NOT NULL,
+      make VARCHAR(100) DEFAULT '',
+      hsn_code VARCHAR(32) DEFAULT '',
+      qty DECIMAL(12,2) NOT NULL,
+      unit_price DECIMAL(14,2) NOT NULL,
+      gst_rate DECIMAL(6,2) DEFAULT 18.00,
+      line_total DECIMAL(14,2) NOT NULL,
+      CONSTRAINT fk_qd_quote FOREIGN KEY (quote_id) REFERENCES quotes(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-    -- Item Master & Warehouse Bin Schema
     CREATE TABLE IF NOT EXISTS item_custom_columns (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      col_key TEXT NOT NULL,
-      col_label TEXT NOT NULL,
-      col_type TEXT DEFAULT 'text',
-      sort_order INTEGER DEFAULT 0,
-      UNIQUE(org_id, col_key)
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      col_key VARCHAR(64) NOT NULL,
+      col_label VARCHAR(120) NOT NULL,
+      col_type VARCHAR(24) DEFAULT 'text',
+      sort_order INT DEFAULT 0,
+      UNIQUE KEY uq_icc_org_key (org_id, col_key)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS items (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      item_code TEXT NOT NULL,
-      barcode TEXT DEFAULT '',
-      name TEXT NOT NULL,
-      description TEXT DEFAULT '',
-      make TEXT DEFAULT '',
-      category TEXT DEFAULT '',
-      hsn_code TEXT DEFAULT '',
-      unit TEXT DEFAULT 'PCS',
-      stock_qty REAL DEFAULT 0,
-      allocated_qty REAL DEFAULT 0,
-      reorder_level REAL DEFAULT 5,
-      unit_cost REAL DEFAULT 0,
-      selling_price REAL DEFAULT 0,
-      gst_rate REAL DEFAULT 18,
-      location_zone TEXT DEFAULT 'General',
-      warehouse_bin TEXT DEFAULT '',
-      custom_data_json TEXT DEFAULT '{}',
-      updated_at TEXT DEFAULT (datetime('now')),
-      UNIQUE(org_id, item_code)
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      item_code VARCHAR(80) NOT NULL,
+      barcode VARCHAR(80) DEFAULT '',
+      name VARCHAR(255) NOT NULL,
+      description TEXT,
+      make VARCHAR(100) DEFAULT '',
+      category VARCHAR(100) DEFAULT '',
+      hsn_code VARCHAR(32) DEFAULT '',
+      unit VARCHAR(24) DEFAULT 'PCS',
+      stock_qty DECIMAL(12,2) DEFAULT 0.00,
+      allocated_qty DECIMAL(12,2) DEFAULT 0.00,
+      reorder_level DECIMAL(12,2) DEFAULT 5.00,
+      unit_cost DECIMAL(14,2) DEFAULT 0.00,
+      selling_price DECIMAL(14,2) DEFAULT 0.00,
+      gst_rate DECIMAL(6,2) DEFAULT 18.00,
+      location_zone VARCHAR(64) DEFAULT 'General',
+      warehouse_bin VARCHAR(100) DEFAULT '',
+      custom_data_json TEXT,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_item_org_code (org_id, item_code),
+      KEY idx_items_org_code (org_id, item_code, make)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS stock_movements (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      item_id INTEGER NOT NULL,
-      item_code TEXT NOT NULL,
-      item_name TEXT NOT NULL,
-      movement_type TEXT NOT NULL,
-      qty_change REAL NOT NULL,
-      balance_after REAL NOT NULL,
-      location_code TEXT DEFAULT '',
-      guidance_note TEXT DEFAULT '',
-      reference_no TEXT DEFAULT '',
-      staff_name TEXT DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      item_id INT NOT NULL,
+      item_code VARCHAR(80) NOT NULL,
+      item_name VARCHAR(255) NOT NULL,
+      movement_type VARCHAR(64) NOT NULL,
+      qty_change DECIMAL(12,2) NOT NULL,
+      balance_after DECIMAL(12,2) NOT NULL,
+      location_code VARCHAR(100) DEFAULT '',
+      guidance_note VARCHAR(255) DEFAULT '',
+      reference_no VARCHAR(64) DEFAULT '',
+      staff_name VARCHAR(150) DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS notifications (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      target_staff_id INTEGER DEFAULT 0,
-      sender_name TEXT DEFAULT 'System',
-      title TEXT NOT NULL,
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      target_staff_id INT DEFAULT 0,
+      sender_name VARCHAR(150) DEFAULT 'System',
+      title VARCHAR(255) NOT NULL,
       message TEXT NOT NULL,
-      category TEXT DEFAULT 'General',
-      route TEXT DEFAULT '/dashboard',
-      is_read INTEGER DEFAULT 0,
-      created_at TEXT DEFAULT (datetime('now'))
-    );
+      category VARCHAR(64) DEFAULT 'General',
+      route VARCHAR(120) DEFAULT '/dashboard',
+      is_read TINYINT(1) DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_notif_org (org_id, target_staff_id, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS module_settings (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      module_key TEXT NOT NULL,
-      setting_key TEXT NOT NULL,
-      setting_label TEXT NOT NULL,
-      setting_value TEXT DEFAULT '',
-      setting_type TEXT DEFAULT 'text',
-      UNIQUE(org_id, module_key, setting_key)
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      module_key VARCHAR(64) NOT NULL,
+      setting_key VARCHAR(80) NOT NULL,
+      setting_label VARCHAR(180) NOT NULL,
+      setting_value VARCHAR(255) DEFAULT '',
+      setting_type VARCHAR(24) DEFAULT 'text',
+      UNIQUE KEY uq_ms_org_key (org_id, module_key, setting_key)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS audit_logs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      staff_id INTEGER,
-      staff_name TEXT DEFAULT 'System',
-      module TEXT NOT NULL,
-      action TEXT NOT NULL,
-      entity_type TEXT DEFAULT '',
-      entity_id TEXT DEFAULT '',
-      details TEXT DEFAULT '',
-      ip_address TEXT DEFAULT '127.0.0.1',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      staff_id INT DEFAULT NULL,
+      staff_name VARCHAR(150) DEFAULT 'System',
+      module VARCHAR(64) NOT NULL,
+      action VARCHAR(120) NOT NULL,
+      entity_type VARCHAR(64) DEFAULT '',
+      entity_id VARCHAR(80) DEFAULT '',
+      details TEXT,
+      ip_address VARCHAR(64) DEFAULT '127.0.0.1',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_audit_org (org_id, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-    -- Customer Portal Users & Sessions
     CREATE TABLE IF NOT EXISTS customer_users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      account_id INTEGER NOT NULL,
-      full_name TEXT NOT NULL,
-      email TEXT UNIQUE NOT NULL,
-      phone TEXT DEFAULT '',
-      password_hash TEXT NOT NULL,
-      is_active INTEGER DEFAULT 1,
-      theme_key TEXT DEFAULT 'cobalt',
-      custom_primary TEXT DEFAULT '#044c9d',
-      custom_accent TEXT DEFAULT '#0ca1f6',
-      custom_sidebar TEXT DEFAULT '#02264e',
-      header_layout TEXT DEFAULT 'horizontal',
-      font_scale TEXT DEFAULT 'small',
-      created_at TEXT DEFAULT (datetime('now')),
-      FOREIGN KEY(org_id) REFERENCES organizations(id) ON DELETE CASCADE,
-      FOREIGN KEY(account_id) REFERENCES accounts(id) ON DELETE CASCADE
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      account_id INT NOT NULL,
+      full_name VARCHAR(150) NOT NULL,
+      email VARCHAR(190) NOT NULL UNIQUE,
+      phone VARCHAR(40) DEFAULT '',
+      password_hash VARCHAR(255) NOT NULL,
+      is_active TINYINT(1) DEFAULT 1,
+      theme_key VARCHAR(32) DEFAULT 'cobalt',
+      custom_primary VARCHAR(16) DEFAULT '#044c9d',
+      custom_accent VARCHAR(16) DEFAULT '#0ca1f6',
+      custom_sidebar VARCHAR(16) DEFAULT '#02264e',
+      header_layout VARCHAR(24) DEFAULT 'horizontal',
+      font_scale VARCHAR(24) DEFAULT 'small',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT fk_cu_org FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE,
+      CONSTRAINT fk_cu_acct FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS customer_sessions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      customer_id INTEGER NOT NULL,
-      session_token TEXT UNIQUE NOT NULL,
-      ip_address TEXT DEFAULT '127.0.0.1',
-      user_agent TEXT DEFAULT '',
-      is_active INTEGER DEFAULT 1,
-      login_at TEXT DEFAULT (datetime('now')),
-      last_seen_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      customer_id INT NOT NULL,
+      session_token VARCHAR(96) NOT NULL UNIQUE,
+      ip_address VARCHAR(64) DEFAULT '127.0.0.1',
+      user_agent VARCHAR(255) DEFAULT '',
+      is_active TINYINT(1) DEFAULT 1,
+      login_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-    -- Master-Detail Pair: Invoices + Invoice Details & Balance Payments
     CREATE TABLE IF NOT EXISTS invoices (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      account_id INTEGER,
-      po_no TEXT DEFAULT '',
-      invoice_no TEXT NOT NULL,
-      invoice_date TEXT NOT NULL,
-      due_date TEXT DEFAULT '',
-      caseno TEXT DEFAULT '',
-      quote_no TEXT DEFAULT '',
-      customer_name TEXT NOT NULL,
-      subtotal REAL DEFAULT 0,
-      tax_total REAL DEFAULT 0,
-      grand_total REAL DEFAULT 0,
-      paid_amount REAL DEFAULT 0,
-      status TEXT DEFAULT 'Unpaid',
-      notes TEXT DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      account_id INT DEFAULT NULL,
+      po_no VARCHAR(80) DEFAULT '',
+      invoice_no VARCHAR(40) NOT NULL,
+      invoice_date VARCHAR(20) NOT NULL,
+      due_date VARCHAR(20) DEFAULT '',
+      caseno VARCHAR(40) DEFAULT '',
+      quote_no VARCHAR(40) DEFAULT '',
+      customer_name VARCHAR(255) NOT NULL,
+      subtotal DECIMAL(14,2) DEFAULT 0.00,
+      tax_total DECIMAL(14,2) DEFAULT 0.00,
+      grand_total DECIMAL(14,2) DEFAULT 0.00,
+      paid_amount DECIMAL(14,2) DEFAULT 0.00,
+      status VARCHAR(32) DEFAULT 'Unpaid',
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_invoices_org_acct (org_id, account_id, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS invoice_details (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      invoice_id INTEGER NOT NULL,
-      item_code TEXT NOT NULL,
-      item_name TEXT NOT NULL,
-      hsn_code TEXT DEFAULT '',
-      qty REAL NOT NULL,
-      unit_price REAL NOT NULL,
-      gst_rate REAL DEFAULT 18,
-      line_total REAL NOT NULL,
-      FOREIGN KEY(invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      invoice_id INT NOT NULL,
+      item_code VARCHAR(80) NOT NULL,
+      item_name VARCHAR(255) NOT NULL,
+      hsn_code VARCHAR(32) DEFAULT '',
+      qty DECIMAL(12,2) NOT NULL,
+      unit_price DECIMAL(14,2) NOT NULL,
+      gst_rate DECIMAL(6,2) DEFAULT 18.00,
+      line_total DECIMAL(14,2) NOT NULL,
+      CONSTRAINT fk_id_inv FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS payments (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      account_id INTEGER,
-      invoice_id INTEGER NOT NULL,
-      payment_no TEXT NOT NULL,
-      payment_date TEXT NOT NULL,
-      amount REAL NOT NULL,
-      payment_mode TEXT DEFAULT 'UPI',
-      reference_no TEXT DEFAULT '',
-      paid_by_name TEXT DEFAULT '',
-      status TEXT DEFAULT 'Completed',
-      notes TEXT DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now')),
-      FOREIGN KEY(invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      account_id INT DEFAULT NULL,
+      invoice_id INT NOT NULL,
+      payment_no VARCHAR(40) NOT NULL,
+      payment_date VARCHAR(20) NOT NULL,
+      amount DECIMAL(14,2) NOT NULL,
+      payment_mode VARCHAR(40) DEFAULT 'UPI',
+      reference_no VARCHAR(80) DEFAULT '',
+      paid_by_name VARCHAR(150) DEFAULT '',
+      status VARCHAR(32) DEFAULT 'Completed',
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_payments_org_inv (org_id, invoice_id, id),
+      CONSTRAINT fk_pay_inv FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
-    -- Support Tickets & Replies
     CREATE TABLE IF NOT EXISTS support_tickets (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      account_id INTEGER,
-      customer_id INTEGER,
-      ticket_no TEXT NOT NULL,
-      subject TEXT NOT NULL,
-      category TEXT DEFAULT 'Technical Support',
-      caseno TEXT DEFAULT '',
-      invoice_no TEXT DEFAULT '',
-      customer_name TEXT NOT NULL,
-      priority TEXT DEFAULT 'Medium',
-      status TEXT DEFAULT 'Open',
-      sla_due TEXT DEFAULT '',
-      description TEXT DEFAULT '',
-      created_at TEXT DEFAULT (datetime('now')),
-      updated_at TEXT DEFAULT (datetime('now'))
-    );
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      account_id INT DEFAULT NULL,
+      customer_id INT DEFAULT NULL,
+      ticket_no VARCHAR(40) NOT NULL,
+      subject VARCHAR(255) NOT NULL,
+      category VARCHAR(80) DEFAULT 'Technical Support',
+      caseno VARCHAR(40) DEFAULT '',
+      invoice_no VARCHAR(40) DEFAULT '',
+      customer_name VARCHAR(255) NOT NULL,
+      priority VARCHAR(24) DEFAULT 'Medium',
+      status VARCHAR(32) DEFAULT 'Open',
+      sla_due VARCHAR(32) DEFAULT '',
+      description TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      KEY idx_tickets_org_acct (org_id, account_id, id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
     CREATE TABLE IF NOT EXISTS ticket_replies (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      org_id INTEGER NOT NULL,
-      ticket_id INTEGER NOT NULL,
-      sender_type TEXT NOT NULL,
-      sender_name TEXT NOT NULL,
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      org_id INT NOT NULL,
+      ticket_id INT NOT NULL,
+      sender_type VARCHAR(24) NOT NULL,
+      sender_name VARCHAR(150) NOT NULL,
       message TEXT NOT NULL,
-      created_at TEXT DEFAULT (datetime('now')),
-      FOREIGN KEY(ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE
-    );
-
-    -- High-scale indexes for 1,000-2,000+ leads/month & fast item search
-    CREATE INDEX IF NOT EXISTS idx_leads_org_stage ON leads(org_id, stage, id DESC);
-    CREATE INDEX IF NOT EXISTS idx_leads_org_sales ON leads(org_id, assigned_sales_id, stage);
-    CREATE INDEX IF NOT EXISTS idx_leads_org_followup ON leads(org_id, next_followup_date);
-    CREATE INDEX IF NOT EXISTS idx_leads_org_quality ON leads(org_id, lead_quality);
-    CREATE INDEX IF NOT EXISTS idx_contacts_org_acct ON contacts(org_id, account_id, assigned_sales_id);
-    CREATE INDEX IF NOT EXISTS idx_accounts_org ON accounts(org_id, id DESC);
-    CREATE INDEX IF NOT EXISTS idx_quotes_org_status ON quotes(org_id, status, id DESC);
-    CREATE INDEX IF NOT EXISTS idx_items_org_code ON items(org_id, item_code, make);
-    CREATE INDEX IF NOT EXISTS idx_audit_org ON audit_logs(org_id, id DESC);
-    CREATE INDEX IF NOT EXISTS idx_invoices_org_acct ON invoices(org_id, account_id, id DESC);
-    CREATE INDEX IF NOT EXISTS idx_payments_org_inv ON payments(org_id, invoice_id, id DESC);
-    CREATE INDEX IF NOT EXISTS idx_tickets_org_acct ON support_tickets(org_id, account_id, id DESC);
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT fk_tr_ticket FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
   `);
 }
 
-function seedRolesIfEmpty(db) {
-  const count = db.prepare('SELECT COUNT(*) AS c FROM roles').get().c;
-  if (count > 0) return;
+async function seedRolesIfEmpty(pool) {
+  const [cntRows] = await pool.execute('SELECT COUNT(*) AS c FROM roles');
+  if (cntRows[0].c > 0) return;
 
   const roles = [
     ['SuperAdmin', 'Super Admin', 'Initial workspace creator with full governance, role & company control'],
@@ -450,16 +490,11 @@ function seedRolesIfEmpty(db) {
     ['ItemMasterManager', 'Item Master Manager', 'Item master catalog, custom columns, locations, Excel import & barcodes'],
   ];
 
-  const insertRole = db.prepare('INSERT INTO roles (role_key, role_name, description) VALUES (?, ?, ?)');
-  const insertPerm = db.prepare(
-    'INSERT INTO role_permissions (role_id, module_key, can_view, can_create, can_edit, can_approve, can_delete) VALUES (?, ?, ?, ?, ?, ?, ?)'
-  );
-
   const modules = ['leads', 'accounts', 'contacts', 'followups', 'quotes', 'items', 'team', 'settings', 'audit'];
 
   for (const [key, name, desc] of roles) {
-    const info = insertRole.run(key, name, desc);
-    const roleId = Number(info.lastInsertRowid);
+    const [rRes] = await pool.execute('INSERT INTO roles (role_key, role_name, description) VALUES (?, ?, ?)', [key, name, desc]);
+    const roleId = rRes.insertId;
     for (const mod of modules) {
       let v = 1, c = 0, e = 0, a = 0, d = 0;
       if (key === 'SuperAdmin' || key === 'Admin') {
@@ -486,9 +521,101 @@ function seedRolesIfEmpty(db) {
         e = ['items'].includes(mod) ? 1 : 0;
         v = ['items', 'quotes', 'audit'].includes(mod) ? 1 : 0;
       }
-      insertPerm.run(roleId, mod, v, c, e, a, d);
+      await pool.execute(
+        'INSERT INTO role_permissions (role_id, module_key, can_view, can_create, can_edit, can_approve, can_delete) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [roleId, mod, v, c, e, a, d]
+      );
     }
   }
+}
+
+async function seedCustomerPortalIfEmpty(pool) {
+  const [cntRows] = await pool.execute('SELECT COUNT(*) AS c FROM customer_users');
+  if (cntRows[0].c > 0) return;
+
+  const [orgRows] = await pool.execute("SELECT id FROM organizations WHERE org_code = 'ORG-1001' LIMIT 1");
+  let oid = orgRows[0]?.id;
+  if (!oid) {
+    const [oRes] = await pool.execute(
+      "INSERT INTO organizations (org_code, company_name, location_segments_json) VALUES ('ORG-1001', 'A B Process Tech', '[\"Zone\",\"Aisle\",\"Rack\",\"Bin\"]')"
+    );
+    oid = oRes.insertId;
+    await seedDefaultSettings(oid, pool);
+  }
+
+  const [acctRes] = await pool.execute(
+    "INSERT INTO accounts (org_id, acct_code, acct_name, industry, gstin, city, phone, credit_limit, health_score) VALUES (?, 'ACC-101', 'Apex Process Industries', 'Pharmaceuticals & Chemical', '24AABCA4521K1Z8', 'Ahmedabad', '+91 98250 11223', 1500000, 92)",
+    [oid]
+  );
+  const acctId = acctRes.insertId;
+
+  const [cuRes] = await pool.execute(
+    "INSERT INTO customer_users (org_id, account_id, full_name, email, phone, password_hash) VALUES (?, ?, 'Rohan Desai', 'customer@abpt.in', '+91 98250 11223', ?)",
+    [oid, acctId, hashPassword('Customer@123')]
+  );
+  const cuId = cuRes.insertId;
+
+  const cases = [
+    ['CASE-2601', 'Cleanroom High-Purity Valve Package', 'PO/APEX/26-881', 'SS316L Diaphragm Valve 1/2"', '316L Electropolished Pneumatic Diaphragm Valve', 20, 12, '2027-01-05', 'Hot', 'Negotiation', 245000, 85, '2026-12-28', 'High', '12 units dispatched; 8 remaining in assembly'],
+    ['CASE-2602', 'Mass Flow Meter Skid Assembly', 'PO/APEX/26-904', 'Coriolis Mass Flow Meter DN25', 'High Accuracy SS316L Mass Flow Meter with HART', 4, 0, '2027-01-14', 'SQL', 'RFQ', 180000, 50, '2026-12-30', 'Medium', 'Technical datasheet shared with plant team'],
+    ['CASE-2603', 'Sanitary Pressure Transmitter Lot', 'PO/APEX/26-919', 'Digital Pressure Transmitter 0-10 Bar', 'Tri-Clamp Sanitary 4-20mA Transmitter', 12, 6, '2027-01-02', 'SQL', 'Quote Revision', 96000, 75, '2026-12-29', 'Medium', 'Lot 1 delivered; Lot 2 under calibration'],
+  ];
+  for (const c of cases) {
+    await pool.execute(
+      `INSERT INTO leads (org_id, caseno, title, customer_po_no, item_name, item_desc, order_qty, delivery_qty, expected_date, account_id, lead_quality, lead_source, stage, expected_value, probability, next_followup_date, priority, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Direct', ?, ?, ?, ?, ?, ?)`,
+      [oid, c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], acctId, c[8], c[9], c[10], c[11], c[12], c[13], c[14]]
+    );
+  }
+
+  const [inv1] = await pool.execute(
+    "INSERT INTO invoices (org_id, account_id, po_no, invoice_no, invoice_date, due_date, caseno, quote_no, customer_name, subtotal, tax_total, grand_total, paid_amount, status, notes) VALUES (?, ?, 'PO/APEX/26-740', 'INV-26-101', '2026-11-18', '2026-12-03', 'CASE-2589', 'QT-26-4102', 'Apex Process Industries', 100000, 18000, 118000, 118000, 'Paid', 'Settled via NEFT')",
+    [oid, acctId]
+  );
+  await pool.execute(
+    "INSERT INTO invoice_details (invoice_id, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES (?, 'VLV-SS-12', 'SS316L Diaphragm Valve 1/2\"', '84818030', 10, 10000, 18, 100000)",
+    [inv1.insertId]
+  );
+
+  const [inv2] = await pool.execute(
+    "INSERT INTO invoices (org_id, account_id, po_no, invoice_no, invoice_date, due_date, caseno, quote_no, customer_name, subtotal, tax_total, grand_total, paid_amount, status, notes) VALUES (?, ?, 'PO/APEX/26-881', 'INV-26-102', '2026-12-05', '2026-12-20', 'CASE-2601', 'QT-26-5210', 'Apex Process Industries', 160000, 28800, 188800, 94400, 'Partial', '50% advance received; balance due')",
+    [oid, acctId]
+  );
+  await pool.execute(
+    "INSERT INTO invoice_details (invoice_id, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES (?, 'REG-PR-04', 'Sanitary Back Pressure Regulator', '84811000', 4, 40000, 18, 160000)",
+    [inv2.insertId]
+  );
+
+  const [inv3] = await pool.execute(
+    "INSERT INTO invoices (org_id, account_id, po_no, invoice_no, invoice_date, due_date, caseno, quote_no, customer_name, subtotal, tax_total, grand_total, paid_amount, status, notes) VALUES (?, ?, 'PO/APEX/26-919', 'INV-26-103', '2026-12-16', '2026-12-31', 'CASE-2603', 'QT-26-5488', 'Apex Process Industries', 150000, 27000, 177000, 0, 'Unpaid', 'Net 15 days payment terms')",
+    [oid, acctId]
+  );
+  await pool.execute(
+    "INSERT INTO invoice_details (invoice_id, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES (?, 'PTX-316-08', 'Digital Pressure Transmitter 0-10 Bar', '90262000', 10, 15000, 18, 150000)",
+    [inv3.insertId]
+  );
+
+  await pool.execute(
+    "INSERT INTO payments (org_id, account_id, invoice_id, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes) VALUES (?, ?, ?, 'PAY-26-901', '2026-11-25', 118000, 'NEFT / RTGS', 'HDFCN263291044', 'Rohan Desai', 'Completed', 'Full settlement for INV-26-101')",
+    [oid, acctId, inv1.insertId]
+  );
+  await pool.execute(
+    "INSERT INTO payments (org_id, account_id, invoice_id, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes) VALUES (?, ?, ?, 'PAY-26-902', '2026-12-08', 94400, 'UPI', 'UPI63428910221', 'Rohan Desai', 'Completed', '50% advance against INV-26-102')",
+    [oid, acctId, inv2.insertId]
+  );
+
+  const [t1] = await pool.execute(
+    "INSERT INTO support_tickets (org_id, account_id, customer_id, ticket_no, subject, category, caseno, invoice_no, customer_name, priority, status, sla_due, description) VALUES (?, ?, ?, 'TKT-26-401', 'Need Calibration Certificate for Batch #44', 'Documentation', 'CASE-2601', 'INV-26-102', 'Apex Process Industries', 'High', 'Open', '24 hrs', 'Please share traceable calibration test certificate for our QA audit.')",
+    [oid, acctId, cuId]
+  );
+  await pool.execute(
+    "INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message) VALUES (?, ?, 'customer', 'Rohan Desai', 'Uploaded PO ref; kindly send the calibration certificate PDF before dispatch.')",
+    [oid, t1.insertId]
+  );
+  await pool.execute(
+    "INSERT INTO support_tickets (org_id, account_id, customer_id, ticket_no, subject, category, caseno, invoice_no, customer_name, priority, status, sla_due, description) VALUES (?, ?, ?, 'TKT-26-402', 'Schedule Commissioning Engineer Visit', 'Service & Field', 'CASE-2602', '', 'Apex Process Industries', 'Medium', 'In Progress', '48 hrs', 'Requesting engineer visit next Tuesday for skid loop check.')",
+    [oid, acctId, cuId]
+  );
 }
 
 export function hashPassword(password) {
@@ -504,7 +631,8 @@ export function verifyPassword(password, storedHash) {
   return crypto.timingSafeEqual(Buffer.from(key, 'hex'), derived);
 }
 
-export function seedDefaultSettings(db, orgId) {
+export async function seedDefaultSettings(orgId, poolArg = null) {
+  const pool = poolArg || (await ensureDb());
   const defaults = [
     ['crm', 'lead_prefix', 'Lead Case Prefix', 'CASE', 'text'],
     ['crm', 'auto_assign_from_contact', 'Auto-Assign Lead from Contact Owner', '1', 'toggle'],
@@ -516,103 +644,24 @@ export function seedDefaultSettings(db, orgId) {
     ['items', 'default_gst_rate', 'Default GST %', '18', 'number'],
     ['security', 'audit_all_events', 'Log Every CRM & Item Action to Audit Trail', '1', 'toggle'],
   ];
-  const stmt = db.prepare(
-    'INSERT OR IGNORE INTO module_settings (org_id, module_key, setting_key, setting_label, setting_value, setting_type) VALUES (?, ?, ?, ?, ?, ?)'
-  );
   for (const row of defaults) {
-    stmt.run(orgId, ...row);
+    await pool.execute(
+      'INSERT IGNORE INTO module_settings (org_id, module_key, setting_key, setting_label, setting_value, setting_type) VALUES (?, ?, ?, ?, ?, ?)',
+      [orgId, ...row]
+    );
   }
 }
 
-export function logAudit(db, orgId, staffId, staffName, module, action, entityType = '', entityId = '', details = '', ip = '127.0.0.1') {
-  db.prepare(
-    'INSERT INTO audit_logs (org_id, staff_id, staff_name, module, action, entity_type, entity_id, details, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-  ).run(orgId, staffId, staffName, module, action, entityType, String(entityId), details, ip);
+export async function logAudit(orgId, staffId, staffName, module, action, entityType = '', entityId = '', details = '', ip = '127.0.0.1') {
+  await execRun(
+    'INSERT INTO audit_logs (org_id, staff_id, staff_name, module, action, entity_type, entity_id, details, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [orgId, staffId, staffName, module, action, entityType, String(entityId), details, ip]
+  );
 }
 
-export function notifyOrg(db, orgId, senderName, title, message, category = 'General', route = '/dashboard', targetStaffId = 0) {
-  db.prepare(
-    'INSERT INTO notifications (org_id, target_staff_id, sender_name, title, message, category, route) VALUES (?, ?, ?, ?, ?, ?, ?)'
-  ).run(orgId, targetStaffId, senderName, title, message, category, route);
-}
-
-function seedCustomerPortalIfEmpty(db) {
-  const custCount = db.prepare('SELECT COUNT(*) AS c FROM customer_users').get().c;
-  if (custCount > 0) return;
-
-  // Ensure default organization ORG-1001 exists (still 0 staff so SuperAdmin signup stays open)
-  let org = db.prepare("SELECT id FROM organizations WHERE org_code = 'ORG-1001'").get();
-  if (!org) {
-    const info = db.prepare("INSERT INTO organizations (org_code, company_name) VALUES ('ORG-1001', 'A B Process Tech')").run();
-    org = { id: Number(info.lastInsertRowid) };
-    seedDefaultSettings(db, org.id);
-  }
-  const oid = org.id;
-
-  // Sample Customer Account for Customer Portal
-  const acctInfo = db.prepare(`
-    INSERT INTO accounts (org_id, acct_code, acct_name, industry, gstin, city, phone, credit_limit, health_score)
-    VALUES (?, 'ACC-101', 'Apex Process Industries', 'Pharmaceuticals & Chemical', '24AABCA4521K1Z8', 'Ahmedabad', '+91 98250 11223', 1500000, 92)
-  `).run(oid);
-  const acctId = Number(acctInfo.lastInsertRowid);
-
-  // Ready Customer Portal Login: customer@abpt.in / Customer@123
-  const cuInfo = db.prepare(`
-    INSERT INTO customer_users (org_id, account_id, full_name, email, phone, password_hash)
-    VALUES (?, ?, 'Rohan Desai', 'customer@abpt.in', '+91 98250 11223', ?)
-  `).run(oid, acctId, hashPassword('Customer@123'));
-  const cuId = Number(cuInfo.lastInsertRowid);
-
-  // Ongoing Cases linked to this customer account
-  const caseStmt = db.prepare(`
-    INSERT INTO leads (org_id, caseno, title, customer_po_no, item_name, item_desc, order_qty, delivery_qty, expected_date, account_id, lead_quality, lead_source, stage, expected_value, probability, next_followup_date, priority, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Direct', ?, ?, ?, ?, ?, ?)
-  `);
-  caseStmt.run(oid, 'CASE-2601', 'Cleanroom High-Purity Valve Package', 'PO/APEX/26-881', 'SS316L Diaphragm Valve 1/2"', '316L Electropolished Pneumatic Diaphragm Valve', 20, 12, '2027-01-05', acctId, 'Hot', 'Negotiation', 245000, 85, '2026-12-28', 'High', '12 units dispatched; 8 remaining in assembly');
-  caseStmt.run(oid, 'CASE-2602', 'Mass Flow Meter Skid Assembly', 'PO/APEX/26-904', 'Coriolis Mass Flow Meter DN25', 'High Accuracy SS316L Mass Flow Meter with HART', 4, 0, '2027-01-14', acctId, 'SQL', 'RFQ', 180000, 50, '2026-12-30', 'Medium', 'Technical datasheet shared with plant team');
-  caseStmt.run(oid, 'CASE-2603', 'Sanitary Pressure Transmitter Lot', 'PO/APEX/26-919', 'Digital Pressure Transmitter 0-10 Bar', 'Tri-Clamp Sanitary 4-20mA Transmitter', 12, 6, '2027-01-02', acctId, 'SQL', 'Quote Revision', 96000, 75, '2026-12-29', 'Medium', 'Lot 1 delivered; Lot 2 under calibration');
-
-  // Invoices (Paid, Partial with balance, Unpaid with balance)
-  const invStmt = db.prepare(`
-    INSERT INTO invoices (org_id, account_id, po_no, invoice_no, invoice_date, due_date, caseno, quote_no, customer_name, subtotal, tax_total, grand_total, paid_amount, status, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Apex Process Industries', ?, ?, ?, ?, ?, ?)
-  `);
-  const detStmt = db.prepare(`
-    INSERT INTO invoice_details (invoice_id, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total)
-    VALUES (?, ?, ?, ?, ?, ?, 18, ?)
-  `);
-
-  const inv1 = Number(invStmt.run(oid, acctId, 'PO/APEX/26-740', 'INV-26-101', '2026-11-18', '2026-12-03', 'CASE-2589', 'QT-26-4102', 100000, 18000, 118000, 118000, 'Paid', 'Settled via NEFT').lastInsertRowid);
-  detStmt.run(inv1, 'VLV-SS-12', 'SS316L Diaphragm Valve 1/2"', '84818030', 10, 10000, 100000);
-
-  const inv2 = Number(invStmt.run(oid, acctId, 'PO/APEX/26-881', 'INV-26-102', '2026-12-05', '2026-12-20', 'CASE-2601', 'QT-26-5210', 160000, 28800, 188800, 94400, 'Partial', '50% advance received; balance due').lastInsertRowid);
-  detStmt.run(inv2, 'REG-PR-04', 'Sanitary Back Pressure Regulator', '84811000', 4, 40000, 160000);
-
-  const inv3 = Number(invStmt.run(oid, acctId, 'PO/APEX/26-919', 'INV-26-103', '2026-12-16', '2026-12-31', 'CASE-2603', 'QT-26-5488', 150000, 27000, 177000, 0, 'Unpaid', 'Net 15 days payment terms').lastInsertRowid);
-  detStmt.run(inv3, 'PTX-316-08', 'Digital Pressure Transmitter 0-10 Bar', '90262000', 10, 15000, 150000);
-
-  // Payment Receipts
-  db.prepare(`
-    INSERT INTO payments (org_id, account_id, invoice_id, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes)
-    VALUES (?, ?, ?, 'PAY-26-901', '2026-11-25', 118000, 'NEFT / RTGS', 'HDFCN263291044', 'Rohan Desai', 'Completed', 'Full settlement for INV-26-101')
-  `).run(oid, acctId, inv1);
-  db.prepare(`
-    INSERT INTO payments (org_id, account_id, invoice_id, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes)
-    VALUES (?, ?, ?, 'PAY-26-902', '2026-12-08', 94400, 'UPI', 'UPI63428910221', 'Rohan Desai', 'Completed', '50% advance against INV-26-102')
-  `).run(oid, acctId, inv2);
-
-  // Support Tickets + Replies
-  const tkt1 = Number(db.prepare(`
-    INSERT INTO support_tickets (org_id, account_id, customer_id, ticket_no, subject, category, caseno, invoice_no, customer_name, priority, status, sla_due, description)
-    VALUES (?, ?, ?, 'TKT-26-401', 'Need Calibration Certificate for Batch #44', 'Documentation', 'CASE-2601', 'INV-26-102', 'Apex Process Industries', 'High', 'Open', '24 hrs', 'Please share traceable calibration test certificate for our QA audit.')
-  `).run(oid, acctId, cuId).lastInsertRowid);
-  db.prepare(`
-    INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message)
-    VALUES (?, ?, 'customer', 'Rohan Desai', 'Uploaded PO ref; kindly send the calibration certificate PDF before dispatch.')
-  `).run(oid, tkt1);
-
-  db.prepare(`
-    INSERT INTO support_tickets (org_id, account_id, customer_id, ticket_no, subject, category, caseno, invoice_no, customer_name, priority, status, sla_due, description)
-    VALUES (?, ?, ?, 'TKT-26-402', 'Schedule Commissioning Engineer Visit', 'Service & Field', 'CASE-2602', '', 'Apex Process Industries', 'Medium', 'In Progress', '48 hrs', 'Requesting engineer visit next Tuesday for skid loop check.')
-  `).run(oid, acctId, cuId);
+export async function notifyOrg(orgId, senderName, title, message, category = 'General', route = '/dashboard', targetStaffId = 0) {
+  await execRun(
+    'INSERT INTO notifications (org_id, target_staff_id, sender_name, title, message, category, route) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [orgId, targetStaffId, senderName, title, message, category, route]
+  );
 }

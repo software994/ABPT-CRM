@@ -2,7 +2,7 @@
 deployment:
   tasks:
     - export DEPLOYPATH=/home/rahulrsk/public_html/ABPT-CRM
-    - /bin/mkdir -p $DEPLOYPATH/tmp /home/rahulrsk/abpt_data
-    - /bin/cp -R package.json package-lock.json next.config.mjs jsconfig.json server.js src $DEPLOYPATH/
+    - /bin/mkdir -p $DEPLOYPATH/tmp
+    - /bin/cp -R package.json package-lock.json next.config.mjs jsconfig.json server.js src database .env.example $DEPLOYPATH/
     - cd $DEPLOYPATH && npm install --omit=dev && npm run build
     - /bin/touch $DEPLOYPATH/tmp/restart.txt

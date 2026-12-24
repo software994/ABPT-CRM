@@ -487,7 +487,7 @@ export default function AppShell({ children, onRefresh }) {
 
         <footer className="ev-footer">
           <div className="ev-footer-left">
-            <span className="jstatus-pill pill-cyan">Live SQLite</span>
+            <span className="jstatus-pill pill-cyan">Live MySQL</span>
             <Link href="/leads" className="footer-link">Leads</Link>
             <Link href="/followups" className="footer-link">Follow-Ups</Link>
             <Link href="/quotes" className="footer-link">Quotations</Link>

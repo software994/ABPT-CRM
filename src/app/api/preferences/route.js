@@ -1,9 +1,9 @@
 import { getAuthContext, jsonOk, jsonErr } from '@/lib/auth';
-import { logAudit } from '@/lib/db';
+import { queryOne, execRun, logAudit } from '@/lib/db';
 
 export async function POST(req) {
   try {
-    const { db, user, customer } = await getAuthContext();
+    const { user, customer } = await getAuthContext();
     if (!user && !customer) return jsonErr('Unauthorized', 401);
 
     const body = await req.json();
@@ -19,11 +19,12 @@ export async function POST(req) {
       }
       if (!fields.length) return jsonErr('No preference fields supplied.');
       vals.push(customer.id);
-      db.prepare(`UPDATE customer_users SET ${fields.join(', ')} WHERE id = ?`).run(...vals);
-      const updatedCust = db.prepare(`
-        SELECT cu.*, a.acct_code, a.acct_name, a.gstin, a.city, a.credit_limit
-        FROM customer_users cu JOIN accounts a ON a.id = cu.account_id WHERE cu.id = ?
-      `).get(customer.id);
+      await execRun(`UPDATE customer_users SET ${fields.join(', ')} WHERE id = ?`, vals);
+      const updatedCust = await queryOne(
+        `SELECT cu.*, a.acct_code, a.acct_name, a.gstin, a.city, a.credit_limit
+         FROM customer_users cu JOIN accounts a ON a.id = cu.account_id WHERE cu.id = ?`,
+        [customer.id]
+      );
       return jsonOk({ customer: updatedCust });
     }
 
@@ -42,10 +43,10 @@ export async function POST(req) {
     if (!fields.length) return jsonErr('No preference fields supplied.');
 
     vals.push(user.id);
-    db.prepare(`UPDATE staff SET ${fields.join(', ')} WHERE id = ?`).run(...vals);
-    logAudit(db, user.org_id, user.id, user.full_name, 'Settings', 'Updated Personal UI Preferences', 'Staff', user.emp_code, Object.keys(body).join(', '));
+    await execRun(`UPDATE staff SET ${fields.join(', ')} WHERE id = ?`, vals);
+    await logAudit(user.org_id, user.id, user.full_name, 'Settings', 'Updated Personal UI Preferences', 'Staff', user.emp_code, Object.keys(body).join(', '));
 
-    const updatedUser = db.prepare('SELECT s.*, r.role_key, r.role_name FROM staff s JOIN roles r ON r.id = s.role_id WHERE s.id = ?').get(user.id);
+    const updatedUser = await queryOne('SELECT s.*, r.role_key, r.role_name FROM staff s JOIN roles r ON r.id = s.role_id WHERE s.id = ?', [user.id]);
     return jsonOk({ user: updatedUser });
   } catch (err) {
     return jsonErr(err.message || 'Failed to update preferences', 500);

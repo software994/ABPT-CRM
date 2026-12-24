@@ -11,6 +11,7 @@ export function AuthProvider({ children }) {
   const [org, setOrg] = useState(null);
   const [roles, setRoles] = useState([]);
   const [hasAccounts, setHasAccounts] = useState(true);
+  const [dbError, setDbError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toasts, setToasts] = useState([]);
 
@@ -31,6 +32,15 @@ export function AuthProvider({ children }) {
     try {
       const res = await fetch('/api/auth', { cache: 'no-store' });
       const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        setDbError({
+          code: data.db_code || 'DB_ERROR',
+          message: data.error || 'Database connection failed',
+          hint: data.db_hint || 'Check MySQL environment variables and Remote MySQL (%) permissions.',
+        });
+        return data;
+      }
+      setDbError(null);
       setUser(data.user || null);
       setCustomer(data.customer || null);
       setOrg(data.org || null);
@@ -38,7 +48,8 @@ export function AuthProvider({ children }) {
       setHasAccounts(Boolean(data.has_accounts));
       applyTheme(data.user || data.customer || null);
       return data;
-    } catch {
+    } catch (err) {
+      setDbError({ code: 'NETWORK_ERROR', message: err?.message || 'Unable to reach /api/auth', hint: 'Check server status or /api/health.' });
       return null;
     } finally {
       setLoading(false);
@@ -81,6 +92,7 @@ export function AuthProvider({ children }) {
         org,
         roles,
         hasAccounts,
+        dbError,
         loading,
         setUser,
         setCustomer,

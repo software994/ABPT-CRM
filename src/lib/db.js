@@ -3,19 +3,116 @@ import mysql from 'mysql2/promise';
 
 const globalForDb = globalThis;
 
+function resolveDbConfig() {
+  const rawUrl = process.env.DATABASE_URL || process.env.MYSQL_URL || '';
+  if (rawUrl) {
+    try {
+      const parsed = new URL(rawUrl);
+      const sslParam = parsed.searchParams.get('ssl-mode') || parsed.searchParams.get('ssl') || '';
+      const useSsl =
+        process.env.DB_SSL === 'true' ||
+        process.env.DB_SSL === '1' ||
+        ['true', '1', 'required', 'REQUIRED'].includes(sslParam);
+
+      return {
+        host: parsed.hostname || 'localhost',
+        port: Number(parsed.port || 3306),
+        database: parsed.pathname ? parsed.pathname.replace(/^\//, '') : 'rahulrsk_abptone',
+        user: decodeURIComponent(parsed.username || ''),
+        password: decodeURIComponent(parsed.password || ''),
+        sslEnabled: useSsl,
+        source: 'DATABASE_URL',
+      };
+    } catch {
+      // Fall back to discrete env vars if URL is malformed
+    }
+  }
+
+  const host = process.env.DB_HOST || process.env.MYSQL_HOST || 'localhost';
+  const port = Number(process.env.DB_PORT || process.env.MYSQL_PORT || 3306);
+  const database = process.env.DB_NAME || process.env.MYSQL_DATABASE || 'rahulrsk_abptone';
+  const user = process.env.DB_USER || process.env.MYSQL_USER || '';
+  const password = process.env.DB_PASS || process.env.DB_PASSWORD || process.env.MYSQL_PASSWORD || '';
+  const sslEnabled = process.env.DB_SSL === 'true' || process.env.DB_SSL === '1';
+
+  return {
+    host,
+    port,
+    database,
+    user,
+    password,
+    sslEnabled,
+    source: process.env.DB_HOST ? 'DB_ENV' : process.env.MYSQL_HOST ? 'MYSQL_ENV' : 'DEFAULT',
+  };
+}
+
+export function getDbConfigSummary() {
+  const cfg = resolveDbConfig();
+  return {
+    host: cfg.host,
+    port: cfg.port,
+    database: cfg.database,
+    userConfigured: Boolean(cfg.user),
+    passwordConfigured: Boolean(cfg.password),
+    sslEnabled: cfg.sslEnabled,
+    source: cfg.source,
+    configured: Boolean(cfg.host && cfg.database && cfg.user),
+  };
+}
+
+export function formatDbError(err) {
+  const code = err?.code || 'DB_ERROR';
+  const message = err?.message || 'Database connection failed';
+  let hint = 'Verify DB_HOST, DB_PORT, DB_NAME, DB_USER, and DB_PASS in Vercel Project Environment Variables.';
+
+  if (code === 'ETIMEDOUT' || code === 'ECONNREFUSED' || code === 'EHOSTUNREACH') {
+    hint = 'MySQL server unreachable from Vercel. In cPanel -> Remote MySQL, add "%" to allow Vercel dynamic IPs and ensure port 3306 is open in server firewall.';
+  } else if (code === 'ENOTFOUND') {
+    hint = 'DB_HOST hostname could not be resolved. Use the server IP or valid MySQL hostname.';
+  } else if (code === 'ER_ACCESS_DENIED_ERROR') {
+    hint = 'Invalid MySQL username/password or missing remote host permission (% in cPanel Remote MySQL) / ALL PRIVILEGES on the database.';
+  } else if (code === 'ER_BAD_DB_ERROR') {
+    hint = 'Database does not exist. Verify DB_NAME matches the exact prefixed cPanel database name (e.g. rahulrsk_abptone).';
+  } else if (code === 'ER_CON_COUNT_ERROR' || code === 'ER_TOO_MANY_USER_CONNECTIONS') {
+    hint = 'MySQL connection limit reached. Lower DB_POOL_LIMIT (default 3 on Vercel).';
+  }
+
+  return { code, message, hint };
+}
+
 function getPool() {
   if (!globalForDb.__abptMysqlPool) {
-    globalForDb.__abptMysqlPool = mysql.createPool({
-      host: process.env.DB_HOST || 'localhost',
-      port: Number(process.env.DB_PORT || 3306),
-      database: process.env.DB_NAME || 'rahulrsk_abptone',
-      user: process.env.DB_USER || '',
-      password: process.env.DB_PASS || '',
+    const cfg = resolveDbConfig();
+    if (!cfg.user) {
+      const err = new Error('MySQL credentials are not configured (missing DB_USER / DATABASE_URL).');
+      err.code = 'MISSING_DB_CONFIG';
+      throw err;
+    }
+
+    const poolConfig = {
+      host: cfg.host,
+      port: cfg.port,
+      database: cfg.database,
+      user: cfg.user,
+      password: cfg.password,
       waitForConnections: true,
-      connectionLimit: 10,
+      connectionLimit: Number(process.env.DB_POOL_LIMIT || (process.env.VERCEL ? 3 : 10)),
+      maxIdle: 2,
+      idleTimeout: 10000,
+      connectTimeout: Number(process.env.DB_CONNECT_TIMEOUT || 15000),
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 0,
       dateStrings: true,
       multipleStatements: true,
-    });
+    };
+
+    if (cfg.sslEnabled) {
+      poolConfig.ssl = {
+        rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true',
+      };
+    }
+
+    globalForDb.__abptMysqlPool = mysql.createPool(poolConfig);
   }
   return globalForDb.__abptMysqlPool;
 }
@@ -24,7 +121,14 @@ export async function ensureDb() {
   const pool = getPool();
   if (!globalForDb.__abptMysqlReady) {
     globalForDb.__abptMysqlReady = (async () => {
-      await initSchema(pool);
+      const [tblRows] = await pool.execute(
+        `SELECT COUNT(*) AS cnt FROM information_schema.tables
+         WHERE table_schema = DATABASE()
+           AND table_name IN ('organizations', 'roles', 'staff', 'leads', 'invoices', 'support_tickets')`
+      );
+      if (Number(tblRows[0]?.cnt || 0) < 6) {
+        await initSchema(pool);
+      }
       await seedRolesIfEmpty(pool);
       await seedCustomerPortalIfEmpty(pool);
       return pool;
@@ -478,7 +582,7 @@ async function initSchema(pool) {
 
 async function seedRolesIfEmpty(pool) {
   const [cntRows] = await pool.execute('SELECT COUNT(*) AS c FROM roles');
-  if (cntRows[0].c > 0) return;
+  if (Number(cntRows[0]?.c || 0) >= 7) return;
 
   const roles = [
     ['SuperAdmin', 'Super Admin', 'Initial workspace creator with full governance, role & company control'],
@@ -493,8 +597,11 @@ async function seedRolesIfEmpty(pool) {
   const modules = ['leads', 'accounts', 'contacts', 'followups', 'quotes', 'items', 'team', 'settings', 'audit'];
 
   for (const [key, name, desc] of roles) {
-    const [rRes] = await pool.execute('INSERT INTO roles (role_key, role_name, description) VALUES (?, ?, ?)', [key, name, desc]);
-    const roleId = rRes.insertId;
+    await pool.execute('INSERT IGNORE INTO roles (role_key, role_name, description) VALUES (?, ?, ?)', [key, name, desc]);
+    const [rLookup] = await pool.execute('SELECT id FROM roles WHERE role_key = ? LIMIT 1', [key]);
+    const roleId = rLookup[0]?.id;
+    if (!roleId) continue;
+
     for (const mod of modules) {
       let v = 1, c = 0, e = 0, a = 0, d = 0;
       if (key === 'SuperAdmin' || key === 'Admin') {
@@ -522,7 +629,7 @@ async function seedRolesIfEmpty(pool) {
         v = ['items', 'quotes', 'audit'].includes(mod) ? 1 : 0;
       }
       await pool.execute(
-        'INSERT INTO role_permissions (role_id, module_key, can_view, can_create, can_edit, can_approve, can_delete) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT IGNORE INTO role_permissions (role_id, module_key, can_view, can_create, can_edit, can_approve, can_delete) VALUES (?, ?, ?, ?, ?, ?, ?)',
         [roleId, mod, v, c, e, a, d]
       );
     }
@@ -531,17 +638,15 @@ async function seedRolesIfEmpty(pool) {
 
 async function seedCustomerPortalIfEmpty(pool) {
   const [cntRows] = await pool.execute('SELECT COUNT(*) AS c FROM customer_users');
-  if (cntRows[0].c > 0) return;
+  if (Number(cntRows[0]?.c || 0) > 0) return;
 
+  await pool.execute(
+    "INSERT IGNORE INTO organizations (org_code, company_name, location_segments_json) VALUES ('ORG-1001', 'A B Process Tech', '[\"Zone\",\"Aisle\",\"Rack\",\"Bin\"]')"
+  );
   const [orgRows] = await pool.execute("SELECT id FROM organizations WHERE org_code = 'ORG-1001' LIMIT 1");
-  let oid = orgRows[0]?.id;
-  if (!oid) {
-    const [oRes] = await pool.execute(
-      "INSERT INTO organizations (org_code, company_name, location_segments_json) VALUES ('ORG-1001', 'A B Process Tech', '[\"Zone\",\"Aisle\",\"Rack\",\"Bin\"]')"
-    );
-    oid = oRes.insertId;
-    await seedDefaultSettings(oid, pool);
-  }
+  const oid = orgRows[0]?.id;
+  if (!oid) return;
+  await seedDefaultSettings(oid, pool);
 
   const [acctRes] = await pool.execute(
     "INSERT INTO accounts (org_id, acct_code, acct_name, industry, gstin, city, phone, credit_limit, health_score) VALUES (?, 'ACC-101', 'Apex Process Industries', 'Pharmaceuticals & Chemical', '24AABCA4521K1Z8', 'Ahmedabad', '+91 98250 11223', 1500000, 92)",
@@ -549,11 +654,13 @@ async function seedCustomerPortalIfEmpty(pool) {
   );
   const acctId = acctRes.insertId;
 
-  const [cuRes] = await pool.execute(
-    "INSERT INTO customer_users (org_id, account_id, full_name, email, phone, password_hash) VALUES (?, ?, 'Rohan Desai', 'customer@abpt.in', '+91 98250 11223', ?)",
+  await pool.execute(
+    "INSERT IGNORE INTO customer_users (org_id, account_id, full_name, email, phone, password_hash) VALUES (?, ?, 'Rohan Desai', 'customer@abpt.in', '+91 98250 11223', ?)",
     [oid, acctId, hashPassword('Customer@123')]
   );
-  const cuId = cuRes.insertId;
+  const [cuLookup] = await pool.execute("SELECT id FROM customer_users WHERE email = 'customer@abpt.in' LIMIT 1");
+  const cuId = cuLookup[0]?.id;
+  if (!cuId) return;
 
   const cases = [
     ['CASE-2601', 'Cleanroom High-Purity Valve Package', 'PO/APEX/26-881', 'SS316L Diaphragm Valve 1/2"', '316L Electropolished Pneumatic Diaphragm Valve', 20, 12, '2027-01-05', 'Hot', 'Negotiation', 245000, 85, '2026-12-28', 'High', '12 units dispatched; 8 remaining in assembly'],

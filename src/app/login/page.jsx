@@ -6,7 +6,7 @@ import BrandLogo from '@/components/BrandLogo';
 import { useAuth } from '@/components/AuthContext';
 
 function LoginInner() {
-  const { user, customer, hasAccounts, refreshMe, toast } = useAuth();
+  const { user, customer, hasAccounts, dbError, refreshMe, toast } = useAuth();
   const router = useRouter();
   const sp = useSearchParams();
   const [mode, setMode] = useState(sp.get('mode') === 'signup' ? 'signup' : 'signin');
@@ -135,6 +135,22 @@ function LoginInner() {
                 Create Account
               </button>
             </div>
+
+            {dbError ? (
+              <div className="auth-error mb-12" style={{ textAlign: 'left', lineHeight: 1.45 }}>
+                <div className="fw-700">MySQL Connection Error ({dbError.code})</div>
+                <div className="fs-11 mt-4">{dbError.message}</div>
+                <div className="fs-11 mt-4">{dbError.hint}</div>
+                <div className="flex-row gap-8 mt-8">
+                  <button type="button" className="btn btn-xs btn-secondary" onClick={() => refreshMe()}>
+                    Retry Connection
+                  </button>
+                  <a href="/api/health" target="_blank" rel="noreferrer" className="btn btn-xs btn-secondary">
+                    Check /api/health
+                  </a>
+                </div>
+              </div>
+            ) : null}
 
             {mode === 'signin' ? (
               <form onSubmit={submitLogin}>

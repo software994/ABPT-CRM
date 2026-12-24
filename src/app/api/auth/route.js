@@ -1,4 +1,5 @@
-import { queryOne, queryAll, execRun, hashPassword, verifyPassword, seedDefaultSettings, logAudit, notifyOrg } from '@/lib/db';
+import { NextResponse } from 'next/server';
+import { queryOne, queryAll, execRun, hashPassword, verifyPassword, seedDefaultSettings, logAudit, notifyOrg, formatDbError } from '@/lib/db';
 import {
   getAuthContext,
   createSessionToken,
@@ -9,14 +10,20 @@ import {
   jsonErr,
 } from '@/lib/auth';
 
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   try {
     const { user, customer, org, perms } = await getAuthContext();
     const roles = await queryAll('SELECT id, role_key, role_name, description FROM roles ORDER BY id');
     const sc = await queryOne('SELECT COUNT(*) AS c FROM staff');
-    return jsonOk({ user, customer, org, perms: perms || [], roles, has_accounts: (sc?.c || 0) > 0 });
+    return jsonOk({ user, customer, org, perms: perms || [], roles, has_accounts: (sc?.c || 0) > 0, db_connected: true });
   } catch (err) {
-    return jsonErr(err.message || 'Database connection error', 500);
+    const info = formatDbError(err);
+    return NextResponse.json(
+      { ok: false, error: info.message, db_code: info.code, db_hint: info.hint, db_connected: false },
+      { status: 500 }
+    );
   }
 }
 
@@ -199,6 +206,7 @@ export async function POST(req) {
 
     return jsonErr('Unknown auth action');
   } catch (err) {
-    return jsonErr(err.message || 'Server error', 500);
+    const info = formatDbError(err);
+    return NextResponse.json({ ok: false, error: `${info.message} (${info.code})`, db_hint: info.hint }, { status: 500 });
   }
 }

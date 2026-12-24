@@ -43,7 +43,7 @@ function icon_svg(string $name, int $size = 14): string
     return '<svg width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:middle;">' . $inner . '</svg>';
 }
 
-function brand_logo_html(int $size = 30, string $title = 'ABPT CRM', string $subtitle = '', bool $darkBg = true): string
+function brand_logo_html(int $size = 30, string $title = 'ABPTOne Connect', string $subtitle = '', bool $darkBg = true): string
 {
     $shadow = $darkBg ? '0 1px 4px rgba(0,0,0,0.2)' : '0 1px 4px rgba(4,76,157,0.16)';
     $titleSize = $size > 34 ? '17px' : '13.5px';
@@ -51,7 +51,7 @@ function brand_logo_html(int $size = 30, string $title = 'ABPT CRM', string $sub
     $subColor = $darkBg ? 'rgba(255,255,255,0.75)' : 'var(--ev-ink-500)';
 
     $html = '<div class="flex-center" style="gap:9px;">';
-    $html .= '<svg width="' . $size . '" height="' . $size . '" viewBox="0 0 120 120" fill="none" aria-label="ABPT Logo" style="flex-shrink:0;border-radius:22%;background:#ffffff;box-shadow:' . $shadow . ';">';
+    $html .= '<svg width="' . $size . '" height="' . $size . '" viewBox="0 0 120 120" fill="none" aria-label="ABPTOne Connect Logo" style="flex-shrink:0;border-radius:22%;background:#ffffff;box-shadow:' . $shadow . ';">';
     $html .= '<rect width="120" height="120" rx="26" fill="#ffffff"/>';
     $html .= '<line x1="25" y1="36" x2="50" y2="52" stroke="#0455bf" stroke-width="10" stroke-linecap="round"/>';
     $html .= '<circle cx="22" cy="34" r="12" fill="#0455bf"/>';
@@ -119,16 +119,16 @@ function require_staff_shell(): array
     return $ctx;
 }
 
-function render_shell_start(array $ctx, string $currentPath, string $pageTitle = 'ABPT CRM'): void
+function render_shell_start(array $ctx, string $currentPath, string $pageTitle = 'ABPTOne Connect'): void
 {
     $user = $ctx['user'];
     $org = $ctx['org'];
     $isVertical = (($user['header_layout'] ?? 'horizontal') === 'vertical');
     $parts = preg_split('/\s+/', trim((string)($user['full_name'] ?? 'AB')));
     $initials = strtoupper(substr($parts[0] ?? 'A', 0, 1) . substr($parts[1] ?? '', 0, 1));
-    $brandTitle = !empty($org['company_name']) ? substr((string)$org['company_name'], 0, 22) : 'ABPT CRM';
+    $brandTitle = !empty($org['company_name']) ? substr((string)$org['company_name'], 0, 22) : 'ABPTOne Connect';
 
-    render_html_head($pageTitle . ' — ABPT CRM', $user);
+    render_html_head($pageTitle . ' — ABPTOne Connect', $user);
 
     ob_start();
     ?>

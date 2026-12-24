@@ -82,14 +82,14 @@ http_response_code(404);
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>404 — ABPT CRM</title>
+  <title>404 — ABPTOne Connect</title>
   <link rel="stylesheet" href="<?= e(app_url('/assets/css/app.css')) ?>" />
 </head>
 <body style="display:flex;align-items:center;justify-content:center;min-height:100vh;">
   <div class="card card-body" style="max-width:420px;text-align:center;">
     <h2 style="margin:0 0 8px;color:var(--ev-blue-700);">Page Not Found</h2>
     <p class="text-muted mb-12">The requested route <code><?= e($relPath) ?></code> does not exist.</p>
-    <a href="<?= e(app_url('/login')) ?>" class="jblue-button">Return to ABPT CRM</a>
+    <a href="<?= e(app_url('/login')) ?>" class="jblue-button">Return to ABPTOne Connect</a>
   </div>
 </body>
 </html>

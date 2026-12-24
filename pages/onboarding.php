@@ -17,7 +17,7 @@ $user = $ctx['user'];
 $org = $ctx['org'];
 $step = max(1, min(4, (int)($_GET['step'] ?? 1)));
 
-render_html_head('Workspace Setup — ABPT CRM', $user);
+render_html_head('Workspace Setup — ABPTOne Connect', $user);
 ?>
 <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#f5f6f8;">
   <div class="modal-card" style="width:640px;">

@@ -18,15 +18,15 @@ if (!$customer) {
 }
 
 $isVertical = (($customer['header_layout'] ?? 'horizontal') === 'vertical');
-$brandLabel = ($org['company_name'] ?? 'ABPT') . ' • Customer Portal';
+$brandLabel = 'ABPTOne Connect';
 
-render_html_head('Customer Portal — ' . ($customer['acct_name'] ?? 'ABPT CRM'), $customer);
+render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer Portal'), $customer);
 ?>
 <div class="app-shell <?= $isVertical ? 'layout-vertical' : '' ?>">
   <?php if ($isVertical): ?>
     <aside class="ev-vsidebar">
       <div class="ev-vsidebar-brand">
-        <?= brand_logo_html(28, 'ABPTOne', 'Customer Portal', true) ?>
+        <?= brand_logo_html(28, 'ABPTOne Connect', 'Customer Portal', true) ?>
       </div>
       <nav id="custSideTabs" class="ev-vsidebar-nav">
         <div class="ev-vnav-group">Customer Workspace</div>

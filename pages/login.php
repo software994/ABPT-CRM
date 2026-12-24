@@ -75,7 +75,7 @@ render_html_head('ABPTOne Connect — Customer & Vendor Portal', null);
               <span>Provide separate customer and vendor access with controlled visibility of business records, documents, financial information and communication relevant to each organization.</span>
             </div>
           </div>
-          <div class="lrf-highlight-card span-2">
+          <div class="lrf-highlight-card span-full">
             <div class="lrf-hl-num">07</div>
             <div>
               <strong>Centralized Document Access</strong>

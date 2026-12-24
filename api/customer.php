@@ -138,7 +138,40 @@ try {
         $collectionPct = $totalBilled > 0 ? (int)round(($totalPaid / $totalBilled) * 100) : 100;
         $fulfillmentPct = $totalOrderQty > 0 ? (int)round(($totalDeliveredQty / $totalOrderQty) * 100) : 0;
         $activeCasesCount = count(array_filter($ongoingCases, fn($c) => !in_array($c['stage'], ['Won', 'Lost'], true)));
+        $completedCasesCount = count(array_filter($ongoingCases, fn($c) => $c['stage'] === 'Won'));
         $openTicketsCount = count(array_filter($tickets, fn($t) => !in_array($t['status'], ['Resolved', 'Closed'], true)));
+
+        // Build Latest Updates timeline from real customer records
+        $latestUpdates = [];
+        foreach (array_slice($ongoingCases, 0, 4) as $c) {
+            $latestUpdates[] = [
+                'time' => substr((string)($c['updated_at'] ?: date('Y-m-d H:i')), 0, 16),
+                'message' => 'Your Case ' . $c['caseno'] . ' (' . ($c['item_name'] ?: $c['title']) . ') is now at ' . $c['stage'] . ' stage.',
+            ];
+        }
+        foreach (array_slice($invoices, 0, 3) as $inv) {
+            $msg = $inv['status'] === 'Paid'
+                ? 'Invoice ' . $inv['invoice_no'] . ' has been marked as Paid.'
+                : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['grand_total']) . ') is ' . $inv['status'] . ' (Due: ' . ($inv['due_date'] ?: '-') . ').';
+            $latestUpdates[] = [
+                'time' => substr((string)($inv['created_at'] ?: $inv['invoice_date']), 0, 16),
+                'message' => $msg,
+            ];
+        }
+        foreach (array_slice($payments, 0, 2) as $p) {
+            $latestUpdates[] = [
+                'time' => substr((string)($p['created_at'] ?: $p['payment_date']), 0, 16),
+                'message' => 'Payment ' . $p['payment_no'] . ' (' . inr_fmt($p['amount']) . ') received via ' . $p['payment_mode'] . '.',
+            ];
+        }
+        foreach (array_slice($tickets, 0, 3) as $t) {
+            $latestUpdates[] = [
+                'time' => substr((string)($t['updated_at'] ?: $t['created_at']), 0, 16),
+                'message' => 'Support Ticket ' . $t['ticket_no'] . ' is ' . $t['status'] . '.',
+            ];
+        }
+        usort($latestUpdates, fn($a, $b) => strcmp($b['time'], $a['time']));
+        $latestUpdates = array_slice($latestUpdates, 0, 6);
 
         json_ok([
             'customer' => $customer,
@@ -152,6 +185,7 @@ try {
                 'totalDeliveredQty' => $totalDeliveredQty,
                 'fulfillmentPct' => $fulfillmentPct,
                 'activeCasesCount' => $activeCasesCount,
+                'completedCasesCount' => $completedCasesCount,
                 'openTicketsCount' => $openTicketsCount,
                 'totalCasesValue' => array_sum(array_map(fn($c) => (float)($c['expected_value'] ?? 0), $ongoingCases)),
             ],
@@ -165,6 +199,7 @@ try {
                 'orderByRecipient' => $recipientOrderList,
                 'orderByBrand' => $billedBrands,
             ],
+            'latestUpdates' => $latestUpdates,
             'ongoingCases' => $ongoingCases,
             'invoices' => $invoices,
             'payments' => $payments,

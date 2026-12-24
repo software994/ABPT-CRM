@@ -17,44 +17,83 @@ if (!$customer) {
     exit;
 }
 
+$isVertical = (($customer['header_layout'] ?? 'horizontal') === 'vertical');
+$brandLabel = ($org['company_name'] ?? 'ABPT') . ' • Customer Portal';
+
 render_html_head('Customer Portal — ' . ($customer['acct_name'] ?? 'ABPT CRM'), $customer);
 ?>
-<div class="app-shell">
-  <header class="ev-topbar">
-    <div class="ev-topbar-left">
-      <?= brand_logo_html(30, ($org['company_name'] ?? 'ABPT') . ' • Customer Portal', '', true) ?>
-      <nav id="custNavTabs" class="ev-head-nav" style="margin-left:14px;">
-        <button type="button" class="ev-menu-btn" data-tab="overview" onclick="setCustTab('overview')">Overview</button>
-        <button type="button" class="ev-menu-btn" data-tab="cases" onclick="setCustTab('cases')">Ongoing Cases (0)</button>
-        <button type="button" class="ev-menu-btn" data-tab="invoices" onclick="setCustTab('invoices')">Invoices (0)</button>
-        <button type="button" class="ev-menu-btn" data-tab="payments" onclick="setCustTab('payments')">Balance Payments (0)</button>
-        <button type="button" class="ev-menu-btn" data-tab="tickets" onclick="setCustTab('tickets')">Support Tickets (0)</button>
+<div class="app-shell <?= $isVertical ? 'layout-vertical' : '' ?>">
+  <?php if ($isVertical): ?>
+    <aside class="ev-vsidebar">
+      <div class="ev-vsidebar-brand">
+        <?= brand_logo_html(28, 'ABPTOne', 'Customer Portal', true) ?>
+      </div>
+      <nav id="custSideTabs" class="ev-vsidebar-nav">
+        <div class="ev-vnav-group">Customer Workspace</div>
+        <button type="button" class="ev-vnav-item" data-tab="overview" onclick="setCustTab('overview')"><?= icon_svg('dashboard', 14) ?> Dashboard</button>
+        <button type="button" class="ev-vnav-item" data-tab="invoices" onclick="setCustTab('invoices')"><?= icon_svg('file', 14) ?> Invoices (0)</button>
+        <button type="button" class="ev-vnav-item" data-tab="cases" onclick="setCustTab('cases')"><?= icon_svg('package', 14) ?> Ongoing Cases (0)</button>
+        <button type="button" class="ev-vnav-item" data-tab="payments" onclick="setCustTab('payments')"><?= icon_svg('card', 14) ?> Balance Payments (0)</button>
+        <button type="button" class="ev-vnav-item" data-tab="tickets" onclick="setCustTab('tickets')"><?= icon_svg('phone', 14) ?> Support Tickets (0)</button>
+        <div class="ev-vnav-group">Account</div>
+        <button type="button" class="ev-vnav-item" onclick="toggleCustHeaderLayout()"><?= icon_svg('rows', 14) ?> Top Header Mode</button>
+        <button type="button" class="ev-vnav-item" onclick="ABPT.logout()"><?= icon_svg('logout', 14) ?> Sign Out</button>
       </nav>
-    </div>
+    </aside>
+  <?php endif; ?>
 
-    <div class="ev-topbar-right">
-      <span class="jstatus-pill pill-info"><?= e($customer['acct_name']) ?></span>
-      <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(); ABPT.toast('Refreshed');"><?= icon_svg('refresh', 14) ?></button>
-      <button type="button" class="jblue-outline-button btn-sm" style="background:#fff;" onclick="ABPT.logout()"><?= icon_svg('logout', 12) ?> Sign Out</button>
-    </div>
-  </header>
+  <div class="ev-main-col">
+    <?php if ($isVertical): ?>
+      <header class="ev-vtopbar">
+        <div class="flex-center">
+          <span class="jstatus-pill pill-navy"><?= e($customer['acct_name']) ?></span>
+          <span class="fs-12 text-muted">Welcome, <?= e($customer['full_name']) ?></span>
+        </div>
+        <div class="ev-topbar-right">
+          <button type="button" class="ev-head-icon" title="Switch to Horizontal Header" onclick="toggleCustHeaderLayout()"><?= icon_svg('columns', 15) ?></button>
+          <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(); ABPT.toast('Refreshed');"><?= icon_svg('refresh', 14) ?></button>
+          <button type="button" class="jblue-outline-button btn-sm" onclick="ABPT.logout()"><?= icon_svg('logout', 12) ?> Sign Out</button>
+        </div>
+      </header>
+    <?php else: ?>
+      <header class="ev-topbar">
+        <div class="ev-topbar-left">
+          <?= brand_logo_html(30, $brandLabel, '', true) ?>
+          <nav id="custNavTabs" class="ev-head-nav" style="margin-left:14px;">
+            <button type="button" class="ev-menu-btn" data-tab="overview" onclick="setCustTab('overview')">Overview</button>
+            <button type="button" class="ev-menu-btn" data-tab="cases" onclick="setCustTab('cases')">Ongoing Cases (0)</button>
+            <button type="button" class="ev-menu-btn" data-tab="invoices" onclick="setCustTab('invoices')">Invoices (0)</button>
+            <button type="button" class="ev-menu-btn" data-tab="payments" onclick="setCustTab('payments')">Balance Payments (0)</button>
+            <button type="button" class="ev-menu-btn" data-tab="tickets" onclick="setCustTab('tickets')">Support Tickets (0)</button>
+          </nav>
+        </div>
 
-  <main class="main-viewport">
-    <div class="page-header">
-      <div class="flex-center">
-        <h1 class="page-title"><?= e($customer['acct_name']) ?></h1>
-        <span class="page-count-pill">Contact: <?= e($customer['full_name']) ?> &bull; <?= e($customer['acct_code']) ?></span>
+        <div class="ev-topbar-right">
+          <span class="jstatus-pill pill-info"><?= e($customer['acct_name']) ?></span>
+          <button type="button" class="ev-head-icon" title="Switch to Vertical Sidebar" onclick="toggleCustHeaderLayout()"><?= icon_svg('rows', 15) ?></button>
+          <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(); ABPT.toast('Refreshed');"><?= icon_svg('refresh', 14) ?></button>
+          <button type="button" class="jblue-outline-button btn-sm" style="background:#fff;" onclick="ABPT.logout()"><?= icon_svg('logout', 12) ?> Sign Out</button>
+        </div>
+      </header>
+    <?php endif; ?>
+
+    <main class="main-viewport">
+      <div class="page-header">
+        <div class="flex-center">
+          <h1 class="page-title"><?= e($customer['acct_name']) ?></h1>
+          <span class="page-count-pill">Contact: <?= e($customer['full_name']) ?> &bull; <?= e($customer['acct_code']) ?></span>
+        </div>
+        <div class="flex gap-8">
+          <button id="hdrPayBalBtn" type="button" class="jblue-outline-button" onclick="setCustTab('invoices')"><?= icon_svg('card', 12) ?> Pay Balance (₹0)</button>
+          <button type="button" class="jblue-button" onclick="document.getElementById('newTktModal').style.display='flex'"><?= icon_svg('plus', 12) ?> Raise Support Ticket</button>
+        </div>
       </div>
-      <div class="flex gap-8">
-        <button id="hdrPayBalBtn" type="button" class="jblue-outline-button" onclick="setCustTab('invoices')"><?= icon_svg('card', 12) ?> Pay Balance (₹0)</button>
-        <button type="button" class="jblue-button" onclick="document.getElementById('newTktModal').style.display='flex'"><?= icon_svg('plus', 12) ?> Raise Support Ticket</button>
-      </div>
-    </div>
 
-    <div id="custMainBody" class="page-body">
-      <div class="card card-body text-muted">Loading Customer Portal...</div>
-    </div>
-  </main>
+      <div id="custMainBody" class="page-body">
+        <div class="card card-body text-muted">Loading Customer Portal...</div>
+      </div>
+    </main>
+  </div>
 </div>
 
 <!-- INVOICE DETAIL MODAL -->
@@ -129,11 +168,24 @@ render_html_head('Customer Portal — ' . ($customer['acct_name'] ?? 'ABPT CRM')
 
 <script>
   const CUST_ACCT_NAME = <?= json_encode($customer['acct_name']) ?>;
+  const CUST_HEADER_LAYOUT = <?= json_encode($customer['header_layout'] ?? 'horizontal') ?>;
   const CHART_COLORS = ['#044c9d', '#0ca1f6', '#2ca189', '#ffb822', '#706fd3', '#dd4e5a', '#00c5dc'];
   let custData = null;
   let activePayInvId = null;
   let activeCustTktId = null;
   let orderPieMode = 'item'; // 'item' | 'recipient' | 'brand'
+
+  async function toggleCustHeaderLayout() {
+    const next = CUST_HEADER_LAYOUT === 'vertical' ? 'horizontal' : 'vertical';
+    await ABPT.updatePreferences({ header_layout: next });
+    ABPT.toast('Switched to ' + (next === 'vertical' ? 'Vertical Sidebar' : 'Horizontal Header'));
+    window.location.reload();
+  }
+
+  function setCaseFilter(updates) {
+    ABPT.replaceQuery(Object.assign({ tab: 'cases' }, updates), '/customer');
+    renderCustPortal();
+  }
 
   function buildDonutSvg(segments, centerTop, centerBottom) {
     const clean = segments.filter((s) => Number(s.value) > 0);
@@ -260,7 +312,7 @@ render_html_head('Customer Portal — ' . ($customer['acct_name'] ?? 'ABPT CRM')
     const tickets = custData.tickets || [];
 
     document.getElementById('hdrPayBalBtn').textContent = 'Pay Balance (' + ABPT.inr(k.balanceDue) + ')';
-    document.querySelectorAll('#custNavTabs .ev-menu-btn').forEach((b) => {
+    document.querySelectorAll('#custNavTabs .ev-menu-btn, #custSideTabs .ev-vnav-item[data-tab]').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === tab);
       if (b.dataset.tab === 'cases') b.textContent = 'Ongoing Cases (' + cases.length + ')';
       if (b.dataset.tab === 'invoices') b.textContent = 'Invoices (' + invoices.length + ')';
@@ -327,12 +379,107 @@ render_html_head('Customer Portal — ' . ($customer['acct_name'] ?? 'ABPT CRM')
         '</tr>';
       }).join('');
 
+      const updates = custData.latestUpdates || [];
+      const welcomeBannerHtml =
+        '<div class="card mb-12" style="background:linear-gradient(120deg,#eaf3fd 0%,#d7e9fb 60%,#c6e0fa 100%);border:1px solid rgba(4,76,157,0.16);overflow:hidden;position:relative;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;gap:16px;flex-wrap:wrap;">' +
+            '<div style="max-width:620px;position:relative;z-index:2;">' +
+              '<div style="font-size:20px;font-weight:800;color:var(--ev-navy-950);letter-spacing:-0.01em;margin-bottom:4px;">Welcome to ABPTOne Customer Portal</div>' +
+              '<div class="fs-12" style="color:var(--ev-ink-700);">Track your orders, view invoices and get support &mdash; all in one place. &bull; Account: <strong>' + ABPT.esc(CUST_ACCT_NAME) + '</strong></div>' +
+            '</div>' +
+            '<svg width="230" height="62" viewBox="0 0 260 70" fill="none" style="opacity:0.42;flex-shrink:0;" aria-hidden="true">' +
+              '<rect x="14" y="34" width="16" height="34" fill="#044c9d"/><rect x="36" y="16" width="18" height="52" fill="#044c9d"/>' +
+              '<rect x="62" y="26" width="24" height="42" fill="#0b4f9e"/><rect x="94" y="10" width="14" height="58" fill="#044c9d"/>' +
+              '<rect x="116" y="22" width="28" height="46" fill="#0ca1f6"/><rect x="152" y="14" width="16" height="54" fill="#044c9d"/>' +
+              '<rect x="176" y="28" width="22" height="40" fill="#0b4f9e"/><rect x="206" y="8" width="14" height="60" fill="#044c9d"/>' +
+              '<rect x="228" y="24" width="22" height="44" fill="#0ca1f6"/>' +
+              '<line x1="8" y1="44" x2="252" y2="44" stroke="#02264e" stroke-width="2.5"/>' +
+              '<line x1="20" y1="26" x2="210" y2="26" stroke="#044c9d" stroke-width="2"/>' +
+            '</svg>' +
+          '</div>' +
+        '</div>';
+
+      const recentInvRows = invoices.map((inv) => {
+        const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
+        return '<tr>' +
+          '<td><button type="button" class="record-link" onclick="openInvoice(' + inv.id + ')">' + ABPT.esc(inv.invoice_no) + '</button></td>' +
+          '<td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td>' +
+          '<td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td>' +
+          '<td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + (bal > 0 ? '<div class="fs-11 text-red">Due: ' + ABPT.inr(bal) + '</div>' : '') + '</td>' +
+          '<td class="fs-11">' + ABPT.esc(inv.due_date || '-') + '</td>' +
+          '<td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td>' +
+        '</tr>';
+      }).join('');
+
+      const ongoingProgressRows = cases.map((c) => {
+        const oq = Number(c.order_qty || 0);
+        const dq = Number(c.delivery_qty || 0);
+        const pct = oq > 0 ? Math.min(100, Math.round((dq / oq) * 100)) : Number(c.probability || 20);
+        const barColor = pct >= 75 ? '#2ca189' : (pct >= 45 ? '#044c9d' : '#ffb822');
+        return '<tr>' +
+          '<td><code>' + ABPT.esc(c.caseno) + '</code></td>' +
+          '<td><code>' + ABPT.esc(c.po_no || '-') + '</code></td>' +
+          '<td class="fw-600">' + ABPT.esc(c.item_name || c.title) + '</td>' +
+          '<td style="min-width:120px;"><div class="flex-center" style="gap:6px;"><span class="fs-11 fw-700" style="min-width:30px;">' + pct + '%</span><div style="flex:1;height:7px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + barColor + ';border-radius:999px;"></div></div></div></td>' +
+          '<td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td>' +
+        '</tr>';
+      }).join('');
+
+      const ticketSummaryRows = tickets.map((t) => (
+        '<tr>' +
+          '<td><button type="button" class="record-link" onclick="openTicketThread(' + t.id + ')">' + ABPT.esc(t.ticket_no) + '</button></td>' +
+          '<td class="fw-600">' + ABPT.esc(t.subject) + '</td>' +
+          '<td><span class="jstatus-pill ' + tktPill(t.status) + '">' + ABPT.esc(t.status) + '</span></td>' +
+          '<td class="fs-11">' + ABPT.esc(String(t.created_at || '').slice(0, 10)) + '</td>' +
+        '</tr>'
+      )).join('');
+
+      const updatesHtml = updates.length
+        ? updates.map((u) => (
+            '<div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(4,76,157,0.08);">' +
+              '<span style="width:8px;height:8px;border-radius:50%;background:var(--ev-sky-500);margin-top:5px;flex-shrink:0;"></span>' +
+              '<div><div class="fs-11 text-muted">' + ABPT.esc(u.time) + '</div><div class="fw-600 fs-12">' + ABPT.esc(u.message) + '</div></div>' +
+            '</div>'
+          )).join('')
+        : '<div class="text-muted fs-12">No recent updates yet.</div>';
+
       el.innerHTML =
+        welcomeBannerHtml +
         '<div class="kpi-grid-4">' +
-          '<div class="kpi-tile"><div class="kpi-tile-lbl">Total Invoices Value</div><div class="kpi-tile-val">' + ABPT.inr(k.totalBilled) + '</div><div class="fs-11 text-muted">' + invoices.length + ' Invoices &bull; ' + (k.collectionPct ?? 100) + '% Collected</div></div>' +
-          '<div class="kpi-tile"><div class="kpi-tile-lbl">Total Orders Value</div><div class="kpi-tile-val">' + ABPT.inr(k.totalCasesValue || 0) + '</div><div class="fs-11 text-muted">' + cases.length + ' Orders &bull; Qty Fulfilled: ' + (k.fulfillmentPct ?? 0) + '%</div></div>' +
-          '<div class="kpi-tile" style="border-left-color:var(--ev-amber)"><div class="kpi-tile-lbl">Support Tickets</div><div class="kpi-tile-val">' + tickets.length + '</div><div class="fs-11 text-muted">' + k.openTicketsCount + ' Open &bull; ' + (tktSt.Resolved || 0) + ' Resolved</div></div>' +
-          '<div class="kpi-tile" style="border-left-color:var(--ev-danger)"><div class="kpi-tile-lbl">Balance Payments Due</div><div class="kpi-tile-val text-red">' + ABPT.inr(k.balanceDue) + '</div><div class="fs-11 text-muted">Paid: ' + ABPT.inr(k.totalPaid) + '</div></div>' +
+          '<div class="kpi-tile" style="background:#f3f8ff;border-left:4px solid #0ca1f6;"><div class="kpi-tile-lbl">Total Invoices</div><div class="kpi-tile-val">' + invoices.length + ' <span class="fs-12 fw-600 text-muted">(' + ABPT.inr(k.totalBilled) + ')</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
+          '<div class="kpi-tile" style="background:#effaf5;border-left:4px solid #2ca189;"><div class="kpi-tile-lbl">Ongoing Cases</div><div class="kpi-tile-val" style="color:#0f766e;">' + k.activeCasesCount + ' <span class="fs-12 fw-600 text-muted">(' + (k.fulfillmentPct ?? 0) + '% Qty)</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'cases\')">Track Cases &rarr;</button></div>' +
+          '<div class="kpi-tile" style="background:#f5f3ff;border-left:4px solid #706fd3;"><div class="kpi-tile-lbl">Open Support Tickets</div><div class="kpi-tile-val" style="color:#4c1d95;">' + k.openTicketsCount + ' <span class="fs-12 fw-600 text-red">(Due: ' + ABPT.inr(k.balanceDue) + ')</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'tickets\')">View Support &rarr;</button></div>' +
+          '<div class="kpi-tile" style="background:#eefaf7;border-left:4px solid #14b8a6;"><div class="kpi-tile-lbl">Completed Cases</div><div class="kpi-tile-val text-green">' + (k.completedCasesCount || 0) + ' <span class="fs-12 fw-600 text-muted">(' + (k.collectionPct ?? 100) + '% Paid)</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'payments\')">View Details &rarr;</button></div>' +
+        '</div>' +
+
+        '<!-- RECENT INVOICES + ONGOING CASES (MATCHING REFERENCE SCREENSHOT) -->' +
+        '<div class="grid-2 mb-12">' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Recent Invoices</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View All &rarr;</button></div>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Invoice No.</th><th>Invoice Date</th><th>Case No.</th><th class="text-right">Amount (₹)</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
+            (recentInvRows || '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:18px;">No invoices yet.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Ongoing Cases</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">View All &rarr;</button></div>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Description</th><th>Progress</th><th>Expected Delivery</th></tr></thead><tbody>' +
+            (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing cases yet.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<!-- SUPPORT TICKETS + LATEST UPDATES -->' +
+        '<div class="grid-2 mb-12">' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Support Tickets</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">View All &rarr;</button></div>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Ticket No.</th><th>Subject</th><th>Status</th><th>Raised On</th></tr></thead><tbody>' +
+            (ticketSummaryRows || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No support tickets yet.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Latest Updates</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'payments\')">View All &rarr;</button></div>' +
+            '<div class="card-body" style="padding:6px 14px;">' + updatesHtml + '</div>' +
+          '</div>' +
         '</div>' +
 
         '<!-- GRAPHICAL PIE CHARTS & BAR CHART ROW -->' +
@@ -448,9 +595,80 @@ render_html_head('Customer Portal — ' . ($customer['acct_name'] ?? 'ABPT CRM')
           '</tbody></table></div>' +
         '</div>';
     } else if (tab === 'cases') {
-      el.innerHTML = '<div class="table-wrap"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Order Qty</th><th class="text-right">Delivery Qty</th><th>Expected Date</th><th>Status</th><th class="text-right">Help</th></tr></thead><tbody>' +
-        (cases.length ? cases.map((c) => '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-600">' + (c.order_qty || 0) + '</td><td class="text-right text-green fw-600">' + (c.delivery_qty || 0) + '</td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td><td><span class="jstatus-pill pill-navy">' + ABPT.esc(c.stage) + '</span></td><td class="text-right"><button type="button" class="jblue-outline-button btn-sm" onclick="openNewTktForCase(' + JSON.stringify(c.caseno) + ')">Raise Ticket</button></td></tr>').join('') : '<tr><td colspan="9" class="text-muted" style="text-align:center;padding:28px;">No ongoing cases found.</td></tr>') +
+      const sp = ABPT.getQuery();
+      const cq = (sp.get('case_q') || '').trim().toLowerCase();
+      const cStage = sp.get('case_stage') || 'All';
+      const cStatus = sp.get('case_status') || 'All';
+      const cSort = sp.get('case_sort') || 'latest';
+
+      let filtered = cases.filter((c) => {
+        if (cStage !== 'All' && c.stage !== cStage) return false;
+        const oq = Number(c.order_qty || 0);
+        const dq = Number(c.delivery_qty || 0);
+        if (cStatus === 'open' && (c.stage === 'Won' || c.stage === 'Lost')) return false;
+        if (cStatus === 'completed' && c.stage !== 'Won') return false;
+        if (cStatus === 'pending_delivery' && dq >= oq) return false;
+        if (cq) {
+          const hay = (String(c.caseno || '') + ' ' + String(c.po_no || '') + ' ' + String(c.item_name || '') + ' ' + String(c.item_desc || '') + ' ' + String(c.title || '')).toLowerCase();
+          if (!hay.includes(cq)) return false;
+        }
+        return true;
+      });
+
+      if (cSort === 'expected') {
+        filtered.sort((a, b) => String(a.expected_date || '9999').localeCompare(String(b.expected_date || '9999')));
+      } else if (cSort === 'value') {
+        filtered.sort((a, b) => Number(b.expected_value || 0) - Number(a.expected_value || 0));
+      } else if (cSort === 'qty') {
+        filtered.sort((a, b) => Number(b.order_qty || 0) - Number(a.order_qty || 0));
+      }
+
+      const stageList = ['All', 'New', 'RFQ', 'Budgetory', 'Quote Revision', 'Negotiation', 'Won', 'Lost'];
+      el.innerHTML =
+        '<div class="card mb-12">' +
+          '<div class="toolbar" style="border-bottom:none;">' +
+            '<div class="flex-center flex-wrap">' +
+              '<div class="search-box"><input id="caseFilterSearch" placeholder="Search Case #, PO #, Item..." value="' + ABPT.esc(sp.get('case_q') || '') + '" style="padding-left:10px;" /></div>' +
+              '<select class="filter-select" onchange="setCaseFilter({case_status:this.value})">' +
+                '<option value="All"' + (cStatus==='All'?' selected':'') + '>Cases: All</option>' +
+                '<option value="open"' + (cStatus==='open'?' selected':'') + '>Open / Ongoing Only</option>' +
+                '<option value="pending_delivery"' + (cStatus==='pending_delivery'?' selected':'') + '>Pending Delivery</option>' +
+                '<option value="completed"' + (cStatus==='completed'?' selected':'') + '>Completed (Won)</option>' +
+              '</select>' +
+              '<select class="filter-select" onchange="setCaseFilter({case_stage:this.value})">' +
+                stageList.map((s) => '<option value="' + s + '"' + (cStage===s?' selected':'') + '>' + (s==='All'?'Stage: All':s) + '</option>').join('') +
+              '</select>' +
+              '<select class="filter-select" onchange="setCaseFilter({case_sort:this.value})">' +
+                '<option value="latest"' + (cSort==='latest'?' selected':'') + '>Sort: Latest</option>' +
+                '<option value="expected"' + (cSort==='expected'?' selected':'') + '>Sort: Expected Date</option>' +
+                '<option value="value"' + (cSort==='value'?' selected':'') + '>Sort: Highest Value</option>' +
+                '<option value="qty"' + (cSort==='qty'?' selected':'') + '>Sort: Highest Qty</option>' +
+              '</select>' +
+              '<button type="button" class="btn-ghost fs-11" onclick="setCaseFilter({case_q:\'\',case_stage:\'All\',case_status:\'All\',case_sort:\'latest\'})">Reset</button>' +
+            '</div>' +
+            '<span class="page-count-pill">Showing ' + filtered.length + ' of ' + cases.length + ' Cases</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Order Qty</th><th class="text-right">Delivery Qty</th><th>Progress</th><th>Expected Date</th><th>Status</th><th class="text-right">Help</th></tr></thead><tbody>' +
+        (filtered.length ? filtered.map((c) => {
+          const oq = Number(c.order_qty || 0);
+          const dq = Number(c.delivery_qty || 0);
+          const pct = oq > 0 ? Math.min(100, Math.round((dq / oq) * 100)) : Number(c.probability || 20);
+          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-600">' + (c.order_qty || 0) + '</td><td class="text-right text-green fw-600">' + (c.delivery_qty || 0) + '</td><td><div class="flex-center" style="gap:5px;min-width:85px;"><span class="fs-11 fw-700">' + pct + '%</span><div style="flex:1;height:6px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + (pct>=75?'#2ca189':'#044c9d') + ';"></div></div></div></td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td><td><span class="jstatus-pill pill-navy">' + ABPT.esc(c.stage) + '</span></td><td class="text-right"><button type="button" class="jblue-outline-button btn-sm" onclick="openNewTktForCase(' + JSON.stringify(c.caseno) + ')">Raise Ticket</button></td></tr>';
+        }).join('') : '<tr><td colspan="10" class="text-muted" style="text-align:center;padding:28px;">No cases match the selected filter.</td></tr>') +
         '</tbody></table></div>';
+
+      const csInp = document.getElementById('caseFilterSearch');
+      if (document.activeElement !== csInp && (sp.get('case_q') || '')) {
+        csInp.focus();
+        csInp.setSelectionRange(csInp.value.length, csInp.value.length);
+      }
+      let csTimer = null;
+      csInp.addEventListener('input', function () {
+        clearTimeout(csTimer);
+        const v = this.value;
+        csTimer = setTimeout(() => setCaseFilter({ case_q: v }), 220);
+      });
     } else if (tab === 'invoices') {
       el.innerHTML = '<div class="table-wrap"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th class="text-right">Sub Total (Excl. GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th>Status</th><th class="text-right">Actions</th></tr></thead><tbody>' +
         invoices.map((inv) => {

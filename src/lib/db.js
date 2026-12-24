@@ -3,7 +3,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 
-const DATA_DIR = path.join(process.cwd(), 'data');
+const DEFAULT_CPANEL_DATA = '/home/rahulrsk/abpt_data';
+const DATA_DIR =
+  process.env.ABPT_DATA_DIR ||
+  (fs.existsSync(DEFAULT_CPANEL_DATA) ? DEFAULT_CPANEL_DATA : path.join(process.cwd(), 'data'));
 const DB_PATH = path.join(DATA_DIR, 'abpt_crm.sqlite');
 
 const globalForDb = globalThis;

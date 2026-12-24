@@ -33,6 +33,7 @@ try {
         $totalBilled = 0.0;
         $totalPaid = 0.0;
         $invStatusCounts = ['Paid' => 0, 'Partial' => 0, 'Unpaid' => 0];
+        $invStatusAmounts = ['Paid' => 0.0, 'Partial' => 0.0, 'Unpaid' => 0.0];
         $monthlyMap = [];
         foreach ($invoices as $i) {
             $gt = (float)($i['grand_total'] ?? 0);
@@ -42,8 +43,10 @@ try {
             $st = (string)($i['status'] ?? 'Unpaid');
             if (!isset($invStatusCounts[$st])) {
                 $invStatusCounts[$st] = 0;
+                $invStatusAmounts[$st] = 0.0;
             }
             $invStatusCounts[$st]++;
+            $invStatusAmounts[$st] += $gt;
             $ym = substr((string)($i['invoice_date'] ?? date('Y-m-d')), 0, 7);
             if (!isset($monthlyMap[$ym])) {
                 $monthlyMap[$ym] = ['month' => $ym, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
@@ -57,16 +60,67 @@ try {
         $totalOrderQty = 0.0;
         $totalDeliveredQty = 0.0;
         $stageMap = [];
+        $itemOrderMap = [];
+        $recipientOrderMap = [];
+
         foreach ($ongoingCases as $c) {
-            $totalOrderQty += (float)($c['order_qty'] ?? 0);
-            $totalDeliveredQty += (float)($c['delivery_qty'] ?? 0);
+            $oq = (float)($c['order_qty'] ?? 0);
+            $dq = (float)($c['delivery_qty'] ?? 0);
+            $ev = (float)($c['expected_value'] ?? 0);
+            $totalOrderQty += $oq;
+            $totalDeliveredQty += $dq;
+
             $cs = (string)($c['stage'] ?? 'New');
             if (!isset($stageMap[$cs])) {
                 $stageMap[$cs] = ['stage' => $cs, 'count' => 0, 'value' => 0.0];
             }
             $stageMap[$cs]['count']++;
-            $stageMap[$cs]['value'] += (float)($c['expected_value'] ?? 0);
+            $stageMap[$cs]['value'] += $ev;
+
+            $itemKey = trim((string)($c['item_name'] ?: $c['title'] ?: 'General Order'));
+            if (!isset($itemOrderMap[$itemKey])) {
+                $itemOrderMap[$itemKey] = ['label' => $itemKey, 'orders_count' => 0, 'order_qty' => 0.0, 'delivery_qty' => 0.0, 'order_value' => 0.0, 'pos' => []];
+            }
+            $itemOrderMap[$itemKey]['orders_count']++;
+            $itemOrderMap[$itemKey]['order_qty'] += $oq;
+            $itemOrderMap[$itemKey]['delivery_qty'] += $dq;
+            $itemOrderMap[$itemKey]['order_value'] += $ev;
+            if (!empty($c['po_no'])) {
+                $itemOrderMap[$itemKey]['pos'][] = $c['po_no'];
+            }
+
+            $recKey = trim((string)($c['assigned_sales_name'] ?: 'ABPTOne Direct Desk'));
+            if (!isset($recipientOrderMap[$recKey])) {
+                $recipientOrderMap[$recKey] = ['label' => $recKey, 'orders_count' => 0, 'order_qty' => 0.0, 'delivery_qty' => 0.0, 'order_value' => 0.0, 'pos' => []];
+            }
+            $recipientOrderMap[$recKey]['orders_count']++;
+            $recipientOrderMap[$recKey]['order_qty'] += $oq;
+            $recipientOrderMap[$recKey]['delivery_qty'] += $dq;
+            $recipientOrderMap[$recKey]['order_value'] += $ev;
+            if (!empty($c['po_no'])) {
+                $recipientOrderMap[$recKey]['pos'][] = $c['po_no'];
+            }
         }
+
+        // Also aggregate billed items / makes from invoice_details + items
+        $billedBrands = query_all(
+            "SELECT COALESCE(NULLIF(it.make, ''), 'ABPTOne Supply') AS label,
+                    COUNT(DISTINCT inv.id) AS orders_count,
+                    COALESCE(SUM(id.qty), 0) AS order_qty,
+                    COALESCE(SUM(id.line_total), 0) AS order_value
+             FROM invoice_details id
+             JOIN invoices inv ON inv.id = id.invoice_id
+             LEFT JOIN items it ON it.org_id = inv.org_id AND it.item_code = id.item_code
+             WHERE inv.org_id = ? AND inv.account_id = ?
+             GROUP BY label
+             ORDER BY order_value DESC",
+            [$oid, $acctId]
+        );
+
+        $itemOrderList = array_values($itemOrderMap);
+        usort($itemOrderList, fn($a, $b) => $b['order_value'] <=> $a['order_value']);
+        $recipientOrderList = array_values($recipientOrderMap);
+        usort($recipientOrderList, fn($a, $b) => $b['order_value'] <=> $a['order_value']);
 
         $tktStats = ['Open' => 0, 'In Progress' => 0, 'Resolved' => 0];
         foreach ($tickets as $t) {
@@ -105,7 +159,11 @@ try {
                 'monthlyBilling' => array_values($monthlyMap),
                 'stageBreakdown' => array_values($stageMap),
                 'invoiceStatus' => $invStatusCounts,
+                'invoiceStatusAmounts' => $invStatusAmounts,
                 'ticketStatus' => $tktStats,
+                'orderByItem' => $itemOrderList,
+                'orderByRecipient' => $recipientOrderList,
+                'orderByBrand' => $billedBrands,
             ],
             'ongoingCases' => $ongoingCases,
             'invoices' => $invoices,

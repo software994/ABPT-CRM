@@ -129,9 +129,77 @@ render_html_head('Customer Portal — ' . ($customer['acct_name'] ?? 'ABPT CRM')
 
 <script>
   const CUST_ACCT_NAME = <?= json_encode($customer['acct_name']) ?>;
+  const CHART_COLORS = ['#044c9d', '#0ca1f6', '#2ca189', '#ffb822', '#706fd3', '#dd4e5a', '#00c5dc'];
   let custData = null;
   let activePayInvId = null;
   let activeCustTktId = null;
+  let orderPieMode = 'item'; // 'item' | 'recipient' | 'brand'
+
+  function buildDonutSvg(segments, centerTop, centerBottom) {
+    const clean = segments.filter((s) => Number(s.value) > 0);
+    const total = clean.reduce((a, b) => a + Number(b.value), 0);
+    const r = 46;
+    const cx = 64;
+    const cy = 64;
+    const circ = 2 * Math.PI * r;
+    let offset = 0;
+
+    const circles = total > 0
+      ? clean.map((s) => {
+          const frac = Number(s.value) / total;
+          const dash = frac * circ;
+          const el = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="transparent" stroke="' + s.color + '" stroke-width="20" stroke-dasharray="' + dash.toFixed(2) + ' ' + circ.toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '" transform="rotate(-90 ' + cx + ' ' + cy + ')"><title>' + ABPT.esc(s.label) + ': ' + Math.round(frac * 100) + '%</title></circle>';
+          offset += dash;
+          return el;
+        }).join('')
+      : '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="transparent" stroke="#e2e8f0" stroke-width="20" />';
+
+    return '<svg width="128" height="128" viewBox="0 0 128 128" style="flex-shrink:0;">' +
+      circles +
+      '<text x="64" y="61" text-anchor="middle" font-size="14" font-weight="800" fill="#044c9d">' + ABPT.esc(centerTop) + '</text>' +
+      '<text x="64" y="75" text-anchor="middle" font-size="9.5" font-weight="600" fill="#666666">' + ABPT.esc(centerBottom) + '</text>' +
+    '</svg>';
+  }
+
+  function buildMonthlyBarChartSvg(monthly) {
+    if (!monthly.length) {
+      return '<div class="text-muted fs-12" style="padding:28px;text-align:center;">No monthly billing data yet.</div>';
+    }
+    const maxVal = Math.max(1, ...monthly.map((m) => Number(m.billed || 0)));
+    const w = Math.max(250, monthly.length * 88 + 46);
+    const h = 152;
+    const baseY = 122;
+    const chartH = 98;
+
+    const bars = monthly.map((m, idx) => {
+      const gx = 42 + idx * 82;
+      const bH = Math.max(3, Math.round((Number(m.billed || 0) / maxVal) * chartH));
+      const pH = Math.max(Number(m.paid) > 0 ? 3 : 0, Math.round((Number(m.paid || 0) / maxVal) * chartH));
+      const balH = Math.max(Number(m.balance) > 0 ? 3 : 0, Math.round((Number(m.balance || 0) / maxVal) * chartH));
+      return (
+        '<g>' +
+          '<rect x="' + gx + '" y="' + (baseY - bH) + '" width="16" height="' + bH + '" rx="2" fill="#0ca1f6"><title>Billed: ' + ABPT.inr(m.billed) + '</title></rect>' +
+          '<rect x="' + (gx + 19) + '" y="' + (baseY - pH) + '" width="16" height="' + pH + '" rx="2" fill="#2ca189"><title>Paid: ' + ABPT.inr(m.paid) + '</title></rect>' +
+          '<rect x="' + (gx + 38) + '" y="' + (baseY - balH) + '" width="16" height="' + balH + '" rx="2" fill="#dd4e5a"><title>Balance: ' + ABPT.inr(m.balance) + '</title></rect>' +
+          '<text x="' + (gx + 27) + '" y="138" text-anchor="middle" font-size="10.5" font-weight="700" fill="#333">' + ABPT.esc(m.month) + '</text>' +
+        '</g>'
+      );
+    }).join('');
+
+    const gridLines = [0, 0.5, 1].map((t) => {
+      const y = Math.round(baseY - t * chartH);
+      const valK = Math.round((maxVal * t) / 1000);
+      return '<line x1="34" y1="' + y + '" x2="' + (w - 8) + '" y2="' + y + '" stroke="#edf2f7" stroke-width="1" />' +
+             '<text x="30" y="' + (y + 3) + '" text-anchor="end" font-size="9" fill="#888">' + (valK > 0 ? '₹' + valK + 'k' : '₹0') + '</text>';
+    }).join('');
+
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:152px;">' + gridLines + bars + '</svg>';
+  }
+
+  function setOrderPieMode(m) {
+    orderPieMode = m;
+    renderCustPortal();
+  }
 
   const invPill = (st) => (st === 'Paid' ? 'pill-cyan' : (st === 'Partial' ? 'pill-amber' : 'pill-danger'));
   const tktPill = (st) => (st === 'Closed' || st === 'Resolved' ? 'pill-cyan' : (st === 'In Progress' ? 'pill-info' : 'pill-amber'));
@@ -206,81 +274,162 @@ render_html_head('Customer Portal — ' . ($customer['acct_name'] ?? 'ABPT CRM')
       const monthly = a.monthlyBilling || [];
       const stages = a.stageBreakdown || [];
       const invSt = a.invoiceStatus || { Paid: 0, Partial: 0, Unpaid: 0 };
+      const invAmts = a.invoiceStatusAmounts || { Paid: 0, Partial: 0, Unpaid: 0 };
       const tktSt = a.ticketStatus || { Open: 0, 'In Progress': 0, Resolved: 0 };
-      const maxMonthVal = Math.max(1, ...monthly.map((m) => Number(m.billed || 0)));
-      const maxStageCnt = Math.max(1, ...stages.map((s) => Number(s.count || 0)));
 
-      const monthlyBarsHtml = monthly.length
-        ? monthly.map((m) => {
-            const bPct = Math.round((Number(m.billed) / maxMonthVal) * 100);
-            const pPct = Math.round((Number(m.paid) / maxMonthVal) * 100);
-            return (
-              '<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px;">' +
-                '<div class="flex-between fs-11"><span class="fw-700">' + ABPT.esc(m.month) + '</span><span>Billed: <strong>' + ABPT.inr(m.billed) + '</strong> &bull; Paid: <strong class="text-green">' + ABPT.inr(m.paid) + '</strong></span></div>' +
-                '<div style="height:10px;background:#edf2f7;border-radius:999px;overflow:hidden;position:relative;">' +
-                  '<div style="position:absolute;left:0;top:0;bottom:0;width:' + bPct + '%;background:rgba(12,161,246,0.35);"></div>' +
-                  '<div style="position:absolute;left:0;top:0;bottom:0;width:' + pPct + '%;background:var(--ev-teal-paid);"></div>' +
-                '</div>' +
-              '</div>'
-            );
-          }).join('')
-        : '<div class="text-muted fs-12">No monthly billing data yet.</div>';
+      // Pie 1: Payment & Balance Split
+      const payPieSegments = [
+        { label: 'Paid Amount', value: Number(k.totalPaid || 0), color: '#2ca189' },
+        { label: 'Balance Due', value: Number(k.balanceDue || 0), color: '#dd4e5a' },
+      ];
+      const payPieSvg = buildDonutSvg(payPieSegments, (k.collectionPct ?? 100) + '%', 'Collected');
 
-      const stageBarsHtml = stages.length
-        ? stages.map((s) => {
-            const w = Math.max(8, Math.round((Number(s.count) / maxStageCnt) * 100));
-            return (
-              '<div style="margin-bottom:8px;">' +
-                '<div class="flex-between fs-11 mb-4"><span class="fw-600">' + ABPT.esc(s.stage) + '</span><span><strong>' + s.count + '</strong> cases (' + ABPT.inr(s.value) + ')</span></div>' +
-                '<div style="height:8px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + w + '%;background:var(--ev-sky-500);border-radius:999px;"></div></div>' +
-              '</div>'
-            );
-          }).join('')
-        : '<div class="text-muted fs-12">No ongoing case analytics yet.</div>';
+      // Pie 2: Order Given Breakdown (By Product/Item vs By Recipient Desk vs By Brand)
+      const orderSourceList = orderPieMode === 'recipient'
+        ? (a.orderByRecipient || [])
+        : orderPieMode === 'brand'
+          ? (a.orderByBrand || [])
+          : (a.orderByItem || []);
+      const orderTotalVal = Math.max(1, orderSourceList.reduce((acc, x) => acc + Number(x.order_value || 0), 0));
+      const orderPieSegments = orderSourceList.map((row, i) => ({
+        label: row.label,
+        value: Number(row.order_value || 0),
+        qty: Number(row.order_qty || 0),
+        cnt: Number(row.orders_count || 0),
+        color: CHART_COLORS[i % CHART_COLORS.length],
+      }));
+      const orderPieSvg = buildDonutSvg(orderPieSegments, String(orderSourceList.length), orderPieMode === 'recipient' ? 'Recipients' : orderPieMode === 'brand' ? 'Brands' : 'Items');
+
+      // Pie 3 / Vertical Bar Chart: Stage Pie + Monthly Vertical Bars
+      const stagePieSegments = stages.map((s, i) => ({
+        label: s.stage,
+        value: Number(s.value || s.count || 0),
+        count: Number(s.count || 0),
+        color: CHART_COLORS[i % CHART_COLORS.length],
+      }));
+      const stagePieSvg = buildDonutSvg(stagePieSegments, String(cases.length), 'Total Cases');
+
+      const orderSummaryRows = cases.map((c, idx) => {
+        const oq = Number(c.order_qty || 0);
+        const dq = Number(c.delivery_qty || 0);
+        const pendingQty = Math.max(0, oq - dq);
+        const pct = oq > 0 ? Math.round((dq / oq) * 100) : 0;
+        const sharePct = k.totalCasesValue > 0 ? Math.round((Number(c.expected_value || 0) / k.totalCasesValue) * 100) : 0;
+        return '<tr>' +
+          '<td><code>' + ABPT.esc(c.po_no || c.caseno) + '</code></td>' +
+          '<td class="fw-600">' + ABPT.esc(c.assigned_sales_name || 'ABPTOne Direct Desk') + '</td>' +
+          '<td><div class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</div><div class="fs-11 text-muted">' + ABPT.esc(c.caseno) + '</div></td>' +
+          '<td class="text-right fw-600">' + oq + '</td>' +
+          '<td class="text-right text-green fw-700">' + dq + '</td>' +
+          '<td class="text-right ' + (pendingQty > 0 ? 'text-red fw-700' : 'text-muted') + '">' + pendingQty + '</td>' +
+          '<td style="min-width:110px;"><div class="flex-between fs-11 mb-4"><span>' + pct + '% Done</span><span>' + sharePct + '% Share</span></div><div style="height:6px;background:#e8f2fc;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + CHART_COLORS[idx % CHART_COLORS.length] + ';"></div></div></td>' +
+          '<td class="text-right fw-700 text-teal">' + ABPT.inr(c.expected_value) + '</td>' +
+        '</tr>';
+      }).join('');
 
       el.innerHTML =
         '<div class="kpi-grid-4">' +
           '<div class="kpi-tile"><div class="kpi-tile-lbl">Total Invoices Value</div><div class="kpi-tile-val">' + ABPT.inr(k.totalBilled) + '</div><div class="fs-11 text-muted">' + invoices.length + ' Invoices &bull; ' + (k.collectionPct ?? 100) + '% Collected</div></div>' +
-          '<div class="kpi-tile"><div class="kpi-tile-lbl">Ongoing Cases</div><div class="kpi-tile-val">' + k.activeCasesCount + '</div><div class="fs-11 text-muted">' + cases.length + ' Cases &bull; Qty Fulfilled: ' + (k.fulfillmentPct ?? 0) + '%</div></div>' +
-          '<div class="kpi-tile" style="border-left-color:var(--ev-amber)"><div class="kpi-tile-lbl">Support Tickets</div><div class="kpi-tile-val">' + tickets.length + '</div><div class="fs-11 text-muted">' + k.openTicketsCount + ' Open / In Progress</div></div>' +
+          '<div class="kpi-tile"><div class="kpi-tile-lbl">Total Orders Value</div><div class="kpi-tile-val">' + ABPT.inr(k.totalCasesValue || 0) + '</div><div class="fs-11 text-muted">' + cases.length + ' Orders &bull; Qty Fulfilled: ' + (k.fulfillmentPct ?? 0) + '%</div></div>' +
+          '<div class="kpi-tile" style="border-left-color:var(--ev-amber)"><div class="kpi-tile-lbl">Support Tickets</div><div class="kpi-tile-val">' + tickets.length + '</div><div class="fs-11 text-muted">' + k.openTicketsCount + ' Open &bull; ' + (tktSt.Resolved || 0) + ' Resolved</div></div>' +
           '<div class="kpi-tile" style="border-left-color:var(--ev-danger)"><div class="kpi-tile-lbl">Balance Payments Due</div><div class="kpi-tile-val text-red">' + ABPT.inr(k.balanceDue) + '</div><div class="fs-11 text-muted">Paid: ' + ABPT.inr(k.totalPaid) + '</div></div>' +
         '</div>' +
 
-        '<div class="grid-2 mb-12">' +
+        '<!-- GRAPHICAL PIE CHARTS & BAR CHART ROW -->' +
+        '<div class="grid-3 mb-12">' +
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Billing &amp; Payment Analytics</h3><span class="jstatus-pill pill-cyan">' + (k.collectionPct ?? 100) + '% Settled</span></div>' +
+            '<div class="card-header"><h3 class="card-title">Payment Split (Pie Chart)</h3><span class="jstatus-pill pill-cyan">' + (k.collectionPct ?? 100) + '% Paid</span></div>' +
             '<div class="card-body">' +
-              '<div class="flex gap-8 flex-wrap mb-12">' +
-                '<span class="jstatus-pill pill-cyan">Paid: ' + (invSt.Paid || 0) + '</span>' +
-                '<span class="jstatus-pill pill-amber">Partial: ' + (invSt.Partial || 0) + '</span>' +
-                '<span class="jstatus-pill pill-danger">Unpaid: ' + (invSt.Unpaid || 0) + '</span>' +
+              '<div class="flex-center" style="gap:14px;">' +
+                payPieSvg +
+                '<div style="flex:1;min-width:0;">' +
+                  '<div class="flex-between fs-11 mb-4"><span class="flex-center"><span style="width:9px;height:9px;border-radius:50%;background:#2ca189;display:inline-block;"></span> Paid</span><strong>' + ABPT.inr(k.totalPaid) + '</strong></div>' +
+                  '<div class="flex-between fs-11 mb-8"><span class="flex-center"><span style="width:9px;height:9px;border-radius:50%;background:#dd4e5a;display:inline-block;"></span> Balance Due</span><strong class="text-red">' + ABPT.inr(k.balanceDue) + '</strong></div>' +
+                  '<div class="flex gap-6 flex-wrap">' +
+                    '<span class="jstatus-pill pill-cyan">Paid: ' + (invSt.Paid || 0) + '</span>' +
+                    '<span class="jstatus-pill pill-amber">Partial: ' + (invSt.Partial || 0) + '</span>' +
+                    '<span class="jstatus-pill pill-danger">Unpaid: ' + (invSt.Unpaid || 0) + '</span>' +
+                  '</div>' +
+                '</div>' +
               '</div>' +
-              '<div class="mb-12">' +
-                '<div class="flex-between fs-11 mb-4"><span>Overall Payment Progress</span><strong>' + ABPT.inr(k.totalPaid) + ' / ' + ABPT.inr(k.totalBilled) + '</strong></div>' +
-                '<div style="height:10px;background:#fdebed;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + (k.collectionPct ?? 0) + '%;background:var(--ev-teal-paid);"></div></div>' +
-              '</div>' +
-              '<div class="fs-11 fw-700 text-teal mb-8">MONTHLY BILLED VS PAID</div>' +
-              monthlyBarsHtml +
             '</div>' +
           '</div>' +
 
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Order Execution &amp; Case Analytics</h3><span class="jstatus-pill pill-info">' + (k.fulfillmentPct ?? 0) + '% Qty Delivered</span></div>' +
+            '<div class="card-header">' +
+              '<h3 class="card-title">Orders Given Breakdown</h3>' +
+              '<div class="ev-period-tabs">' +
+                '<button type="button" class="ev-period-tab ' + (orderPieMode === 'item' ? 'active' : '') + '" onclick="setOrderPieMode(\'item\')">Item</button>' +
+                '<button type="button" class="ev-period-tab ' + (orderPieMode === 'recipient' ? 'active' : '') + '" onclick="setOrderPieMode(\'recipient\')">Rep</button>' +
+                '<button type="button" class="ev-period-tab ' + (orderPieMode === 'brand' ? 'active' : '') + '" onclick="setOrderPieMode(\'brand\')">Brand</button>' +
+              '</div>' +
+            '</div>' +
             '<div class="card-body">' +
-              '<div class="flex gap-8 flex-wrap mb-12">' +
-                '<span class="jstatus-pill pill-navy">Order Qty: ' + (k.totalOrderQty || 0) + '</span>' +
-                '<span class="jstatus-pill pill-cyan">Delivered Qty: ' + (k.totalDeliveredQty || 0) + '</span>' +
-                '<span class="jstatus-pill pill-amber">Open Tickets: ' + ((tktSt.Open || 0) + (tktSt['In Progress'] || 0)) + '</span>' +
-                '<span class="jstatus-pill pill-gray">Resolved: ' + (tktSt.Resolved || 0) + '</span>' +
+              '<div class="flex-center" style="gap:14px;">' +
+                orderPieSvg +
+                '<div style="flex:1;min-width:0;max-height:118px;overflow-y:auto;">' +
+                  (orderPieSegments.length ? orderPieSegments.map((s) => (
+                    '<div class="flex-between fs-11 mb-4" style="gap:6px;">' +
+                      '<span class="flex-center" style="min-width:0;"><span style="width:9px;height:9px;border-radius:50%;background:' + s.color + ';display:inline-block;flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + ABPT.esc(s.label) + '">' + ABPT.esc(s.label) + '</span></span>' +
+                      '<strong style="white-space:nowrap;">' + ABPT.inr(s.value) + ' (' + Math.round((s.value / orderTotalVal) * 100) + '%)</strong>' +
+                    '</div>'
+                  )).join('') : '<div class="text-muted fs-11">No order records yet.</div>') +
+                '</div>' +
               '</div>' +
-              '<div class="mb-12">' +
-                '<div class="flex-between fs-11 mb-4"><span>Order Quantity Delivery Fulfillment</span><strong>' + (k.totalDeliveredQty || 0) + ' / ' + (k.totalOrderQty || 0) + ' units</strong></div>' +
-                '<div style="height:10px;background:#e8f2fc;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + (k.fulfillmentPct ?? 0) + '%;background:var(--ev-blue-700);"></div></div>' +
-              '</div>' +
-              '<div class="fs-11 fw-700 text-teal mb-8">CASES BY EXECUTION STAGE</div>' +
-              stageBarsHtml +
             '</div>' +
           '</div>' +
+
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Monthly Billed vs Paid</h3><span class="jstatus-pill pill-info">' + monthly.length + ' Months</span></div>' +
+            '<div class="card-body" style="padding:8px 12px;">' +
+              '<div class="flex gap-12 fs-11 mb-4">' +
+                '<span class="flex-center"><span style="width:8px;height:8px;background:#0ca1f6;display:inline-block;"></span> Billed</span>' +
+                '<span class="flex-center"><span style="width:8px;height:8px;background:#2ca189;display:inline-block;"></span> Paid</span>' +
+                '<span class="flex-center"><span style="width:8px;height:8px;background:#dd4e5a;display:inline-block;"></span> Balance</span>' +
+              '</div>' +
+              buildMonthlyBarChartSvg(monthly) +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<!-- STAGE PIE + ORDER ALLOCATION SUMMARY ("KISKO KITNA ORDER DIYA") -->' +
+        '<div class="grid-2 mb-12">' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Order Stage &amp; Fulfillment (Pie Chart)</h3><span class="jstatus-pill pill-navy">' + (k.totalDeliveredQty || 0) + ' / ' + (k.totalOrderQty || 0) + ' Qty</span></div>' +
+            '<div class="card-body">' +
+              '<div class="flex-center" style="gap:16px;">' +
+                stagePieSvg +
+                '<div style="flex:1;">' +
+                  (stagePieSegments.length ? stagePieSegments.map((s) => (
+                    '<div class="flex-between fs-11 mb-4"><span class="flex-center"><span style="width:9px;height:9px;border-radius:50%;background:' + s.color + ';display:inline-block;"></span> ' + ABPT.esc(s.label) + ' (' + s.count + ')</span><strong>' + ABPT.inr(s.value) + '</strong></div>'
+                  )).join('') : '<div class="text-muted fs-12">No stage data yet.</div>') +
+                  '<div class="mt-8">' +
+                    '<div class="flex-between fs-11 mb-4"><span>Overall Delivery Fulfillment</span><strong>' + (k.fulfillmentPct ?? 0) + '%</strong></div>' +
+                    '<div style="height:8px;background:#e8f2fc;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + (k.fulfillmentPct ?? 0) + '%;background:var(--ev-blue-700);"></div></div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Order Value by Recipient &amp; Brand Summary</h3><span class="jstatus-pill pill-info">' + (a.orderByBrand || []).length + ' Billed Brands</span></div>' +
+            '<div class="card-body" style="padding:0;">' +
+              '<table class="crm-table"><thead><tr><th>Recipient / Brand</th><th class="text-right">Orders</th><th class="text-right">Qty</th><th class="text-right">Total Value</th></tr></thead><tbody>' +
+              [...(a.orderByRecipient || []).map((r) => ({ ...r, kind: 'Assigned Desk' })), ...(a.orderByBrand || []).map((b) => ({ ...b, kind: 'Supplied Make' }))].map((row) => (
+                '<tr><td><div class="fw-700">' + ABPT.esc(row.label) + '</div><div class="fs-11 text-muted">' + row.kind + '</div></td><td class="text-right">' + (row.orders_count || 0) + '</td><td class="text-right fw-600">' + (row.order_qty || 0) + '</td><td class="text-right fw-700 text-teal">' + ABPT.inr(row.order_value) + '</td></tr>'
+              )).join('') +
+              '</tbody></table>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<!-- COMPLETE PO & ORDER ALLOCATION REGISTER -->' +
+        '<div class="card mb-12">' +
+          '<div class="card-header"><h3 class="card-title">Order Allocation Register (Kisko Kitna Order Diya — PO &amp; Item Wise)</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">All Cases &rsaquo;</button></div>' +
+          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>PO No</th><th>Order To / Assigned</th><th>Item Ordered</th><th class="text-right">Order Qty</th><th class="text-right">Delivered</th><th class="text-right">Pending</th><th>Fulfillment &amp; Share</th><th class="text-right">Order Value</th></tr></thead><tbody>' +
+          (orderSummaryRows || '<tr><td colspan="8" class="text-muted" style="text-align:center;padding:20px;">No orders placed yet.</td></tr>') +
+          '</tbody></table></div>' +
         '</div>' +
 
         '<div class="card mb-12">' +

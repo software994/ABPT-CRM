@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+import crypto from 'crypto';
 import mysql from 'mysql2/promise';
 
 const globalForDb = globalThis;

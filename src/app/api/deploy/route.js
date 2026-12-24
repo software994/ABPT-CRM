@@ -1,7 +1,7 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import { exec } from 'node:child_process';
-import { promisify } from 'node:util';
+import crypto from 'crypto';
+import fs from 'fs';
+import { exec } from 'child_process';
+import { promisify } from 'util';
 import { NextResponse } from 'next/server';
 
 const execAsync = promisify(exec);

@@ -32,11 +32,57 @@ try {
 
         $totalBilled = 0.0;
         $totalPaid = 0.0;
+        $invStatusCounts = ['Paid' => 0, 'Partial' => 0, 'Unpaid' => 0];
+        $monthlyMap = [];
         foreach ($invoices as $i) {
-            $totalBilled += (float)($i['grand_total'] ?? 0);
-            $totalPaid += (float)($i['paid_amount'] ?? 0);
+            $gt = (float)($i['grand_total'] ?? 0);
+            $pd = (float)($i['paid_amount'] ?? 0);
+            $totalBilled += $gt;
+            $totalPaid += $pd;
+            $st = (string)($i['status'] ?? 'Unpaid');
+            if (!isset($invStatusCounts[$st])) {
+                $invStatusCounts[$st] = 0;
+            }
+            $invStatusCounts[$st]++;
+            $ym = substr((string)($i['invoice_date'] ?? date('Y-m-d')), 0, 7);
+            if (!isset($monthlyMap[$ym])) {
+                $monthlyMap[$ym] = ['month' => $ym, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+            }
+            $monthlyMap[$ym]['billed'] += $gt;
+            $monthlyMap[$ym]['paid'] += $pd;
+            $monthlyMap[$ym]['balance'] += max(0.0, $gt - $pd);
         }
+        ksort($monthlyMap);
+
+        $totalOrderQty = 0.0;
+        $totalDeliveredQty = 0.0;
+        $stageMap = [];
+        foreach ($ongoingCases as $c) {
+            $totalOrderQty += (float)($c['order_qty'] ?? 0);
+            $totalDeliveredQty += (float)($c['delivery_qty'] ?? 0);
+            $cs = (string)($c['stage'] ?? 'New');
+            if (!isset($stageMap[$cs])) {
+                $stageMap[$cs] = ['stage' => $cs, 'count' => 0, 'value' => 0.0];
+            }
+            $stageMap[$cs]['count']++;
+            $stageMap[$cs]['value'] += (float)($c['expected_value'] ?? 0);
+        }
+
+        $tktStats = ['Open' => 0, 'In Progress' => 0, 'Resolved' => 0];
+        foreach ($tickets as $t) {
+            $ts = (string)($t['status'] ?? 'Open');
+            if ($ts === 'Open') {
+                $tktStats['Open']++;
+            } elseif ($ts === 'In Progress') {
+                $tktStats['In Progress']++;
+            } else {
+                $tktStats['Resolved']++;
+            }
+        }
+
         $balanceDue = max(0.0, $totalBilled - $totalPaid);
+        $collectionPct = $totalBilled > 0 ? (int)round(($totalPaid / $totalBilled) * 100) : 100;
+        $fulfillmentPct = $totalOrderQty > 0 ? (int)round(($totalDeliveredQty / $totalOrderQty) * 100) : 0;
         $activeCasesCount = count(array_filter($ongoingCases, fn($c) => !in_array($c['stage'], ['Won', 'Lost'], true)));
         $openTicketsCount = count(array_filter($tickets, fn($t) => !in_array($t['status'], ['Resolved', 'Closed'], true)));
 
@@ -47,8 +93,19 @@ try {
                 'totalBilled' => $totalBilled,
                 'totalPaid' => $totalPaid,
                 'balanceDue' => $balanceDue,
+                'collectionPct' => $collectionPct,
+                'totalOrderQty' => $totalOrderQty,
+                'totalDeliveredQty' => $totalDeliveredQty,
+                'fulfillmentPct' => $fulfillmentPct,
                 'activeCasesCount' => $activeCasesCount,
                 'openTicketsCount' => $openTicketsCount,
+                'totalCasesValue' => array_sum(array_map(fn($c) => (float)($c['expected_value'] ?? 0), $ongoingCases)),
+            ],
+            'analytics' => [
+                'monthlyBilling' => array_values($monthlyMap),
+                'stageBreakdown' => array_values($stageMap),
+                'invoiceStatus' => $invStatusCounts,
+                'ticketStatus' => $tktStats,
             ],
             'ongoingCases' => $ongoingCases,
             'invoices' => $invoices,

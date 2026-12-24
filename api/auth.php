@@ -29,8 +29,13 @@ try {
     if ($action === 'login') {
         $email = trim((string)($body['email'] ?? ''));
         $password = (string)($body['password'] ?? '');
+        $portalType = strtolower(trim((string)($body['portal_type'] ?? '')));
         if ($email === '' || $password === '') {
             json_err('Email and password are required.');
+        }
+
+        if ($portalType === 'vendor') {
+            json_err('Invalid credentials.', 401);
         }
 
         $row = query_one('SELECT * FROM staff WHERE LOWER(email) = LOWER(?) LIMIT 1', [$email]);

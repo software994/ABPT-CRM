@@ -380,10 +380,11 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
       }).join('');
 
       const updates = custData.latestUpdates || [];
-      const bannerBgUrl = ABPT.url('/assets/img/welcome-banner.jpg');
+      const bannerBgUrl = ABPT.url('/assets/img/welcome-banner.jpg?v=2');
       const welcomeBannerHtml =
-        '<div class="card mb-12" style="background:linear-gradient(90deg,#edf5fd 0%,#eef6fd 55%,#e5f1fc 100%);border:1px solid rgba(4,76,157,0.16);overflow:hidden;position:relative;min-height:136px;display:flex;align-items:center;">' +
-          '<img src="' + ABPT.esc(bannerBgUrl) + '" alt="" style="position:absolute;right:-8px;top:50%;transform:translateY(-48%);width:clamp(380px,54%,760px);height:auto;pointer-events:none;z-index:1;opacity:0.95;-webkit-mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,0.65) 18%,black 34%);mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,0.65) 18%,black 34%);" />' +
+        '<div class="card mb-12" style="background:#edf5fd;border:1px solid rgba(4,76,157,0.16);overflow:hidden;position:relative;min-height:132px;display:flex;align-items:center;">' +
+          '<img src="' + ABPT.esc(bannerBgUrl) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;pointer-events:none;z-index:0;" />' +
+          '<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(237,245,253,0.88) 0%,rgba(237,245,253,0.52) 42%,rgba(237,245,253,0) 68%);pointer-events:none;z-index:1;"></div>' +
           '<div style="padding:26px 28px;position:relative;z-index:2;max-width:560px;">' +
             '<div style="font-size:22px;font-weight:800;color:var(--ev-navy-950);letter-spacing:-0.01em;margin-bottom:5px;">Welcome to ABPTOne Customer Portal</div>' +
             '<div class="fs-12" style="color:var(--ev-ink-700);">Track your orders, view invoices and get support &mdash; all in one place. &bull; Account: <strong>' + ABPT.esc(CUST_ACCT_NAME) + '</strong></div>' +

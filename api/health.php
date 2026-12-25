@@ -13,6 +13,9 @@ try {
     $st = $pdo->query('SELECT COUNT(*) AS staff_count FROM staff')->fetch();
     $cu = $pdo->query("SELECT COUNT(*) AS customer_count FROM all_users WHERE LOWER(role) = 'customer'")->fetch();
     $inv = $pdo->query('SELECT COUNT(*) AS invoices_count FROM all_invoices')->fetch();
+    $ord = $pdo->query('SELECT COUNT(*) AS orders_count FROM all_orders')->fetch();
+    $tkt = $pdo->query('SELECT COUNT(*) AS tickets_count FROM support_tickets')->fetch();
+    $log = $pdo->query('SELECT COUNT(*) AS logs_count FROM all_logs')->fetch();
 
     json_out([
         'ok' => true,
@@ -32,6 +35,9 @@ try {
         'staff_count' => (int)($st['staff_count'] ?? 0),
         'customer_count' => (int)($cu['customer_count'] ?? 0),
         'invoices_count' => (int)($inv['invoices_count'] ?? 0),
+        'orders_count' => (int)($ord['orders_count'] ?? 0),
+        'tickets_count' => (int)($tkt['tickets_count'] ?? 0),
+        'logs_count' => (int)($log['logs_count'] ?? 0),
     ]);
 } catch (Throwable $e) {
     $info = format_db_error($e);

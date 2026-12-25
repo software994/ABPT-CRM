@@ -47,8 +47,8 @@ render_shell_start($ctx, '/audit-logs', 'System Audit Logs');
         '<td class="fw-600">' + ABPT.esc(l.staff_name) + '</td>' +
         '<td><span class="jstatus-pill pill-info">' + ABPT.esc(l.module) + '</span></td>' +
         '<td class="fw-600">' + ABPT.esc(l.action) + '</td>' +
-        '<td><code>' + ABPT.esc(l.entity_type) + ' ' + ABPT.esc(l.entity_id) + '</code></td>' +
-        '<td class="text-muted">' + ABPT.esc(l.details) + '</td>' +
+        '<td><code>' + ABPT.esc(((l.entity_type || '') + ' ' + (l.entity_id || '')).trim() || '-') + '</code></td>' +
+        '<td class="text-muted">' + ABPT.esc(l.details ?? l.desc ?? '') + '</td>' +
         '<td class="fs-11"><code>' + ABPT.esc(l.ip_address) + '</code></td>' +
       '</tr>'
     )).join('') : '<tr><td colspan="7" class="text-muted" style="text-align:center;padding:28px;">No logs yet.</td></tr>';

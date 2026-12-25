@@ -101,7 +101,7 @@ try {
     $recentQuotes = query_all('SELECT * FROM quotes WHERE org_id = ? ORDER BY id DESC LIMIT 8', [$oid]);
     $lowStockItems = query_all('SELECT * FROM items WHERE org_id = ? AND (stock_qty - allocated_qty) <= reorder_level ORDER BY (stock_qty - allocated_qty) ASC LIMIT 8', [$oid]);
     $recentMovements = query_all('SELECT * FROM stock_movements WHERE org_id = ? ORDER BY id DESC LIMIT 8', [$oid]);
-    $recentLogs = query_all('SELECT * FROM audit_logs WHERE org_id = ? ORDER BY id DESC LIMIT 8', [$oid]);
+    $recentLogs = query_all('SELECT id, user_id, org_id, module, action, `desc` AS details, ip_address, created_at, created_by AS staff_name FROM all_logs WHERE org_id = ? ORDER BY id DESC LIMIT 8', [$oid]);
 
     json_ok([
         'role' => $role,

@@ -28,8 +28,17 @@ try {
             [$oid]
         );
         $tickets = query_all(
-            'SELECT t.*, (SELECT COUNT(*) FROM ticket_replies tr WHERE tr.ticket_id = t.id) AS reply_count
-             FROM support_tickets t WHERE t.org_id = ? ORDER BY t.id DESC LIMIT 100',
+            "SELECT t.ticket_id AS id, t.ticket_no, t.org_id, t.user_id, t.subject, t.ticket_desc AS description,
+                    t.priority, t.ticket_status AS status, t.assigned_to, t.created_at, t.created_by, t.updated_at,
+                    COALESCE(a.acct_name, c.full_name, t.created_by) AS customer_name,
+                    '-' AS sla_due,
+                    (SELECT COUNT(*) FROM ticket_replies tr WHERE tr.ticket_id = t.ticket_id) AS reply_count
+             FROM support_tickets t
+             LEFT JOIN all_users u ON u.user_id = t.user_id
+             LEFT JOIN contacts c ON c.org_id = t.org_id AND LOWER(c.email) = LOWER(COALESCE(u.user_name, t.created_by))
+             LEFT JOIN accounts a ON a.id = c.account_id
+             WHERE t.org_id = ?
+             ORDER BY t.ticket_id DESC LIMIT 100",
             [$oid]
         );
         $customerLogins = query_all(
@@ -147,16 +156,20 @@ try {
     }
 
     if ($action === 'ticket_status') {
-        $id = (int)($body['id'] ?? 0);
-        $status = (string)($body['status'] ?? 'Resolved');
-        exec_run('UPDATE support_tickets SET status = ?, updated_at = NOW() WHERE id = ? AND org_id = ?', [$status, $id, $oid]);
+        $id = (int)($body['id'] ?? $body['ticket_id'] ?? 0);
+        $status = (string)($body['status'] ?? $body['ticket_status'] ?? 'Resolved');
+        exec_run('UPDATE support_tickets SET ticket_status = ?, updated_by = ?, updated_at = NOW() WHERE ticket_id = ? AND org_id = ?', [$status, $user['email'], $id, $oid]);
         log_audit($oid, (int)$user['id'], $user['full_name'], 'Support', "Ticket -> $status", 'Ticket', (string)$id);
         json_ok();
     }
 
     if ($action === 'ticket_detail') {
-        $id = (int)($body['id'] ?? 0);
-        $ticket = query_one('SELECT * FROM support_tickets WHERE id = ? AND org_id = ?', [$id, $oid]);
+        $id = (int)($body['id'] ?? $body['ticket_id'] ?? 0);
+        $ticket = query_one(
+            'SELECT ticket_id AS id, ticket_no, org_id, user_id, subject, ticket_desc AS description, priority, ticket_status AS status, assigned_to, created_at, created_by
+             FROM support_tickets WHERE ticket_id = ? AND org_id = ?',
+            [$id, $oid]
+        );
         if (!$ticket) {
             json_err('Ticket not found.', 404);
         }
@@ -171,7 +184,7 @@ try {
             json_err('Message required.');
         }
         exec_run('INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message) VALUES (?, ?, ?, ?, ?)', [$oid, $ticketId, 'staff', $user['full_name'], $msg]);
-        exec_run("UPDATE support_tickets SET status = IF(status = 'Open', 'In Progress', status), updated_at = NOW() WHERE id = ? AND org_id = ?", [$ticketId, $oid]);
+        exec_run("UPDATE support_tickets SET ticket_status = IF(ticket_status = 'Open', 'In Progress', ticket_status), updated_by = ?, updated_at = NOW() WHERE ticket_id = ? AND org_id = ?", [$user['email'], $ticketId, $oid]);
         log_audit($oid, (int)$user['id'], $user['full_name'], 'Support', 'Replied to Ticket', 'Ticket', (string)$ticketId);
         json_ok();
     }

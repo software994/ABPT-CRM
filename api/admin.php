@@ -34,8 +34,8 @@ try {
                 $args[] = $mod;
             }
             $wSql = implode(' AND ', $where);
-            $total = (int)(query_one("SELECT COUNT(*) AS c FROM audit_logs WHERE $wSql", $args)['c'] ?? 0);
-            $logs = query_all("SELECT * FROM audit_logs WHERE $wSql ORDER BY id DESC LIMIT $limit OFFSET $offset", $args);
+            $total = (int)(query_one("SELECT COUNT(*) AS c FROM all_logs WHERE $wSql", $args)['c'] ?? 0);
+            $logs = query_all("SELECT id, user_id, org_id, module, action, `desc` AS details, '' AS entity_type, '' AS entity_id, ip_address, created_at, created_by AS staff_name FROM all_logs WHERE $wSql ORDER BY id DESC LIMIT $limit OFFSET $offset", $args);
             json_ok(['logs' => $logs, 'total' => $total, 'page' => $page, 'limit' => $limit]);
         }
 

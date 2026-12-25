@@ -591,24 +591,18 @@ $custUtilityHtml = ob_get_clean();
           '</div>' +
         '</div>' +
 
-        '<!-- ONGOING ORDERS (SUPPORT TICKETS COMMENTED OUT FOR NOW) -->' +
-        '<div class="card mb-12">' +
-          '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
-          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th class="text-right">Qty</th><th>Expected Date</th></tr></thead><tbody>' +
-          (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing orders yet.</td></tr>') +
-          '</tbody></table></div>' +
-        '</div>' +
-        /* '<div class="card">' +
-          '<div class="card-header"><h3 class="card-title">Support Tickets</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">View All &rarr;</button></div>' +
-          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Ticket No.</th><th>Subject</th><th>Status</th><th>Raised On</th></tr></thead><tbody>' +
-          (ticketSummaryRows || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No support tickets yet.</td></tr>') +
-          '</tbody></table></div>' +
-        '</div>' + */
-
-        '<!-- LATEST UPDATES (LAST ROW) -->' +
-        '<div class="card">' +
-          '<div class="card-header"><h3 class="card-title">Latest Updates</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
-          '<div class="card-body" style="padding:6px 14px;">' + updatesHtml + '</div>' +
+        '<!-- ONGOING ORDERS + LATEST UPDATES SIDE BY SIDE (SUPPORT TICKETS COMMENTED OUT FOR NOW) -->' +
+        '<div class="grid-2">' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th class="text-right">Qty</th><th>Expected Date</th></tr></thead><tbody>' +
+            (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing orders yet.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Latest Updates</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
+            '<div class="card-body" style="padding:6px 14px;">' + updatesHtml + '</div>' +
+          '</div>' +
         '</div>';
     } else if (tab === 'analytics') {
       el.innerHTML =

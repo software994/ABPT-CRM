@@ -112,10 +112,10 @@ function ensure_db(): PDO
     $stmt = $pdo->query(
         "SELECT COUNT(*) AS cnt FROM information_schema.tables
          WHERE table_schema = DATABASE()
-           AND table_name IN ('organizations', 'roles', 'staff', 'leads', 'all_users', 'all_invoices', 'support_tickets')"
+           AND table_name IN ('organizations', 'roles', 'staff', 'all_users', 'all_invoices', 'all_orders', 'support_tickets', 'all_logs')"
     );
     $cnt = (int)($stmt->fetch()['cnt'] ?? 0);
-    if ($cnt < 7) {
+    if ($cnt < 8) {
         init_schema($pdo);
         migrate_legacy_users_and_invoices($pdo);
     }
@@ -477,19 +477,17 @@ function init_schema(PDO $pdo): void
             UNIQUE KEY uq_ms_org_key (org_id, module_key, setting_key)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
-        "CREATE TABLE IF NOT EXISTS audit_logs (
+        "CREATE TABLE IF NOT EXISTS all_logs (
             id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT DEFAULT NULL,
             org_id INT NOT NULL,
-            staff_id INT DEFAULT NULL,
-            staff_name VARCHAR(150) DEFAULT 'System',
             module VARCHAR(64) NOT NULL,
             action VARCHAR(120) NOT NULL,
-            entity_type VARCHAR(64) DEFAULT '',
-            entity_id VARCHAR(80) DEFAULT '',
-            details TEXT,
+            `desc` TEXT,
             ip_address VARCHAR(64) DEFAULT '127.0.0.1',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            KEY idx_audit_org (org_id, id)
+            created_by VARCHAR(150) DEFAULT 'system',
+            KEY idx_all_logs_org (org_id, id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
         "CREATE TABLE IF NOT EXISTS all_users (
@@ -569,24 +567,51 @@ function init_schema(PDO $pdo): void
             KEY idx_payments_org_inv (org_id, invoice_no, id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
-        "CREATE TABLE IF NOT EXISTS support_tickets (
-            id INT AUTO_INCREMENT PRIMARY KEY,
+        "CREATE TABLE IF NOT EXISTS all_orders (
+            order_id INT AUTO_INCREMENT PRIMARY KEY,
+            order_no VARCHAR(64) NOT NULL,
             org_id INT NOT NULL,
-            account_id INT DEFAULT NULL,
-            customer_id INT DEFAULT NULL,
-            ticket_no VARCHAR(40) NOT NULL,
-            subject VARCHAR(255) NOT NULL,
-            category VARCHAR(80) DEFAULT 'Technical Support',
+            order_date VARCHAR(20) NOT NULL,
+            item_name VARCHAR(255) NOT NULL,
+            item_desc TEXT,
+            qty_ordered DECIMAL(12,2) DEFAULT 0.00,
+            qty_invoiced DECIMAL(12,2) DEFAULT 0.00,
+            item_rate DECIMAL(14,2) DEFAULT 0.00,
+            item_total DECIMAL(14,2) DEFAULT 0.00,
+            exchange_rate DECIMAL(12,4) DEFAULT 1.0000,
+            order_subtotal DECIMAL(14,2) DEFAULT 0.00,
+            order_total DECIMAL(14,2) DEFAULT 0.00,
+            sales_person VARCHAR(150) DEFAULT '',
+            customer_po_date VARCHAR(20) DEFAULT '',
+            customer_po_no VARCHAR(80) DEFAULT '',
             caseno VARCHAR(40) DEFAULT '',
-            invoice_no VARCHAR(40) DEFAULT '',
-            customer_name VARCHAR(255) NOT NULL,
-            priority VARCHAR(24) DEFAULT 'Medium',
-            status VARCHAR(32) DEFAULT 'Open',
-            sla_due VARCHAR(32) DEFAULT '',
-            description TEXT,
+            invoiced_amt DECIMAL(14,2) DEFAULT 0.00,
+            balance_amt DECIMAL(14,2) DEFAULT 0.00,
+            approx_delivery_date VARCHAR(20) DEFAULT '',
+            order_status VARCHAR(64) DEFAULT 'PO Recd / SO Confirmation',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            created_by VARCHAR(150) DEFAULT 'system',
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            KEY idx_tickets_org_acct (org_id, account_id, id)
+            updated_by VARCHAR(150) DEFAULT 'system',
+            KEY idx_all_orders_org (org_id, caseno, order_date),
+            KEY idx_all_orders_po (customer_po_no)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS support_tickets (
+            ticket_id INT AUTO_INCREMENT PRIMARY KEY,
+            ticket_no VARCHAR(40) NOT NULL,
+            org_id INT NOT NULL,
+            user_id INT DEFAULT NULL,
+            subject VARCHAR(255) NOT NULL,
+            ticket_desc TEXT,
+            priority VARCHAR(24) DEFAULT 'Medium',
+            ticket_status VARCHAR(32) DEFAULT 'Open',
+            assigned_to INT DEFAULT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            created_by VARCHAR(150) DEFAULT 'system',
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            updated_by VARCHAR(150) DEFAULT 'system',
+            KEY idx_tickets_org_user (org_id, user_id, ticket_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
         "CREATE TABLE IF NOT EXISTS ticket_replies (
@@ -596,8 +621,7 @@ function init_schema(PDO $pdo): void
             sender_type VARCHAR(24) NOT NULL,
             sender_name VARCHAR(150) NOT NULL,
             message TEXT NOT NULL,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            CONSTRAINT fk_tr_ticket FOREIGN KEY (ticket_id) REFERENCES support_tickets(id) ON DELETE CASCADE
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     ];
 
@@ -727,6 +751,50 @@ function migrate_legacy_users_and_invoices(PDO $pdo): void
             }
         }
     }
+
+    // Migrate legacy audit_logs -> all_logs if present and all_logs empty
+    $hasOldLogs = (int)($pdo->query("SELECT COUNT(*) AS c FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'audit_logs'")->fetch()['c'] ?? 0);
+    if ($hasOldLogs > 0) {
+        $nlCount = (int)($pdo->query('SELECT COUNT(*) AS c FROM all_logs')->fetch()['c'] ?? 0);
+        if ($nlCount === 0) {
+            try {
+                $pdo->exec("INSERT INTO all_logs (user_id, org_id, module, action, `desc`, ip_address, created_at, created_by)
+                            SELECT staff_id, org_id, module, action, TRIM(CONCAT(entity_type, ' ', entity_id, IF(details != '', CONCAT(' — ', details), ''))), ip_address, created_at, staff_name FROM audit_logs");
+            } catch (Throwable $e) {
+            }
+        }
+    }
+
+    // Migrate legacy customer leads -> all_orders if all_orders empty
+    $aoCount = (int)($pdo->query('SELECT COUNT(*) AS c FROM all_orders')->fetch()['c'] ?? 0);
+    if ($aoCount === 0) {
+        $custLeads = $pdo->query("SELECT l.*, sp.full_name AS sales_name FROM leads l LEFT JOIN staff sp ON sp.id = l.assigned_sales_id WHERE l.order_qty > 0 OR l.customer_po_no != '' ORDER BY l.id ASC")->fetchAll();
+        if (!empty($custLeads)) {
+            $insOrd = $pdo->prepare(
+                "INSERT INTO all_orders (order_no, org_id, order_date, item_name, item_desc, qty_ordered, qty_invoiced, item_rate, item_total, exchange_rate, order_subtotal, order_total, sales_person, customer_po_date, customer_po_no, caseno, invoiced_amt, balance_amt, approx_delivery_date, order_status, created_by, updated_by)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0000, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'migration', 'migration')"
+            );
+            foreach ($custLeads as $idx => $cl) {
+                $oq = max(1.0, (float)($cl['order_qty'] ?? 1));
+                $dq = (float)($cl['delivery_qty'] ?? 0);
+                $val = (float)($cl['expected_value'] ?? 0);
+                $rate = round($val / $oq, 2);
+                $invAmt = round(($dq / $oq) * $val, 2);
+                $balAmt = max(0.0, round($val - $invAmt, 2));
+                $stageMap = ['Won' => 'Delivered', 'Negotiation' => ($dq > 0 ? 'Dispatched' : 'Ready for Dispatch'), 'Quote Revision' => 'In Manufacturing', 'Budgetory' => 'In Manufacturing'];
+                $oStatus = $stageMap[$cl['stage'] ?? ''] ?? 'PO Recd / SO Confirmation';
+                $ordDate = substr((string)($cl['created_at'] ?? date('Y-m-d')), 0, 10);
+                $insOrd->execute([
+                    'SO-26-' . (5100 + $idx), (int)$cl['org_id'], $ordDate,
+                    (string)($cl['item_name'] ?: $cl['title']), (string)($cl['item_desc'] ?: $cl['notes'] ?: ''),
+                    $oq, $dq, $rate, $val, $val, round($val * 1.18, 2),
+                    (string)($cl['sales_name'] ?? 'Aarav Mehta'), $ordDate,
+                    (string)($cl['customer_po_no'] ?? ''), (string)($cl['caseno'] ?? ''),
+                    $invAmt, $balAmt, (string)($cl['expected_date'] ?? ''), $oStatus,
+                ]);
+            }
+        }
+    }
 }
 
 function seed_customer_portal_if_empty(PDO $pdo): void
@@ -785,10 +853,23 @@ function seed_customer_portal_if_empty(PDO $pdo): void
     $pdo->prepare("INSERT INTO payments (org_id, account_id, invoice_no, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes) VALUES (?, ?, 'INV-26-101', 'PAY-26-901', '2026-11-25', 118000, 'NEFT / RTGS', 'HDFCN263291044', 'Rohan Desai', 'Completed', 'Full settlement for INV-26-101')")->execute([$oid, $acctId]);
     $pdo->prepare("INSERT INTO payments (org_id, account_id, invoice_no, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes) VALUES (?, ?, 'INV-26-102', 'PAY-26-902', '2026-12-08', 94400, 'UPI', 'UPI63428910221', 'Rohan Desai', 'Completed', '50% advance against INV-26-102')")->execute([$oid, $acctId]);
 
-    $pdo->prepare("INSERT INTO support_tickets (org_id, account_id, customer_id, ticket_no, subject, category, caseno, invoice_no, customer_name, priority, status, sla_due, description) VALUES (?, ?, ?, 'TKT-26-401', 'Need Calibration Certificate for Batch #44', 'Documentation', 'CASE-2601', 'INV-26-102', 'Apex Process Industries', 'High', 'Open', '24 hrs', 'Please share traceable calibration test certificate for our QA audit.')")->execute([$oid, $acctId, $cuId]);
+    $ordersSeed = [
+        ['SO-26-5210', '2026-12-01', 'SS316L Diaphragm Valve 1/2"', '316L Electropolished Pneumatic Diaphragm Valve', 20, 12, 12250, 245000, 'Aarav Mehta', '2026-11-28', 'PO/APEX/26-881', 'CASE-2601', 147000, 98000, '2027-01-05', 'Dispatched'],
+        ['SO-26-5312', '2026-12-08', 'Coriolis Mass Flow Meter DN25', 'High Accuracy SS316L Mass Flow Meter with HART', 4, 0, 45000, 180000, 'Aarav Mehta', '2026-12-06', 'PO/APEX/26-904', 'CASE-2602', 0, 180000, '2027-01-14', 'PO Recd / SO Confirmation'],
+        ['SO-26-5488', '2026-12-12', 'Digital Pressure Transmitter 0-10 Bar', 'Tri-Clamp Sanitary 4-20mA Transmitter', 12, 6, 8000, 96000, 'Aarav Mehta', '2026-12-10', 'PO/APEX/26-919', 'CASE-2603', 48000, 48000, '2027-01-02', 'In Manufacturing'],
+    ];
+    $ordStmt = $pdo->prepare(
+        "INSERT INTO all_orders (order_no, org_id, order_date, item_name, item_desc, qty_ordered, qty_invoiced, item_rate, item_total, exchange_rate, order_subtotal, order_total, sales_person, customer_po_date, customer_po_no, caseno, invoiced_amt, balance_amt, approx_delivery_date, order_status, created_by, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0000, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'system', 'system')"
+    );
+    foreach ($ordersSeed as $o) {
+        $ordStmt->execute([$o[0], $oid, $o[1], $o[2], $o[3], $o[4], $o[5], $o[6], $o[7], $o[7], round($o[7] * 1.18, 2), $o[8], $o[9], $o[10], $o[11], $o[12], $o[13], $o[14], $o[15]]);
+    }
+
+    $pdo->prepare("INSERT INTO support_tickets (ticket_no, org_id, user_id, subject, ticket_desc, priority, ticket_status, assigned_to, created_by, updated_by) VALUES ('TKT-26-401', ?, ?, 'Need Calibration Certificate for Batch #44', 'Please share traceable calibration test certificate for our QA audit.', 'High', 'Open', NULL, 'customer@abpt.in', 'customer@abpt.in')")->execute([$oid, $cuId]);
     $t1 = (int)$pdo->lastInsertId();
-    $pdo->prepare("INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message) VALUES (?, ?, 'customer', 'Rohan Desai', 'Uploaded PO ref; kindly send the calibration certificate PDF before dispatch.')")->execute([$oid, $t1]);
-    $pdo->prepare("INSERT INTO support_tickets (org_id, account_id, customer_id, ticket_no, subject, category, caseno, invoice_no, customer_name, priority, status, sla_due, description) VALUES (?, ?, ?, 'TKT-26-402', 'Schedule Commissioning Engineer Visit', 'Service & Field', 'CASE-2602', '', 'Apex Process Industries', 'Medium', 'In Progress', '48 hrs', 'Requesting engineer visit next Tuesday for skid loop check.')")->execute([$oid, $acctId, $cuId]);
+    $pdo->prepare("INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message) VALUES (?, ?, 'customer', 'Rohan Desai', 'Uploaded PO ref; kindly send the certificate PDF before dispatch.')")->execute([$oid, $t1]);
+    $pdo->prepare("INSERT INTO support_tickets (ticket_no, org_id, user_id, subject, ticket_desc, priority, ticket_status, assigned_to, created_by, updated_by) VALUES ('TKT-26-402', ?, ?, 'Schedule Commissioning Engineer Visit', 'Requesting engineer visit next Tuesday for skid loop check.', 'Medium', 'In Progress', NULL, 'customer@abpt.in', 'system')")->execute([$oid, $cuId]);
 }
 
 function seed_default_settings(int $orgId, ?PDO $pdoArg = null): void
@@ -814,9 +895,13 @@ function seed_default_settings(int $orgId, ?PDO $pdoArg = null): void
 function log_audit(int $orgId, ?int $staffId, string $staffName, string $module, string $action, string $entityType = '', string $entityId = '', string $details = '', ?string $ip = null): void
 {
     $clientIp = $ip ?? ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1');
+    $descParts = trim($entityType . ' ' . $entityId);
+    if ($details !== '') {
+        $descParts = $descParts !== '' ? ($descParts . ' — ' . $details) : $details;
+    }
     exec_run(
-        'INSERT INTO audit_logs (org_id, staff_id, staff_name, module, action, entity_type, entity_id, details, ip_address) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        [$orgId, $staffId, $staffName, $module, $action, $entityType, $entityId, $details, $clientIp]
+        'INSERT INTO all_logs (user_id, org_id, module, action, `desc`, ip_address, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [$staffId, $orgId, $module, $action, $descParts, $clientIp, $staffName]
     );
 }
 

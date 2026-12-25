@@ -17,14 +17,38 @@ try {
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $ongoingCases = query_all(
-            'SELECT l.id, l.caseno, l.title, l.customer_po_no AS po_no, l.item_name, l.item_desc, l.order_qty, l.delivery_qty, l.expected_date,
-                    l.stage, l.priority, l.expected_value, l.probability, l.next_followup_date, l.notes, l.updated_at,
-                    sp.full_name AS assigned_sales_name, sp.email AS sales_email, sp.phone AS sales_phone
-             FROM leads l
-             LEFT JOIN staff sp ON sp.id = l.assigned_sales_id
-             WHERE l.org_id = ? AND l.account_id = ?
-             ORDER BY l.id DESC',
-            [$oid, $acctId]
+            "SELECT ao.order_id AS id,
+                    ao.order_no,
+                    ao.order_date,
+                    ao.caseno,
+                    ao.item_name AS title,
+                    ao.customer_po_no AS po_no,
+                    ao.customer_po_date,
+                    ao.item_name,
+                    ao.item_desc,
+                    ao.qty_ordered AS order_qty,
+                    ao.qty_invoiced AS delivery_qty,
+                    ao.item_rate,
+                    ao.item_total,
+                    ao.order_subtotal,
+                    ao.order_total AS expected_value,
+                    ao.invoiced_amt,
+                    ao.balance_amt,
+                    ao.approx_delivery_date AS expected_date,
+                    ao.order_status AS stage,
+                    ao.order_status AS milestone_stage,
+                    ao.sales_person AS assigned_sales_name,
+                    ao.updated_at
+             FROM all_orders ao
+             WHERE ao.org_id = ?
+               AND (
+                    (ao.caseno != '' AND ao.caseno IN (SELECT caseno FROM all_invoices WHERE LOWER(customer_name) = LOWER(?) AND caseno != ''))
+                 OR (ao.customer_po_no != '' AND ao.customer_po_no IN (SELECT customer_po_no FROM all_invoices WHERE LOWER(customer_name) = LOWER(?) AND customer_po_no != ''))
+                 OR (ao.caseno != '' AND ao.caseno IN (SELECT caseno FROM leads WHERE org_id = ? AND account_id = ? AND caseno != ''))
+                 OR LOWER(ao.created_by) = LOWER(?)
+               )
+             ORDER BY ao.order_id DESC",
+            [$oid, $custName, $custName, $oid, $acctId, $customer['user_name']]
         );
 
         $invoices = query_all(
@@ -49,11 +73,13 @@ try {
             [$oid, $acctId]
         );
         $tickets = query_all(
-            'SELECT t.*, (SELECT COUNT(*) FROM ticket_replies tr WHERE tr.ticket_id = t.id) AS reply_count
+            'SELECT t.ticket_id AS id, t.ticket_no, t.org_id, t.user_id, t.subject, t.ticket_desc AS description,
+                    t.priority, t.ticket_status AS status, t.assigned_to, t.created_at, t.created_by, t.updated_at,
+                    (SELECT COUNT(*) FROM ticket_replies tr WHERE tr.ticket_id = t.ticket_id) AS reply_count
              FROM support_tickets t
-             WHERE t.org_id = ? AND t.account_id = ?
-             ORDER BY t.id DESC',
-            [$oid, $acctId]
+             WHERE t.org_id = ? AND (t.user_id = ? OR LOWER(t.created_by) = LOWER(?))
+             ORDER BY t.ticket_id DESC',
+            [$oid, (int)$customer['id'], (string)$customer['user_name']]
         );
 
         $totalBilled = 0.0;
@@ -305,31 +331,35 @@ try {
 
     if ($action === 'ticket_create') {
         $subject = trim((string)($body['subject'] ?? ''));
-        $desc = trim((string)($body['description'] ?? ''));
+        $desc = trim((string)($body['description'] ?? $body['ticket_desc'] ?? ''));
         if ($subject === '') {
             json_err('Ticket subject is required.');
         }
         $tktNo = 'TKT-' . date('y') . '-' . random_int(1000, 8999);
         $prio = (string)($body['priority'] ?? 'Medium');
-        $sla = $prio === 'Urgent' ? '4 hrs' : ($prio === 'High' ? '24 hrs' : '48 hrs');
+        $custUser = (string)($customer['user_name'] ?? $custName);
 
         $res = exec_run(
-            "INSERT INTO support_tickets (org_id, account_id, customer_id, ticket_no, subject, category, caseno, invoice_no, customer_name, priority, status, sla_due, description)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Open', ?, ?)",
-            [$oid, $acctId, $customer['id'], $tktNo, $subject, $body['category'] ?? 'Technical Support', (string)($body['caseno'] ?? ''), (string)($body['invoice_no'] ?? ''), $custName, $prio, $sla, $desc]
+            "INSERT INTO support_tickets (ticket_no, org_id, user_id, subject, ticket_desc, priority, ticket_status, assigned_to, created_by, updated_by)
+             VALUES (?, ?, ?, ?, ?, ?, 'Open', NULL, ?, ?)",
+            [$tktNo, $oid, (int)$customer['id'], $subject, $desc, $prio, $custUser, $custUser]
         );
         $tktId = $res['insertId'];
         if ($desc !== '') {
             exec_run('INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message) VALUES (?, ?, ?, ?, ?)', [$oid, $tktId, 'customer', $customer['full_name'], $desc]);
         }
-        log_audit($oid, null, $customer['full_name'], 'Support', 'Raised Ticket', 'Ticket', $tktNo, $subject);
+        log_audit($oid, (int)$customer['id'], $customer['full_name'], 'Support', 'Raised Ticket', 'Ticket', $tktNo, $subject);
         notify_org($oid, $custName, "New Ticket $tktNo", "$custName: $subject", 'Support', '/invoices?tab=tickets');
         json_ok(['id' => $tktId, 'ticket_no' => $tktNo]);
     }
 
     if ($action === 'ticket_detail') {
-        $id = (int)($body['id'] ?? 0);
-        $ticket = query_one('SELECT * FROM support_tickets WHERE id = ? AND org_id = ? AND account_id = ?', [$id, $oid, $acctId]);
+        $id = (int)($body['id'] ?? $body['ticket_id'] ?? 0);
+        $ticket = query_one(
+            'SELECT t.ticket_id AS id, t.ticket_no, t.org_id, t.user_id, t.subject, t.ticket_desc AS description, t.priority, t.ticket_status AS status, t.created_at, t.created_by
+             FROM support_tickets t WHERE t.ticket_id = ? AND t.org_id = ? AND (t.user_id = ? OR LOWER(t.created_by) = LOWER(?))',
+            [$id, $oid, (int)$customer['id'], (string)$customer['user_name']]
+        );
         if (!$ticket) {
             json_err('Ticket not found.', 404);
         }
@@ -343,12 +373,15 @@ try {
         if (!$ticketId || $msg === '') {
             json_err('Message is required.');
         }
-        $ticket = query_one('SELECT * FROM support_tickets WHERE id = ? AND org_id = ? AND account_id = ?', [$ticketId, $oid, $acctId]);
+        $ticket = query_one(
+            'SELECT ticket_id, ticket_no FROM support_tickets WHERE ticket_id = ? AND org_id = ? AND (user_id = ? OR LOWER(created_by) = LOWER(?))',
+            [$ticketId, $oid, (int)$customer['id'], (string)$customer['user_name']]
+        );
         if (!$ticket) {
             json_err('Ticket not found.');
         }
         exec_run('INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message) VALUES (?, ?, ?, ?, ?)', [$oid, $ticketId, 'customer', $customer['full_name'], $msg]);
-        exec_run('UPDATE support_tickets SET updated_at = NOW() WHERE id = ?', [$ticketId]);
+        exec_run('UPDATE support_tickets SET updated_by = ?, updated_at = NOW() WHERE ticket_id = ?', [(string)$customer['user_name'], $ticketId]);
         notify_org($oid, $custName, "Reply on {$ticket['ticket_no']}", $msg, 'Support', '/invoices?tab=tickets');
         json_ok();
     }

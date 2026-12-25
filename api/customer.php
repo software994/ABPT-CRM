@@ -78,11 +78,13 @@ try {
             $invStatusAmounts[$st] += $gt;
             $invDate = (string)($i['invoice_date'] ?? date('Y-m-d'));
             $ym = substr($invDate, 0, 7);
-            $yr = substr($invDate, 0, 4);
+            $yrNum = (int)substr($invDate, 0, 4);
             $monNum = max(1, min(12, (int)substr($invDate, 5, 2)));
-            $qKey = $yr . ' Q' . (int)ceil($monNum / 3);
+            $qKey = $yrNum . ' Q' . (int)ceil($monNum / 3);
+            $fyStart = $monNum >= 4 ? $yrNum : ($yrNum - 1);
+            $fyKey = $fyStart . '-' . ($fyStart + 1);
 
-            foreach ([['monthly', $ym], ['quarterly', $qKey], ['yearly', $yr]] as [$pBucket, $pKey]) {
+            foreach ([['monthly', $ym], ['quarterly', $qKey], ['yearly', $fyKey]] as [$pBucket, $pKey]) {
                 $targetMap = $pBucket === 'monthly' ? 'monthlyMap' : ($pBucket === 'quarterly' ? 'quarterlyMap' : 'yearlyMap');
                 if (!isset($$targetMap[$pKey])) {
                     $$targetMap[$pKey] = ['label' => $pKey, 'month' => $pKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
@@ -92,6 +94,13 @@ try {
                 $$targetMap[$pKey]['balance'] += max(0.0, $bal);
             }
         }
+        // Ensure YoY comparison includes previous FY slot when only 1 FY exists in invoices
+        if (count($yearlyMap) === 1) {
+            $onlyFy = (string)array_key_first($yearlyMap);
+            $onlyStart = (int)substr($onlyFy, 0, 4);
+            $prevFy = ($onlyStart - 1) . '-' . $onlyStart;
+            $yearlyMap[$prevFy] = ['label' => $prevFy, 'month' => $prevFy, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+        }
         ksort($monthlyMap);
         ksort($quarterlyMap);
         ksort($yearlyMap);
@@ -100,12 +109,7 @@ try {
         if (count($yearlyList) >= 2) {
             $prevY = (float)$yearlyList[count($yearlyList) - 2]['billed'];
             $currY = (float)$yearlyList[count($yearlyList) - 1]['billed'];
-            $yoyGrowthPct = $prevY > 0 ? round((($currY - $prevY) / $prevY) * 100, 1) : 100.0;
-        } elseif (count($monthlyMap) >= 2) {
-            $mList = array_values($monthlyMap);
-            $prevM = (float)$mList[count($mList) - 2]['billed'];
-            $currM = (float)$mList[count($mList) - 1]['billed'];
-            $yoyGrowthPct = $prevM > 0 ? round((($currM - $prevM) / $prevM) * 100, 1) : 100.0;
+            $yoyGrowthPct = $prevY > 0 ? round((($currY - $prevY) / $prevY) * 100, 1) : ($currY > 0 ? 100.0 : 0.0);
         }
 
         $totalOrderQty = 0.0;

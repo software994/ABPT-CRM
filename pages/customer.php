@@ -33,6 +33,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
         <button type="button" class="ev-vnav-item" data-tab="overview" onclick="setCustTab('overview')"><?= icon_svg('dashboard', 14) ?> Dashboard</button>
         <button type="button" class="ev-vnav-item" data-tab="invoices" onclick="setCustTab('invoices')"><?= icon_svg('file', 14) ?> Invoices</button>
         <button type="button" class="ev-vnav-item" data-tab="cases" onclick="setCustTab('cases')"><?= icon_svg('package', 14) ?> Ongoing Orders</button>
+        <button type="button" class="ev-vnav-item" data-tab="analytics" onclick="setCustTab('analytics')"><?= icon_svg('trending', 14) ?> Analytics</button>
         <button type="button" class="ev-vnav-item" data-tab="tickets" onclick="setCustTab('tickets')"><?= icon_svg('phone', 14) ?> Support Tickets</button>
         <button type="button" class="ev-vnav-item" data-tab="profile" onclick="setCustTab('profile')"><?= icon_svg('contact', 14) ?> My Profile</button>
         <div class="ev-vnav-group">Account</div>
@@ -63,6 +64,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
             <button type="button" class="ev-menu-btn" data-tab="overview" onclick="setCustTab('overview')">Dashboard</button>
             <button type="button" class="ev-menu-btn" data-tab="invoices" onclick="setCustTab('invoices')">Invoices</button>
             <button type="button" class="ev-menu-btn" data-tab="cases" onclick="setCustTab('cases')">Ongoing Orders</button>
+            <button type="button" class="ev-menu-btn" data-tab="analytics" onclick="setCustTab('analytics')">Analytics</button>
             <button type="button" class="ev-menu-btn" data-tab="tickets" onclick="setCustTab('tickets')">Support Tickets</button>
             <button type="button" class="ev-menu-btn" data-tab="profile" onclick="setCustTab('profile')">My Profile</button>
           </nav>
@@ -150,7 +152,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
   let custData = null;
   let activeCustTktId = null;
   let orderPieMode = 'item'; // 'item' | 'recipient' | 'brand'
-  let billingPeriodMode = 'monthly'; // 'yoy' | 'yearly' | 'quarterly' | 'monthly'
+  let billingPeriodMode = 'yoy'; // 'yoy' | 'quarterly' | 'monthly'
   const CASE_MILESTONES = [
     'PO Recd / SO Confirmation',
     'In Manufacturing',
@@ -293,43 +295,55 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
     });
 
     const el = document.getElementById('custMainBody');
+    const a = custData.analytics || {};
+    const monthly = a.monthlyBilling || [];
+    const quarterly = a.quarterlyBilling || [];
+    const yearly = a.yearlyBilling || [];
+    const periodBars = billingPeriodMode === 'quarterly' ? quarterly : (billingPeriodMode === 'monthly' ? monthly : yearly);
+    const yoyGrowthPct = Number(a.yoyGrowthPct || 0);
+    const periodBadgeText = billingPeriodMode === 'yoy'
+      ? ((yoyGrowthPct >= 0 ? '+' : '') + yoyGrowthPct + '% YoY')
+      : (periodBars.length + ' ' + (billingPeriodMode === 'quarterly' ? 'Quarters' : 'Months'));
+
+    const orderSourceList = orderPieMode === 'recipient'
+      ? (a.orderByRecipient || [])
+      : orderPieMode === 'brand'
+        ? (a.orderByBrand || [])
+        : (a.orderByItem || []);
+    const orderTotalVal = Math.max(1, orderSourceList.reduce((acc, x) => acc + Number(x.order_value || 0), 0));
+    const orderPieSegments = orderSourceList.map((row, i) => ({
+      label: row.label,
+      value: Number(row.order_value || 0),
+      qty: Number(row.order_qty || 0),
+      cnt: Number(row.orders_count || 0),
+      color: CHART_COLORS[i % CHART_COLORS.length],
+    }));
+    const orderPieSvg = buildDonutSvg(orderPieSegments, String(orderSourceList.length), orderPieMode === 'recipient' ? 'Recipients' : orderPieMode === 'brand' ? 'Brands' : 'Items');
+
+    const billingAnalyticsCardHtml =
+      '<div class="card">' +
+        '<div class="card-header">' +
+          '<h3 class="card-title">Billing Analytics</h3>' +
+          '<div class="ev-period-tabs">' +
+            '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'yoy' ? 'active' : '') + '" onclick="setBillingPeriod(\'yoy\')">YoY</button>' +
+            '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'quarterly' ? 'active' : '') + '" onclick="setBillingPeriod(\'quarterly\')">Quarterly</button>' +
+            '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'monthly' ? 'active' : '') + '" onclick="setBillingPeriod(\'monthly\')">Monthly</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card-body" style="padding:8px 12px;">' +
+          '<div class="flex-between fs-11 mb-4">' +
+            '<div class="flex gap-12">' +
+              '<span class="flex-center"><span style="width:8px;height:8px;background:#0ca1f6;display:inline-block;"></span> Billed</span>' +
+              '<span class="flex-center"><span style="width:8px;height:8px;background:#2ca189;display:inline-block;"></span> Paid</span>' +
+              '<span class="flex-center"><span style="width:8px;height:8px;background:#dd4e5a;display:inline-block;"></span> Balance</span>' +
+            '</div>' +
+            '<span class="jstatus-pill pill-info">' + ABPT.esc(periodBadgeText) + '</span>' +
+          '</div>' +
+          buildMonthlyBarChartSvg(periodBars) +
+        '</div>' +
+      '</div>';
+
     if (tab === 'overview') {
-      const a = custData.analytics || {};
-      const monthly = a.monthlyBilling || [];
-      const quarterly = a.quarterlyBilling || [];
-      const yearly = a.yearlyBilling || [];
-      const periodBars = (billingPeriodMode === 'yoy' || billingPeriodMode === 'yearly')
-        ? yearly
-        : (billingPeriodMode === 'quarterly' ? quarterly : monthly);
-      const yoyGrowthPct = Number(a.yoyGrowthPct || 0);
-      const periodBadgeText = billingPeriodMode === 'yoy'
-        ? ((yoyGrowthPct >= 0 ? '+' : '') + yoyGrowthPct + '% YoY')
-        : (periodBars.length + ' ' + (billingPeriodMode === 'yearly' ? 'Years' : (billingPeriodMode === 'quarterly' ? 'Quarters' : 'Months')));
-      const invSt = a.invoiceStatus || { Paid: 0, Partial: 0, Unpaid: 0 };
-
-      // Pie 1: Payment & Balance Split
-      const payPieSegments = [
-        { label: 'Paid Amount', value: Number(k.totalPaid || 0), color: '#2ca189' },
-        { label: 'Balance Due', value: Number(k.balanceDue || 0), color: '#dd4e5a' },
-      ];
-      const payPieSvg = buildDonutSvg(payPieSegments, (k.collectionPct ?? 100) + '%', 'Collected');
-
-      // Pie 2: Order Given Breakdown (By Product/Item vs By Recipient Desk vs By Brand)
-      const orderSourceList = orderPieMode === 'recipient'
-        ? (a.orderByRecipient || [])
-        : orderPieMode === 'brand'
-          ? (a.orderByBrand || [])
-          : (a.orderByItem || []);
-      const orderTotalVal = Math.max(1, orderSourceList.reduce((acc, x) => acc + Number(x.order_value || 0), 0));
-      const orderPieSegments = orderSourceList.map((row, i) => ({
-        label: row.label,
-        value: Number(row.order_value || 0),
-        qty: Number(row.order_qty || 0),
-        cnt: Number(row.orders_count || 0),
-        color: CHART_COLORS[i % CHART_COLORS.length],
-      }));
-      const orderPieSvg = buildDonutSvg(orderPieSegments, String(orderSourceList.length), orderPieMode === 'recipient' ? 'Recipients' : orderPieMode === 'brand' ? 'Brands' : 'Items');
-
       const updates = custData.latestUpdates || [];
       const bannerBgUrl = ABPT.url('/assets/img/welcome-banner.jpg?v=2');
       const welcomeBannerHtml =
@@ -392,53 +406,46 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
         '<div class="kpi-grid-4">' +
           '<div class="kpi-tile" style="background:#f3f8ff;border-left:4px solid #0ca1f6;"><div class="kpi-tile-lbl">Total Invoices</div><div class="kpi-tile-val">' + invoices.length + ' <span class="fs-12 fw-600 text-muted">(' + ABPT.inr(k.totalBilled) + ')</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
           '<div class="kpi-tile" style="background:#effaf5;border-left:4px solid #2ca189;"><div class="kpi-tile-lbl">Ongoing Orders</div><div class="kpi-tile-val" style="color:#0f766e;">' + k.activeCasesCount + '</div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'cases\')">Track Orders &rarr;</button></div>' +
-          '<div class="kpi-tile" style="background:#fff5f6;border-left:4px solid #dd4e5a;"><div class="kpi-tile-lbl">Balance Payments</div><div class="kpi-tile-val text-red">' + ABPT.inr(k.balanceDue) + ' <span class="fs-12 fw-600 text-muted">(' + (k.collectionPct ?? 100) + '% Paid)</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
+          '<div class="kpi-tile" style="background:#fff5f6;border-left:4px solid #dd4e5a;"><div class="kpi-tile-lbl">Balance Payments</div><div class="kpi-tile-val text-red">' + ABPT.inr(k.balanceDue) + '</div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
           '<div class="kpi-tile" style="background:#f5f3ff;border-left:4px solid #706fd3;"><div class="kpi-tile-lbl">Support Tickets</div><div class="kpi-tile-val" style="color:#4c1d95;">' + k.openTicketsCount + ' <span class="fs-12 fw-600 text-muted">Open / ' + tickets.length + ' Total</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'tickets\')">View Support &rarr;</button></div>' +
         '</div>' +
 
-        '<!-- YOY / YEARLY / QUARTERLY / MONTHLY ANALYTICS + PIE CHARTS -->' +
-        '<div class="grid-3 mb-12">' +
+        '<!-- BILLING ANALYTICS (YOY / QUARTERLY / MONTHLY) + RECENT INVOICES -->' +
+        '<div class="grid-2 mb-12">' +
+          billingAnalyticsCardHtml +
           '<div class="card">' +
-            '<div class="card-header">' +
-              '<h3 class="card-title">Billing Analytics</h3>' +
-              '<div class="ev-period-tabs">' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'yoy' ? 'active' : '') + '" onclick="setBillingPeriod(\'yoy\')">YoY</button>' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'yearly' ? 'active' : '') + '" onclick="setBillingPeriod(\'yearly\')">Yearly</button>' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'quarterly' ? 'active' : '') + '" onclick="setBillingPeriod(\'quarterly\')">Quarterly</button>' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'monthly' ? 'active' : '') + '" onclick="setBillingPeriod(\'monthly\')">Monthly</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="card-body" style="padding:8px 12px;">' +
-              '<div class="flex-between fs-11 mb-4">' +
-                '<div class="flex gap-12">' +
-                  '<span class="flex-center"><span style="width:8px;height:8px;background:#0ca1f6;display:inline-block;"></span> Billed</span>' +
-                  '<span class="flex-center"><span style="width:8px;height:8px;background:#2ca189;display:inline-block;"></span> Paid</span>' +
-                  '<span class="flex-center"><span style="width:8px;height:8px;background:#dd4e5a;display:inline-block;"></span> Balance</span>' +
-                '</div>' +
-                '<span class="jstatus-pill pill-info">' + ABPT.esc(periodBadgeText) + '</span>' +
-              '</div>' +
-              buildMonthlyBarChartSvg(periodBars) +
-            '</div>' +
+            '<div class="card-header"><h3 class="card-title">Recent Invoices</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View All &rarr;</button></div>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Invoice No.</th><th>Invoice Date</th><th>Case No.</th><th class="text-right">Amount (₹)</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
+            (recentInvRows || '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:18px;">No invoices yet.</td></tr>') +
+            '</tbody></table></div>' +
           '</div>' +
+        '</div>' +
 
+        '<!-- ONGOING ORDERS + SUPPORT TICKETS -->' +
+        '<div class="grid-2 mb-12">' +
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Payment Split (Pie Chart)</h3><span class="jstatus-pill pill-cyan">' + (k.collectionPct ?? 100) + '% Paid</span></div>' +
-            '<div class="card-body">' +
-              '<div class="flex-center" style="gap:14px;">' +
-                payPieSvg +
-                '<div style="flex:1;min-width:0;">' +
-                  '<div class="flex-between fs-11 mb-4"><span class="flex-center"><span style="width:9px;height:9px;border-radius:50%;background:#2ca189;display:inline-block;"></span> Paid</span><strong>' + ABPT.inr(k.totalPaid) + '</strong></div>' +
-                  '<div class="flex-between fs-11 mb-8"><span class="flex-center"><span style="width:9px;height:9px;border-radius:50%;background:#dd4e5a;display:inline-block;"></span> Balance Due</span><strong class="text-red">' + ABPT.inr(k.balanceDue) + '</strong></div>' +
-                  '<div class="flex gap-6 flex-wrap">' +
-                    '<span class="jstatus-pill pill-cyan">Paid: ' + (invSt.Paid || 0) + '</span>' +
-                    '<span class="jstatus-pill pill-amber">Partial: ' + (invSt.Partial || 0) + '</span>' +
-                    '<span class="jstatus-pill pill-danger">Unpaid: ' + (invSt.Unpaid || 0) + '</span>' +
-                  '</div>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
+            '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th>Progress</th><th>Expected Date</th></tr></thead><tbody>' +
+            (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing orders yet.</td></tr>') +
+            '</tbody></table></div>' +
           '</div>' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Support Tickets</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">View All &rarr;</button></div>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Ticket No.</th><th>Subject</th><th>Status</th><th>Raised On</th></tr></thead><tbody>' +
+            (ticketSummaryRows || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No support tickets yet.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>' +
+        '</div>' +
 
+        '<!-- LATEST UPDATES (LAST ROW) -->' +
+        '<div class="card">' +
+          '<div class="card-header"><h3 class="card-title">Latest Updates</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
+          '<div class="card-body" style="padding:6px 14px;">' + updatesHtml + '</div>' +
+        '</div>';
+    } else if (tab === 'analytics') {
+      el.innerHTML =
+        '<div class="grid-2 mb-12">' +
+          billingAnalyticsCardHtml +
           '<div class="card">' +
             '<div class="card-header">' +
               '<h3 class="card-title">Orders Given Breakdown</h3>' +
@@ -449,9 +456,9 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
               '</div>' +
             '</div>' +
             '<div class="card-body">' +
-              '<div class="flex-center" style="gap:14px;">' +
+              '<div class="flex-center" style="gap:16px;">' +
                 orderPieSvg +
-                '<div style="flex:1;min-width:0;max-height:118px;overflow-y:auto;">' +
+                '<div style="flex:1;min-width:0;max-height:145px;overflow-y:auto;">' +
                   (orderPieSegments.length ? orderPieSegments.map((s) => (
                     '<div class="flex-between fs-11 mb-4" style="gap:6px;">' +
                       '<span class="flex-center" style="min-width:0;"><span style="width:9px;height:9px;border-radius:50%;background:' + s.color + ';display:inline-block;flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + ABPT.esc(s.label) + '">' + ABPT.esc(s.label) + '</span></span>' +
@@ -463,34 +470,18 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
             '</div>' +
           '</div>' +
         '</div>' +
-
-        '<!-- RECENT INVOICES + ONGOING CASES -->' +
-        '<div class="grid-2 mb-12">' +
-          '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Recent Invoices</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View All &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Invoice No.</th><th>Invoice Date</th><th>Case No.</th><th class="text-right">Amount (₹)</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
-            (recentInvRows || '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:18px;">No invoices yet.</td></tr>') +
-            '</tbody></table></div>' +
-          '</div>' +
-          '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th>Progress</th><th>Expected Date</th></tr></thead><tbody>' +
-            (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing cases yet.</td></tr>') +
-            '</tbody></table></div>' +
-          '</div>' +
-        '</div>' +
-
-        '<!-- SUPPORT TICKETS + LATEST UPDATES -->' +
         '<div class="grid-2">' +
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Support Tickets</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">View All &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Ticket No.</th><th>Subject</th><th>Status</th><th>Raised On</th></tr></thead><tbody>' +
-            (ticketSummaryRows || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No support tickets yet.</td></tr>') +
+            '<div class="card-header"><h3 class="card-title">FY Billing Summary (YoY Comparison)</h3><span class="jstatus-pill pill-info">' + yearly.length + ' Financial Years</span></div>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Financial Year</th><th class="text-right">Total Billed</th><th class="text-right">Paid</th><th class="text-right">Balance</th></tr></thead><tbody>' +
+            yearly.map((y) => '<tr><td class="fw-700">' + ABPT.esc(y.month) + '</td><td class="text-right fw-700">' + ABPT.inr(y.billed) + '</td><td class="text-right text-green fw-600">' + ABPT.inr(y.paid) + '</td><td class="text-right ' + (Number(y.balance) > 0 ? 'text-red fw-700' : 'text-green') + '">' + ABPT.inr(y.balance) + '</td></tr>').join('') +
             '</tbody></table></div>' +
           '</div>' +
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Latest Updates</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
-            '<div class="card-body" style="padding:6px 14px;">' + updatesHtml + '</div>' +
+            '<div class="card-header"><h3 class="card-title">Orders Breakdown Detail</h3><span class="jstatus-pill pill-navy">' + orderSourceList.length + ' Entries</span></div>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Name</th><th class="text-right">Orders</th><th class="text-right">Order Qty</th><th class="text-right">Total Value</th></tr></thead><tbody>' +
+            (orderSourceList.length ? orderSourceList.map((r) => '<tr><td class="fw-700">' + ABPT.esc(r.label) + '</td><td class="text-right">' + (r.orders_count || 0) + '</td><td class="text-right fw-600">' + (r.order_qty || 0) + '</td><td class="text-right fw-700 text-teal">' + ABPT.inr(r.order_value) + '</td></tr>').join('') : '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No records yet.</td></tr>') +
+            '</tbody></table></div>' +
           '</div>' +
         '</div>';
     } else if (tab === 'cases') {

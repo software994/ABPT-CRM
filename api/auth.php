@@ -233,6 +233,61 @@ try {
         json_ok();
     }
 
+    if ($action === 'forgot_password') {
+        $ident = trim((string)($body['email'] ?? $body['username'] ?? ''));
+        $note = trim((string)($body['note'] ?? ''));
+        if ($ident === '') {
+            json_err('Please enter your Username or Email.');
+        }
+
+        try {
+            $rowS = query_one('SELECT id, org_id, full_name, email FROM staff WHERE LOWER(email) = LOWER(?) LIMIT 1', [$ident]);
+            $rowC = !$rowS ? query_one('SELECT user_id, org_id, user_name FROM all_users WHERE LOWER(user_name) = LOWER(?) LIMIT 1', [$ident]) : null;
+            if ($rowS) {
+                log_audit((int)$rowS['org_id'], (int)$rowS['id'], $rowS['full_name'], 'Security', 'Password Reset Requested', 'Staff', $rowS['email'], $note ?: 'Requested from login page');
+                notify_org((int)$rowS['org_id'], $rowS['full_name'], 'Password Reset Request', "Password reset requested for {$rowS['email']}." . ($note ? " Note: $note" : ''), 'Security', '/team');
+            } elseif ($rowC) {
+                log_audit((int)$rowC['org_id'], null, $rowC['user_name'], 'Security', 'Password Reset Requested', 'Customer', $rowC['user_name'], $note ?: 'Requested from login page');
+                notify_org((int)$rowC['org_id'], $rowC['user_name'], 'Customer Password Reset', "Portal user {$rowC['user_name']} requested a password reset." . ($note ? " Note: $note" : ''), 'CustomerPortal', '/invoices?tab=portals');
+            }
+        } catch (Throwable $ignored) {
+            // Do not leak DB lookup state on public endpoint
+        }
+
+        json_ok([
+            'message' => 'Your password reset request has been logged. Please contact your System Administrator if you need immediate credentials assistance.',
+        ]);
+    }
+
+    if ($action === 'help_chat') {
+        $msg = trim((string)($body['message'] ?? ''));
+        $contact = trim((string)($body['contact'] ?? 'Guest'));
+        if ($msg === '') {
+            json_err('Please enter a message.');
+        }
+
+        try {
+            $org = query_one('SELECT id FROM organizations ORDER BY id ASC LIMIT 1');
+            if ($org) {
+                notify_org((int)$org['id'], $contact !== '' ? $contact : 'Portal Visitor', 'Login Help Chat Query', $msg, 'Support', '/invoices?tab=tickets');
+            }
+        } catch (Throwable $ignored) {
+        }
+
+        $lc = strtolower($msg);
+        if (str_contains($lc, 'password') || str_contains($lc, 'forgot') || str_contains($lc, 'reset')) {
+            $reply = 'Use the "Forgot password?" link above Sign In to log a reset request, or contact your System Administrator to issue a new password.';
+        } elseif (str_contains($lc, 'vendor')) {
+            $reply = 'Vendor partner accounts must be activated by your ABPTOne System Administrator. Switch to the Vendor tab once your credentials are active.';
+        } elseif (str_contains($lc, 'invoice') || str_contains($lc, 'case') || str_contains($lc, 'order') || str_contains($lc, 'track')) {
+            $reply = 'Sign in on the Customer tab using your Customer Username / Email to view ongoing manufacturing stages, GST invoices, and payment balances.';
+        } else {
+            $reply = 'Thanks for reaching out! Your message has been forwarded to our team. For urgent access or account setup queries, please contact your System Administrator.';
+        }
+
+        json_ok(['reply' => $reply]);
+    }
+
     json_err('Unknown auth action');
 } catch (Throwable $e) {
     $info = format_db_error($e);

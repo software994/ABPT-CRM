@@ -297,9 +297,14 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
           </div>
 
           <div class="flex flex-col gap-gutter-xs">
-            <label for="login-password" class="font-label text-label-sm text-light-primary">
-              Password
-            </label>
+            <div class="flex items-center justify-between">
+              <label for="login-password" class="font-label text-label-sm text-light-primary">
+                Password
+              </label>
+              <button type="button" onclick="toggleForgotBox(true)" class="font-label text-body-sm font-semibold text-light-primary hover:underline">
+                Forgot password?
+              </button>
+            </div>
             <input id="login-password" type="password" placeholder="Enter password" required class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
           </div>
 
@@ -310,21 +315,77 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
           </button>
         </form>
 
-        <!-- Role Access Info Card -->
-        <div class="rounded border border-light-secondary-container bg-light-surface p-gutter-md flex flex-col gap-gutter-xs">
-          <h3 id="access-title" class="font-label text-label-lg text-light-primary">
-            <?= $mode === 'vendor' ? 'Vendor & Supplier Access' : 'Customer & Executive Access' ?>
-          </h3>
-          <p id="access-desc" class="font-body text-body-sm text-light-on-surface-variant">
-            <?= $mode === 'vendor'
-              ? 'Manage active POs, submit dispatch & material status updates, upload invoices, and track settlements.'
-              : 'View live order analytics, ongoing cases, GST invoices, payment receipts & raise service tickets in one workspace.' ?>
+        <!-- Forgot Password Panel -->
+        <form id="forgotPasswordForm" class="hidden flex-col gap-gutter-md" onsubmit="submitForgotPassword(event)">
+          <div class="flex items-center justify-between">
+            <span class="font-headline text-title-md text-light-primary">Reset Password</span>
+            <button type="button" onclick="toggleForgotBox(false)" class="font-label text-body-sm font-semibold text-light-primary hover:underline">
+              &larr; Back to Sign In
+            </button>
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant">
+            Enter your registered username or email to notify your System Administrator for a password reset.
           </p>
-        </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="fp-email" class="font-label text-label-sm text-light-primary">Username / Email</label>
+            <input id="fp-email" type="text" placeholder="you@company.com" required class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="fp-note" class="font-label text-label-sm text-light-primary">Reason / Note (Optional)</label>
+            <input id="fp-note" type="text" placeholder="e.g. Need password reset link" class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+          </div>
+          <div id="fpMsg" class="hidden rounded px-3 py-2 text-xs font-semibold"></div>
+          <button type="submit" class="w-full inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+            Send Reset Request
+          </button>
+        </form>
+
+        <!-- Contact System Admin Notice -->
+        <p class="font-body text-body-sm text-light-on-surface-variant text-center leading-relaxed pt-gutter-xs border-t border-light-outline-variant/50">
+          Have any queries or facing trouble signing in? Please contact your <strong class="text-light-primary font-semibold">System Administrator</strong>.
+        </p>
 
       </div>
     </main>
 
+  </div>
+
+  <!-- Floating Bottom-Right Help Button & Chat Window -->
+  <div class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+    <div id="helpChatWindow" class="hidden w-80 sm:w-96 rounded-md border border-light-outline-variant bg-white shadow-2xl overflow-hidden flex-col">
+      <div class="bg-brand-navy text-white px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <div>
+            <div class="font-headline text-sm font-bold leading-tight">ABPTOne Connect Help</div>
+            <div class="text-[11px] text-dark-on-surface-variant">Portal Assistance &amp; Admin Support</div>
+          </div>
+        </div>
+        <button type="button" onclick="toggleHelpChat(false)" class="text-white/80 hover:text-white text-lg leading-none px-1" aria-label="Close help">&times;</button>
+      </div>
+
+      <div id="helpChatMessages" class="p-3 bg-light-surface h-64 overflow-y-auto flex flex-col gap-2.5 text-xs">
+        <div class="self-start max-w-[85%] rounded-md rounded-tl-none bg-white border border-light-outline-variant/70 px-3 py-2 text-light-on-surface shadow-sm">
+          Hi! Need help signing in or tracking orders? Ask a quick question below or contact your System Administrator.
+        </div>
+      </div>
+
+      <div class="px-3 py-2 bg-white border-t border-light-outline-variant/50 flex flex-wrap gap-1.5">
+        <button type="button" onclick="sendQuickHelp('Forgot Password')" class="px-2.5 py-1 rounded-full bg-light-secondary-container/70 text-light-primary text-[11px] font-semibold hover:bg-light-secondary-container">Forgot Password</button>
+        <button type="button" onclick="sendQuickHelp('How to track orders & invoices?')" class="px-2.5 py-1 rounded-full bg-light-secondary-container/70 text-light-primary text-[11px] font-semibold hover:bg-light-secondary-container">Orders &amp; Invoices</button>
+        <button type="button" onclick="sendQuickHelp('Need System Admin contact')" class="px-2.5 py-1 rounded-full bg-light-secondary-container/70 text-light-primary text-[11px] font-semibold hover:bg-light-secondary-container">Contact Admin</button>
+      </div>
+
+      <form onsubmit="submitHelpChat(event)" class="p-2.5 bg-white border-t border-light-outline-variant flex items-center gap-2">
+        <input id="helpChatInput" type="text" placeholder="Type your query..." required class="flex-1 rounded border border-light-outline-variant px-3 py-1.5 text-xs text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+        <button type="submit" class="px-3 py-1.5 rounded bg-light-primary text-white text-xs font-semibold hover:bg-light-primary-container transition-colors">Send</button>
+      </form>
+    </div>
+
+    <button type="button" onclick="toggleHelpChat()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-light-primary text-white font-label text-label-lg shadow-xl hover:bg-light-primary-container transition-all">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Help</span>
+    </button>
   </div>
 
   <div id="abptToastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 flex flex-col gap-2 z-50" aria-live="polite"></div>
@@ -336,17 +397,13 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
         heading: 'Customer Portal',
         subtitle: 'Sign in to access your business dashboard, ongoing cases & invoices',
         emailLabel: 'Customer Username / Email',
-        emailPlaceholder: 'you@company.com',
-        accessTitle: 'Customer & Executive Access',
-        accessDesc: 'View live order analytics, ongoing cases, GST invoices, payment receipts & raise service tickets in one workspace.'
+        emailPlaceholder: 'you@company.com'
       },
       vendor: {
         heading: 'Vendor Portal',
         subtitle: 'Sign in to view purchase orders, delivery schedules & payment status',
         emailLabel: 'Vendor Username / Email',
-        emailPlaceholder: 'vendor@partner.com',
-        accessTitle: 'Vendor & Supplier Access',
-        accessDesc: 'Manage active POs, submit dispatch & material status updates, upload invoices, and track settlements.'
+        emailPlaceholder: 'vendor@partner.com'
       }
     };
 
@@ -357,8 +414,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       document.getElementById('portal-subtitle').textContent = c.subtitle;
       document.getElementById('login-email-label').textContent = c.emailLabel;
       document.getElementById('login-email').placeholder = c.emailPlaceholder;
-      document.getElementById('access-title').textContent = c.accessTitle;
-      document.getElementById('access-desc').textContent = c.accessDesc;
+      toggleForgotBox(false);
 
       const errEl = document.getElementById('portalErr');
       errEl.classList.add('hidden');
@@ -370,6 +426,86 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
           : 'pb-gutter-sm border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors';
       });
       ABPT.replaceQuery({ mode: activePortalMode }, '/login');
+    }
+
+    function toggleForgotBox(show) {
+      const loginForm = document.getElementById('portalLoginForm');
+      const fpForm = document.getElementById('forgotPasswordForm');
+      const fpMsg = document.getElementById('fpMsg');
+      fpMsg.classList.add('hidden');
+      if (show) {
+        loginForm.classList.add('hidden');
+        fpForm.classList.remove('hidden');
+        fpForm.classList.add('flex');
+        const currentEmail = document.getElementById('login-email').value.trim();
+        if (currentEmail) document.getElementById('fp-email').value = currentEmail;
+      } else {
+        fpForm.classList.add('hidden');
+        fpForm.classList.remove('flex');
+        loginForm.classList.remove('hidden');
+      }
+    }
+
+    async function submitForgotPassword(e) {
+      e.preventDefault();
+      const msgEl = document.getElementById('fpMsg');
+      msgEl.classList.add('hidden');
+      const d = await ABPT.api('/api/auth', {
+        method: 'POST',
+        body: {
+          action: 'forgot_password',
+          email: document.getElementById('fp-email').value.trim(),
+          note: document.getElementById('fp-note').value.trim(),
+        },
+      });
+      msgEl.textContent = d.message || d.error || 'Request submitted.';
+      msgEl.className = d.ok
+        ? 'rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800'
+        : 'rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700';
+      msgEl.classList.remove('hidden');
+    }
+
+    function toggleHelpChat(force) {
+      const win = document.getElementById('helpChatWindow');
+      const shouldOpen = typeof force === 'boolean' ? force : win.classList.contains('hidden');
+      win.classList.toggle('hidden', !shouldOpen);
+      win.classList.toggle('flex', shouldOpen);
+      if (shouldOpen) {
+        setTimeout(() => document.getElementById('helpChatInput').focus(), 50);
+      }
+    }
+
+    function appendHelpBubble(text, isUser) {
+      const box = document.getElementById('helpChatMessages');
+      const div = document.createElement('div');
+      div.className = isUser
+        ? 'self-end max-w-[85%] rounded-md rounded-tr-none bg-light-primary text-white px-3 py-2 shadow-sm'
+        : 'self-start max-w-[85%] rounded-md rounded-tl-none bg-white border border-light-outline-variant/70 px-3 py-2 text-light-on-surface shadow-sm';
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function sendQuickHelp(text) {
+      appendHelpBubble(text, true);
+      const d = await ABPT.api('/api/auth', {
+        method: 'POST',
+        body: {
+          action: 'help_chat',
+          message: text,
+          contact: document.getElementById('login-email').value.trim() || 'Guest',
+        },
+      });
+      appendHelpBubble(d.reply || 'Please contact your System Administrator for immediate assistance.', false);
+    }
+
+    async function submitHelpChat(e) {
+      e.preventDefault();
+      const inp = document.getElementById('helpChatInput');
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = '';
+      await sendQuickHelp(msg);
     }
 
     async function submitPortalLogin(e) {

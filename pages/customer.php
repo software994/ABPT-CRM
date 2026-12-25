@@ -382,10 +382,10 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
       const updates = custData.latestUpdates || [];
       const bannerBgUrl = ABPT.url('/assets/img/welcome-banner.jpg');
       const welcomeBannerHtml =
-        '<div class="card mb-12" style="background:linear-gradient(90deg,#edf5fd 0%,#eef6fd 65%,#e4f1fc 100%);border:1px solid rgba(4,76,157,0.16);overflow:hidden;position:relative;min-height:112px;display:flex;align-items:center;">' +
-          '<img src="' + ABPT.esc(bannerBgUrl) + '" alt="" style="position:absolute;right:0;top:0;height:100%;width:auto;max-width:65%;object-fit:contain;object-position:right center;pointer-events:none;z-index:1;-webkit-mask-image:linear-gradient(to right,transparent 0%,black 24%);mask-image:linear-gradient(to right,transparent 0%,black 24%);" />' +
-          '<div style="padding:22px 24px;position:relative;z-index:2;max-width:620px;">' +
-            '<div style="font-size:21px;font-weight:800;color:var(--ev-navy-950);letter-spacing:-0.01em;margin-bottom:4px;">Welcome to ABPTOne Customer Portal</div>' +
+        '<div class="card mb-12" style="background:linear-gradient(90deg,#edf5fd 0%,#eef6fd 55%,#e5f1fc 100%);border:1px solid rgba(4,76,157,0.16);overflow:hidden;position:relative;min-height:136px;display:flex;align-items:center;">' +
+          '<img src="' + ABPT.esc(bannerBgUrl) + '" alt="" style="position:absolute;right:-8px;top:50%;transform:translateY(-48%);width:clamp(380px,54%,760px);height:auto;pointer-events:none;z-index:1;opacity:0.95;-webkit-mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,0.65) 18%,black 34%);mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,0.65) 18%,black 34%);" />' +
+          '<div style="padding:26px 28px;position:relative;z-index:2;max-width:560px;">' +
+            '<div style="font-size:22px;font-weight:800;color:var(--ev-navy-950);letter-spacing:-0.01em;margin-bottom:5px;">Welcome to ABPTOne Customer Portal</div>' +
             '<div class="fs-12" style="color:var(--ev-ink-700);">Track your orders, view invoices and get support &mdash; all in one place. &bull; Account: <strong>' + ABPT.esc(CUST_ACCT_NAME) + '</strong></div>' +
           '</div>' +
         '</div>';

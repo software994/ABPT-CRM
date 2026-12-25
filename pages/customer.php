@@ -535,17 +535,20 @@ $custUtilityHtml = ob_get_clean();
         '</tr>';
       }).join('');
 
+      const fmtQty = (v) => {
+        const n = Number(v || 0);
+        return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+      };
+
       const ongoingProgressRows = cases.map((c) => {
         const oq = Number(c.order_qty || 0);
         const dq = Number(c.delivery_qty || 0);
-        const pct = oq > 0 ? Math.min(100, Math.round((dq / oq) * 100)) : Number(c.probability || 20);
-        const barColor = pct >= 75 ? '#2ca189' : (pct >= 45 ? '#044c9d' : '#ffb822');
         const ms = c.milestone_stage || c.stage || 'PO Recd / SO Confirmation';
         return '<tr>' +
           '<td><code>' + ABPT.esc(c.caseno) + '</code></td>' +
           '<td><code>' + ABPT.esc(c.po_no || '-') + '</code></td>' +
           '<td><div class="fw-600">' + ABPT.esc(c.item_name || c.title) + '</div><div class="fs-11"><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></div></td>' +
-          '<td style="min-width:110px;"><div class="flex-center" style="gap:6px;"><span class="fs-11 fw-700" style="min-width:30px;">' + pct + '%</span><div style="flex:1;height:7px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + barColor + ';border-radius:999px;"></div></div></div></td>' +
+          '<td class="text-right fw-700">' + fmtQty(dq) + '/' + fmtQty(oq) + '</td>' +
           '<td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td>' +
         '</tr>';
       }).join('');
@@ -591,7 +594,7 @@ $custUtilityHtml = ob_get_clean();
         '<!-- ONGOING ORDERS (SUPPORT TICKETS COMMENTED OUT FOR NOW) -->' +
         '<div class="card mb-12">' +
           '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
-          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th>Progress</th><th>Expected Date</th></tr></thead><tbody>' +
+          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th class="text-right">Qty</th><th>Expected Date</th></tr></thead><tbody>' +
           (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing orders yet.</td></tr>') +
           '</tbody></table></div>' +
         '</div>' +
@@ -652,66 +655,41 @@ $custUtilityHtml = ob_get_clean();
     } else if (tab === 'cases') {
       const sp = ABPT.getQuery();
       const cq = (sp.get('case_q') || '').trim().toLowerCase();
-      const cStage = sp.get('case_stage') || 'All';
-      const cStatus = sp.get('case_status') || 'All';
-      const cSort = sp.get('case_sort') || 'latest';
+      const fmtQty = (v) => {
+        const n = Number(v || 0);
+        return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+      };
 
-      let filtered = cases.filter((c) => {
+      const filtered = cases.filter((c) => {
+        if (!cq) return true;
         const ms = c.milestone_stage || c.stage || 'PO Recd / SO Confirmation';
-        if (cStage !== 'All' && ms !== cStage && c.stage !== cStage) return false;
         const oq = Number(c.order_qty || 0);
         const dq = Number(c.delivery_qty || 0);
-        if (cStatus === 'open' && (ms === 'Delivered' || c.stage === 'Won' || c.stage === 'Lost')) return false;
-        if (cStatus === 'completed' && ms !== 'Delivered' && c.stage !== 'Won') return false;
-        if (cStatus === 'pending_delivery' && dq >= oq) return false;
-        if (cq) {
-          const hay = (String(c.caseno || '') + ' ' + String(c.po_no || '') + ' ' + String(c.item_name || '') + ' ' + String(c.item_desc || '') + ' ' + String(c.title || '') + ' ' + ms).toLowerCase();
-          if (!hay.includes(cq)) return false;
-        }
-        return true;
+        const qtyStr = fmtQty(dq) + '/' + fmtQty(oq);
+        const hay = [
+          c.caseno, c.po_no, c.item_name, c.item_desc, c.title, c.notes,
+          qtyStr, c.expected_date, c.next_followup_date, ms
+        ].map((v) => String(v || '')).join(' ').toLowerCase();
+        return hay.includes(cq);
       });
 
-      if (cSort === 'expected') {
-        filtered.sort((a, b) => String(a.expected_date || '9999').localeCompare(String(b.expected_date || '9999')));
-      } else if (cSort === 'value') {
-        filtered.sort((a, b) => Number(b.expected_value || 0) - Number(a.expected_value || 0));
-      } else if (cSort === 'qty') {
-        filtered.sort((a, b) => Number(b.order_qty || 0) - Number(a.order_qty || 0));
-      }
-
-      const stageList = ['All', ...CASE_MILESTONES];
       el.innerHTML =
         '<div class="card mb-12">' +
           '<div class="toolbar" style="border-bottom:none;">' +
             '<div class="flex-center flex-wrap">' +
-              '<div class="search-box"><input id="caseFilterSearch" placeholder="Search Case #, PO #, Item..." value="' + ABPT.esc(sp.get('case_q') || '') + '" style="padding-left:10px;" /></div>' +
-              '<select class="filter-select" onchange="setCaseFilter({case_status:this.value})">' +
-                '<option value="All"' + (cStatus==='All'?' selected':'') + '>Orders: All</option>' +
-                '<option value="open"' + (cStatus==='open'?' selected':'') + '>Open / Ongoing Only</option>' +
-                '<option value="pending_delivery"' + (cStatus==='pending_delivery'?' selected':'') + '>Pending Delivery</option>' +
-                '<option value="completed"' + (cStatus==='completed'?' selected':'') + '>Completed (Delivered)</option>' +
-              '</select>' +
-              '<select class="filter-select" onchange="setCaseFilter({case_stage:this.value})">' +
-                stageList.map((s) => '<option value="' + s + '"' + (cStage===s?' selected':'') + '>' + (s==='All'?'Stage: All':s) + '</option>').join('') +
-              '</select>' +
-              '<select class="filter-select" onchange="setCaseFilter({case_sort:this.value})">' +
-                '<option value="latest"' + (cSort==='latest'?' selected':'') + '>Sort: Latest</option>' +
-                '<option value="expected"' + (cSort==='expected'?' selected':'') + '>Sort: Expected Date</option>' +
-                '<option value="value"' + (cSort==='value'?' selected':'') + '>Sort: Highest Value</option>' +
-                '<option value="qty"' + (cSort==='qty'?' selected':'') + '>Sort: Highest Qty</option>' +
-              '</select>' +
-              '<button type="button" class="btn-ghost fs-11" onclick="setCaseFilter({case_q:\'\',case_stage:\'All\',case_status:\'All\',case_sort:\'latest\'})">Reset</button>' +
+              '<div class="search-box" style="min-width:290px;"><input id="caseFilterSearch" placeholder="Search anything (Case #, PO #, Item, Qty, Stage, Date)..." value="' + ABPT.esc(sp.get('case_q') || '') + '" style="padding-left:10px;width:320px;" /></div>' +
+              '<button type="button" class="btn-ghost fs-11" onclick="setCaseFilter({case_q:\'\'})">Reset</button>' +
             '</div>' +
             '<span class="page-count-pill">Showing ' + filtered.length + ' of ' + cases.length + ' Orders</span>' +
           '</div>' +
         '</div>' +
-        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Order Qty</th><th class="text-right">Delivery Qty</th><th>Progress</th><th>Expected Date</th><th>Status</th><!-- <th class="text-right">Help</th> --></tr></thead><tbody>' +
+        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Qty</th><th>Expected Date</th><th>Status</th></tr></thead><tbody>' +
         (filtered.length ? filtered.map((c) => {
           const oq = Number(c.order_qty || 0);
           const dq = Number(c.delivery_qty || 0);
-          const pct = oq > 0 ? Math.min(100, Math.round((dq / oq) * 100)) : Number(c.probability || 20);
-          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-600">' + (c.order_qty || 0) + '</td><td class="text-right text-green fw-600">' + (c.delivery_qty || 0) + '</td><td><div class="flex-center" style="gap:5px;min-width:85px;"><span class="fs-11 fw-700">' + pct + '%</span><div style="flex:1;height:6px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + (pct>=75?'#2ca189':'#044c9d') + ';"></div></div></div></td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td><td><span class="jstatus-pill ' + stagePill(c.milestone_stage || c.stage) + '">' + ABPT.esc(c.milestone_stage || c.stage) + '</span></td><!-- <td class="text-right"><button type="button" class="jblue-outline-button btn-sm" onclick="openNewTktForCase(' + ABPT.esc(JSON.stringify(c.caseno)) + ')">Raise Ticket</button></td> --></tr>';
-        }).join('') : '<tr><td colspan="9" class="text-muted" style="text-align:center;padding:28px;">No orders match the selected filter.</td></tr>') +
+          const ms = c.milestone_stage || c.stage || 'PO Recd / SO Confirmation';
+          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-700">' + fmtQty(dq) + '/' + fmtQty(oq) + '</td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td><td><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></td></tr>';
+        }).join('') : '<tr><td colspan="7" class="text-muted" style="text-align:center;padding:28px;">No orders match your search.</td></tr>') +
         '</tbody></table></div>';
 
       const csInp = document.getElementById('caseFilterSearch');

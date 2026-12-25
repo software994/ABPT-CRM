@@ -380,22 +380,14 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
       }).join('');
 
       const updates = custData.latestUpdates || [];
+      const bannerBgUrl = ABPT.url('/assets/img/welcome-banner.jpg');
       const welcomeBannerHtml =
-        '<div class="card mb-12" style="background:linear-gradient(120deg,#eaf3fd 0%,#d7e9fb 60%,#c6e0fa 100%);border:1px solid rgba(4,76,157,0.16);overflow:hidden;position:relative;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;gap:16px;flex-wrap:wrap;">' +
-            '<div style="max-width:620px;position:relative;z-index:2;">' +
-              '<div style="font-size:20px;font-weight:800;color:var(--ev-navy-950);letter-spacing:-0.01em;margin-bottom:4px;">Welcome to ABPTOne Customer Portal</div>' +
+        '<div class="card mb-12" style="background-color:#eaf3fd;background-image:linear-gradient(90deg,rgba(238,246,253,0.92) 0%,rgba(238,246,253,0.68) 48%,rgba(238,246,253,0.05) 100%),url(' + JSON.stringify(bannerBgUrl) + ');background-size:cover;background-position:right center;background-repeat:no-repeat;border:1px solid rgba(4,76,157,0.16);overflow:hidden;min-height:92px;">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;padding:22px 24px;gap:16px;flex-wrap:wrap;">' +
+            '<div style="max-width:580px;position:relative;z-index:2;">' +
+              '<div style="font-size:21px;font-weight:800;color:var(--ev-navy-950);letter-spacing:-0.01em;margin-bottom:4px;">Welcome to ABPTOne Customer Portal</div>' +
               '<div class="fs-12" style="color:var(--ev-ink-700);">Track your orders, view invoices and get support &mdash; all in one place. &bull; Account: <strong>' + ABPT.esc(CUST_ACCT_NAME) + '</strong></div>' +
             '</div>' +
-            '<svg width="230" height="62" viewBox="0 0 260 70" fill="none" style="opacity:0.42;flex-shrink:0;" aria-hidden="true">' +
-              '<rect x="14" y="34" width="16" height="34" fill="#044c9d"/><rect x="36" y="16" width="18" height="52" fill="#044c9d"/>' +
-              '<rect x="62" y="26" width="24" height="42" fill="#0b4f9e"/><rect x="94" y="10" width="14" height="58" fill="#044c9d"/>' +
-              '<rect x="116" y="22" width="28" height="46" fill="#0ca1f6"/><rect x="152" y="14" width="16" height="54" fill="#044c9d"/>' +
-              '<rect x="176" y="28" width="22" height="40" fill="#0b4f9e"/><rect x="206" y="8" width="14" height="60" fill="#044c9d"/>' +
-              '<rect x="228" y="24" width="22" height="44" fill="#0ca1f6"/>' +
-              '<line x1="8" y1="44" x2="252" y2="44" stroke="#02264e" stroke-width="2.5"/>' +
-              '<line x1="20" y1="26" x2="210" y2="26" stroke="#044c9d" stroke-width="2"/>' +
-            '</svg>' +
           '</div>' +
         '</div>';
 

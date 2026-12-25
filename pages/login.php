@@ -118,7 +118,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
             </p>
           </div>
           <div class="md:col-span-5">
-            <img src="<?= e(app_url('/assets/img/abptone-login-hero.png')) ?>" alt="Connected platform linking instrumentation plant, dispatch, and cloud documents" class="w-full h-44 object-cover rounded-md border border-light-primary/40 shadow-lg" />
+            <img src="<?= e(app_url('/assets/img/abptone_login_animated_hero_gif.gif')) ?>" alt="Connected platform linking instrumentation plant, dispatch, and cloud documents" class="w-full h-44 object-cover rounded-md border border-light-primary/40 shadow-lg" />
           </div>
         </div>
 

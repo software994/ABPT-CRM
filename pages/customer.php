@@ -31,10 +31,10 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
       <nav id="custSideTabs" class="ev-vsidebar-nav">
         <div class="ev-vnav-group">Customer Workspace</div>
         <button type="button" class="ev-vnav-item" data-tab="overview" onclick="setCustTab('overview')"><?= icon_svg('dashboard', 14) ?> Dashboard</button>
-        <button type="button" class="ev-vnav-item" data-tab="invoices" onclick="setCustTab('invoices')"><?= icon_svg('file', 14) ?> Invoices (0)</button>
-        <button type="button" class="ev-vnav-item" data-tab="cases" onclick="setCustTab('cases')"><?= icon_svg('package', 14) ?> Ongoing Cases (0)</button>
-        <button type="button" class="ev-vnav-item" data-tab="payments" onclick="setCustTab('payments')"><?= icon_svg('card', 14) ?> Balance Payments (0)</button>
-        <button type="button" class="ev-vnav-item" data-tab="tickets" onclick="setCustTab('tickets')"><?= icon_svg('phone', 14) ?> Support Tickets (0)</button>
+        <button type="button" class="ev-vnav-item" data-tab="invoices" onclick="setCustTab('invoices')"><?= icon_svg('file', 14) ?> Invoices</button>
+        <button type="button" class="ev-vnav-item" data-tab="cases" onclick="setCustTab('cases')"><?= icon_svg('package', 14) ?> Ongoing Cases</button>
+        <button type="button" class="ev-vnav-item" data-tab="payments" onclick="setCustTab('payments')"><?= icon_svg('card', 14) ?> Balance Payments</button>
+        <button type="button" class="ev-vnav-item" data-tab="tickets" onclick="setCustTab('tickets')"><?= icon_svg('phone', 14) ?> Support Tickets</button>
         <div class="ev-vnav-group">Account</div>
         <button type="button" class="ev-vnav-item" onclick="toggleCustHeaderLayout()"><?= icon_svg('rows', 14) ?> Top Header Mode</button>
         <button type="button" class="ev-vnav-item" onclick="ABPT.logout()"><?= icon_svg('logout', 14) ?> Sign Out</button>
@@ -60,16 +60,15 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
         <div class="ev-topbar-left">
           <?= brand_logo_html(30, $brandLabel, '', true) ?>
           <nav id="custNavTabs" class="ev-head-nav" style="margin-left:14px;">
-            <button type="button" class="ev-menu-btn" data-tab="overview" onclick="setCustTab('overview')">Overview</button>
-            <button type="button" class="ev-menu-btn" data-tab="cases" onclick="setCustTab('cases')">Ongoing Cases (0)</button>
-            <button type="button" class="ev-menu-btn" data-tab="invoices" onclick="setCustTab('invoices')">Invoices (0)</button>
-            <button type="button" class="ev-menu-btn" data-tab="payments" onclick="setCustTab('payments')">Balance Payments (0)</button>
-            <button type="button" class="ev-menu-btn" data-tab="tickets" onclick="setCustTab('tickets')">Support Tickets (0)</button>
+            <button type="button" class="ev-menu-btn" data-tab="overview" onclick="setCustTab('overview')">Dashboard</button>
+            <button type="button" class="ev-menu-btn" data-tab="cases" onclick="setCustTab('cases')">Ongoing Cases</button>
+            <button type="button" class="ev-menu-btn" data-tab="invoices" onclick="setCustTab('invoices')">Invoices</button>
+            <button type="button" class="ev-menu-btn" data-tab="payments" onclick="setCustTab('payments')">Balance Payments</button>
+            <button type="button" class="ev-menu-btn" data-tab="tickets" onclick="setCustTab('tickets')">Support Tickets</button>
           </nav>
         </div>
 
         <div class="ev-topbar-right">
-          <span class="jstatus-pill pill-info"><?= e($customer['acct_name']) ?></span>
           <button type="button" class="ev-head-icon" title="Switch to Vertical Sidebar" onclick="toggleCustHeaderLayout()"><?= icon_svg('rows', 15) ?></button>
           <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(); ABPT.toast('Refreshed');"><?= icon_svg('refresh', 14) ?></button>
           <button type="button" class="jblue-outline-button btn-sm" style="background:#fff;" onclick="ABPT.logout()"><?= icon_svg('logout', 12) ?> Sign Out</button>
@@ -335,10 +334,6 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
     document.getElementById('hdrPayBalBtn').textContent = 'Pay Balance (' + ABPT.inr(k.balanceDue) + ')';
     document.querySelectorAll('#custNavTabs .ev-menu-btn, #custSideTabs .ev-vnav-item[data-tab]').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === tab);
-      if (b.dataset.tab === 'cases') b.textContent = 'Ongoing Cases (' + cases.length + ')';
-      if (b.dataset.tab === 'invoices') b.textContent = 'Invoices (' + invoices.length + ')';
-      if (b.dataset.tab === 'payments') b.textContent = 'Balance Payments (' + payments.length + ')';
-      if (b.dataset.tab === 'tickets') b.textContent = 'Support Tickets (' + tickets.length + ')';
     });
 
     const el = document.getElementById('custMainBody');

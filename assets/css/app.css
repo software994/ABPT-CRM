@@ -177,7 +177,7 @@ code {
 
 /* Horizontal Header */
 .ev-topbar {
-  height: var(--topbar-h); background: var(--ev-blue-700); color: #fff;
+  height: var(--topbar-h); background: var(--ev-navy-950); color: #fff;
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 16px; position: relative; z-index: 900; flex-shrink: 0;
 }

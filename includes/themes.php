@@ -6,7 +6,7 @@ const COLOR_PALETTES = [
         'name' => 'eVitalRx Cobalt',
         'primary' => '#044c9d',
         'accent' => '#0ca1f6',
-        'sidebar' => '#02264e',
+        'sidebar' => '#062B5B',
         'accentHover' => '#14a9fe',
     ],
     'indigo' => [

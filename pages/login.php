@@ -19,208 +19,324 @@ try {
 }
 
 $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
-render_html_head('ABPTOne Connect — Customer & Vendor Portal', null);
 ?>
-<div class="auth-screen">
-  <div class="lrf-split">
-    <div class="lrf-desc">
-      <div class="lrf-desc-inner">
-        <div class="mb-12">
-          <?= brand_logo_html(38, 'ABPTOne Connect', 'Customer & Vendor Portal', true) ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABPTOne Connect — Customer &amp; Vendor Portal Login</title>
+  <link rel="icon" type="image/svg+xml" href="<?= e(app_url('/assets/icon.svg')) ?>" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'brand-navy': '#062B5B',
+            'brand-spark': '#FF6B2B',
+            'light-primary': '#00478F',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#0A5EB8',
+            'light-secondary-container': '#D7E2FF',
+            'light-background': '#F4F7FB',
+            'light-surface': '#F4F7FB',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-on-surface': '#181C1F',
+            'light-on-surface-variant': '#424752',
+            'light-outline-variant': '#C2C6D4',
+            'dark-on-surface-variant': '#C2C6D4'
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '8px',
+            'md': '12px',
+            'lg': '16px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px'
+          },
+          fontFamily: {
+            'display': ['"Red Hat Display"', 'sans-serif'],
+            'headline': ['"Red Hat Display"', 'sans-serif'],
+            'title': ['"Red Hat Display"', 'sans-serif'],
+            'body': ['"Commissioner"', 'sans-serif'],
+            'label': ['"Commissioner"', 'sans-serif'],
+            'mono': ['"Source Code Pro"', 'monospace']
+          },
+          fontSize: {
+            'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }]
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet" />
+  <script>window.APP_BASE = <?= json_encode(APP_BASE) ?>;</script>
+  <script src="<?= e(app_url('/assets/js/app.js')) ?>"></script>
+  <style>
+    .flex-center { display: flex; align-items: center; gap: 10px; }
+    .toast { background: #062B5B; color: #fff; padding: 8px 16px; border-radius: 6px; border-left: 4px solid #0ca1f6; font-size: 12px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+  </style>
+</head>
+<body class="min-h-screen bg-brand-navy font-body antialiased">
+  <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+
+    <!-- Left Deep Navy Panel -->
+    <section class="lg:col-span-8 bg-brand-navy text-light-on-primary px-gutter-xl py-gutter-lg flex flex-col justify-center">
+      <div class="max-w-4xl mx-auto w-full flex flex-col gap-gutter-md">
+
+        <!-- Brand Header -->
+        <div class="flex items-center gap-gutter-md">
+          <?= brand_logo_html(42, 'ABPTOne Connect', 'Customer & Vendor Portal', true) ?>
         </div>
-        <div class="lrf-hero-row">
-          <div>
-            <h1 class="auth-hero-title">One Connected Platform for Customers, Vendors &amp; ABPTOne</h1>
-            <p class="auth-hero-desc">
+
+        <!-- Headline + Illustration Row -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-lg items-center">
+          <div class="md:col-span-7 flex flex-col gap-gutter-sm">
+            <h1 class="font-headline text-headline-lg text-light-on-primary text-balance">
+              One Connected Platform for Customers, Vendors &amp; ABPTOne
+            </h1>
+            <p class="font-body text-body-md text-dark-on-surface-variant text-pretty">
               Track orders, invoices, payments, and technical documents in one secure, role-based workspace.
             </p>
           </div>
-          <div class="lrf-hero-art" aria-hidden="true">
-            <svg viewBox="0 0 280 148" width="100%" style="max-width:265px;height:auto;" fill="none">
-              <defs>
-                <radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#0ca1f6" stop-opacity="0.45"/>
-                  <stop offset="100%" stop-color="#0ca1f6" stop-opacity="0"/>
-                </radialGradient>
-              </defs>
-              <ellipse cx="140" cy="78" rx="74" ry="34" fill="url(#hubGlow)"/>
-              <path d="M140 74 L140 38 M140 74 L74 108 M140 74 L206 108" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" opacity="0.8"/>
-              <!-- Center Platform Node -->
-              <polygon points="140,56 174,73 140,90 106,73" fill="#0d4b8c" stroke="#38bdf8" stroke-width="1.5"/>
-              <polygon points="140,63 162,74 140,85 118,74" fill="#0ca1f6" opacity="0.35"/>
-              <circle cx="140" cy="73" r="6" fill="#38bdf8"/>
-              <!-- Top Node: Process Piping & Gauge -->
-              <rect x="115" y="10" width="50" height="30" rx="6" fill="#0a3568" stroke="#38bdf8" stroke-width="1.2"/>
-              <circle cx="140" cy="24" r="8" fill="#0e5299" stroke="#7dd3fc" stroke-width="1.3"/>
-              <path d="M140 24 L144 20 M125 32 L155 32" stroke="#bae6fd" stroke-width="1.6" stroke-linecap="round"/>
-              <!-- Bottom Left Node: Dispatch Truck -->
-              <rect x="38" y="92" width="60" height="36" rx="6" fill="#0a3568" stroke="#38bdf8" stroke-width="1.2"/>
-              <rect x="49" y="103" width="22" height="14" rx="2" fill="#1d74c7" stroke="#bae6fd" stroke-width="1"/>
-              <path d="M71 107 L81 107 L85 112 L85 117 L71 117 Z" fill="#38bdf8" stroke="#bae6fd" stroke-width="1"/>
-              <circle cx="56" cy="119" r="3" fill="#e0f2fe"/><circle cx="79" cy="119" r="3" fill="#e0f2fe"/>
-              <!-- Bottom Right Node: Invoice & Docs -->
-              <rect x="182" y="92" width="60" height="36" rx="6" fill="#0a3568" stroke="#38bdf8" stroke-width="1.2"/>
-              <rect x="197" y="99" width="22" height="22" rx="2.5" fill="#1d74c7" stroke="#bae6fd" stroke-width="1.1"/>
-              <path d="M202 105 H214 M202 110 H214 M202 115 H210" stroke="#e0f2fe" stroke-width="1.4" stroke-linecap="round"/>
-              <circle cx="222" cy="116" r="5" fill="#2ca189"/>
-              <path d="M219.8 116 L221.4 117.6 L224.5 114.5" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <div class="md:col-span-5">
+            <img src="<?= e(app_url('/assets/img/abptone-login-hero.png')) ?>" alt="Connected platform linking instrumentation plant, dispatch, and cloud documents" class="w-full h-44 object-cover rounded-md border border-light-primary/40 shadow-lg" />
           </div>
         </div>
-        <div class="lrf-highlights">
-          <div class="lrf-highlight-card">
-            <div class="lrf-hl-head"><span class="lrf-hl-num">01</span><strong>Customer Dashboard</strong></div>
-            <span>Live sales orders, project status, and balance overview.</span>
-          </div>
-          <div class="lrf-highlight-card">
-            <div class="lrf-hl-head"><span class="lrf-hl-num">02</span><strong>Vendor Dashboard</strong></div>
-            <span>POs, delivery schedules, and vendor payment tracking.</span>
-          </div>
-          <div class="lrf-highlight-card">
-            <div class="lrf-hl-head"><span class="lrf-hl-num">03</span><strong>Order &amp; Project Tracking</strong></div>
-            <span>Real-time manufacturing stages and dispatch milestones.</span>
-          </div>
-          <div class="lrf-highlight-card">
-            <div class="lrf-hl-head"><span class="lrf-hl-num">04</span><strong>Invoices &amp; Payments</strong></div>
-            <span>GST invoices, due dates, receipts, and balance history.</span>
-          </div>
-          <div class="lrf-highlight-card">
-            <div class="lrf-hl-head"><span class="lrf-hl-num">05</span><strong>Support &amp; Service</strong></div>
-            <span>Raise service tickets, attach files, and track resolution.</span>
-          </div>
-          <div class="lrf-highlight-card">
-            <div class="lrf-hl-head"><span class="lrf-hl-num">06</span><strong>Role-Based Access</strong></div>
-            <span>Separate, secure data visibility per organization.</span>
-          </div>
-          <div class="lrf-highlight-card span-full">
-            <div class="lrf-hl-head"><span class="lrf-hl-num">07</span><strong>Centralized Document Access</strong></div>
-            <span>POs, quotations, sales orders, GST invoices &amp; shared technical documents in one place.</span>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <div class="lrf-container">
-      <div class="lrf-form-box">
-        <div class="auth-tabs">
-          <button type="button" id="tabBtnCustomer" class="auth-tab <?= $mode === 'customer' ? 'active' : '' ?>" onclick="switchPortalTab('customer')">Customer</button>
-          <button type="button" id="tabBtnVendor" class="auth-tab <?= $mode === 'vendor' ? 'active' : '' ?>" onclick="switchPortalTab('vendor')">Vendor</button>
+        <!-- Shortened 7 Points -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-sm">
+          <div class="rounded border border-light-primary/50 bg-light-primary/20 p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded bg-light-primary text-light-on-primary font-mono text-mono-sm">01</span>
+              <h2 class="font-title text-title-md text-light-on-primary">Customer Dashboard</h2>
+            </div>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">Live sales orders, project status, and balance overview.</p>
+          </div>
+
+          <div class="rounded border border-light-primary/50 bg-light-primary/20 p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded bg-light-primary text-light-on-primary font-mono text-mono-sm">02</span>
+              <h2 class="font-title text-title-md text-light-on-primary">Vendor Dashboard</h2>
+            </div>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">POs, delivery schedules, and vendor payment tracking.</p>
+          </div>
+
+          <div class="rounded border border-light-primary/50 bg-light-primary/20 p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded bg-light-primary text-light-on-primary font-mono text-mono-sm">03</span>
+              <h2 class="font-title text-title-md text-light-on-primary">Order &amp; Project Tracking</h2>
+            </div>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">Real-time manufacturing stages and dispatch milestones.</p>
+          </div>
+
+          <div class="rounded border border-light-primary/50 bg-light-primary/20 p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded bg-light-primary text-light-on-primary font-mono text-mono-sm">04</span>
+              <h2 class="font-title text-title-md text-light-on-primary">Invoices &amp; Payments</h2>
+            </div>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">GST invoices, due dates, receipts, and balance history.</p>
+          </div>
+
+          <div class="rounded border border-light-primary/50 bg-light-primary/20 p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded bg-light-primary text-light-on-primary font-mono text-mono-sm">05</span>
+              <h2 class="font-title text-title-md text-light-on-primary">Support &amp; Service</h2>
+            </div>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">Raise service tickets, attach files, and track resolution.</p>
+          </div>
+
+          <div class="rounded border border-light-primary/50 bg-light-primary/20 p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded bg-light-primary text-light-on-primary font-mono text-mono-sm">06</span>
+              <h2 class="font-title text-title-md text-light-on-primary">Role-Based Access</h2>
+            </div>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">Separate, secure data visibility per organization.</p>
+          </div>
+
+          <div class="sm:col-span-2 lg:col-span-3 rounded border border-light-primary/50 bg-light-primary/20 px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="px-gutter-xs py-0.5 rounded bg-light-primary text-light-on-primary font-mono text-mono-sm">07</span>
+              <h2 class="font-title text-title-md text-light-on-primary">Centralized Document Access</h2>
+            </div>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">POs, quotations, sales orders, GST invoices &amp; shared technical documents in one place.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Right White Login Form Panel -->
+    <main class="lg:col-span-4 bg-light-surface-container-lowest text-light-on-surface px-gutter-xl py-gutter-xl flex flex-col justify-center">
+      <div class="max-w-sm w-full mx-auto flex flex-col gap-gutter-lg">
+
+        <!-- Role Tabs -->
+        <div class="flex items-center gap-gutter-lg border-b border-light-outline-variant">
+          <button type="button" id="tabBtnCustomer" data-role-tab="customer" onclick="switchPortalTab('customer')" class="pb-gutter-sm border-b-2 <?= $mode === 'customer' ? 'border-light-primary text-light-primary' : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface' ?> font-label text-label-lg transition-colors">
+            Customer
+          </button>
+          <button type="button" id="tabBtnVendor" data-role-tab="vendor" onclick="switchPortalTab('vendor')" class="pb-gutter-sm border-b-2 <?= $mode === 'vendor' ? 'border-light-primary text-light-primary' : 'border-transparent text-light-on-surface-variant hover:text-light-on-surface' ?> font-label text-label-lg transition-colors">
+            Vendor
+          </button>
         </div>
 
         <?php if ($dbError): ?>
-          <div class="auth-error mb-12" style="text-align:left;line-height:1.45;">
-            <div class="fw-700">MySQL Connection Error (<?= e($dbError['code']) ?>)</div>
-            <div class="fs-11 mt-4"><?= e($dbError['message']) ?></div>
-            <div class="fs-11 mt-4"><?= e($dbError['hint']) ?></div>
-            <div class="flex gap-8 mt-8">
-              <button type="button" class="jblue-outline-button btn-sm" onclick="window.location.reload()">Retry Connection</button>
-              <a href="<?= e(app_url('/api/health')) ?>" target="_blank" rel="noreferrer" class="jblue-outline-button btn-sm">Check /api/health</a>
+          <div class="rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 leading-relaxed">
+            <div class="font-bold">MySQL Connection Error (<?= e($dbError['code']) ?>)</div>
+            <div class="mt-1"><?= e($dbError['message']) ?></div>
+            <div class="mt-1"><?= e($dbError['hint']) ?></div>
+            <div class="flex gap-2 mt-2">
+              <button type="button" onclick="window.location.reload()" class="px-2 py-1 rounded border border-red-300 bg-white font-semibold">Retry Connection</button>
+              <a href="<?= e(app_url('/api/health')) ?>" target="_blank" rel="noreferrer" class="px-2 py-1 rounded border border-red-300 bg-white font-semibold">Check /api/health</a>
             </div>
           </div>
         <?php endif; ?>
 
-        <!-- CUSTOMER TAB -->
-        <form id="customerForm" onsubmit="submitPortalLogin(event, 'customer')" style="display:<?= $mode === 'customer' ? 'block' : 'none' ?>;">
-          <h2 class="auth-form-title">Customer Portal</h2>
-          <p class="auth-form-sub">Sign in to access your business dashboard, ongoing cases &amp; invoices</p>
-          <div class="form-group">
-            <label class="form-label lrf-label">Customer Username / Email</label>
-            <input type="text" id="custEmail" class="lrf-input" placeholder="you@company.com" required />
+        <!-- Form Header -->
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 id="portal-heading" class="font-headline text-headline-lg text-light-primary"><?= $mode === 'vendor' ? 'Vendor Portal' : 'Customer Portal' ?></h2>
+          <p id="portal-subtitle" class="font-body text-body-sm text-light-on-surface-variant">
+            <?= $mode === 'vendor'
+              ? 'Sign in to view purchase orders, delivery schedules & payment status'
+              : 'Sign in to access your business dashboard, ongoing cases & invoices' ?>
+          </p>
+        </div>
+
+        <!-- Customer / Vendor Login Form -->
+        <form id="portalLoginForm" class="flex flex-col gap-gutter-md" onsubmit="submitPortalLogin(event)">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="login-email" id="login-email-label" class="font-label text-label-sm text-light-primary">
+              <?= $mode === 'vendor' ? 'Vendor Username / Email' : 'Customer Username / Email' ?>
+            </label>
+            <input id="login-email" type="text" placeholder="you@company.com" required class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
           </div>
-          <div class="form-group">
-            <label class="form-label lrf-label">Password</label>
-            <input type="password" id="custPass" class="lrf-input" placeholder="Enter password" required />
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="login-password" class="font-label text-label-sm text-light-primary">
+              Password
+            </label>
+            <input id="login-password" type="password" placeholder="Enter password" required class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
           </div>
-          <div id="custErr" class="auth-error" style="display:none;"></div>
-          <button type="submit" class="lrf-submit-btn">Sign In</button>
-          <div class="lrf-notice-box mt-12">
-            <div class="fw-700 fs-12 text-teal">Customer &amp; Executive Access</div>
-            <div class="fs-11 text-muted mt-4">
-              View live order analytics, ongoing cases, GST invoices, payment receipts &amp; raise service tickets in one workspace.
-            </div>
-          </div>
+
+          <div id="portalErr" class="hidden rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700"></div>
+
+          <button type="submit" class="w-full inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+            Sign In
+          </button>
         </form>
 
-        <!-- VENDOR TAB -->
-        <form id="vendorForm" onsubmit="submitPortalLogin(event, 'vendor')" style="display:<?= $mode === 'vendor' ? 'block' : 'none' ?>;">
-          <h2 class="auth-form-title">Vendor Portal</h2>
-          <p class="auth-form-sub">Sign in with your ABPTOne vendor partner credentials</p>
-          <div class="form-group">
-            <label class="form-label lrf-label">Vendor Email</label>
-            <input type="email" id="vendEmail" class="lrf-input" placeholder="vendor@partner.com" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label lrf-label">Password</label>
-            <input type="password" id="vendPass" class="lrf-input" placeholder="Enter password" required />
-          </div>
-          <div id="vendErr" class="auth-error" style="display:none;"></div>
-          <button type="submit" class="lrf-submit-btn">Sign In</button>
-          <div class="lrf-notice-box mt-12">
-            <div class="fw-700 fs-12 text-teal">Vendor Partner Portal</div>
-            <div class="fs-11 text-muted mt-4">
-              Secure vendor login for purchase orders, delivery schedules, invoice submissions &amp; payment tracking.
-            </div>
-          </div>
-        </form>
+        <!-- Role Access Info Card -->
+        <div class="rounded border border-light-secondary-container bg-light-surface p-gutter-md flex flex-col gap-gutter-xs">
+          <h3 id="access-title" class="font-label text-label-lg text-light-primary">
+            <?= $mode === 'vendor' ? 'Vendor & Supplier Access' : 'Customer & Executive Access' ?>
+          </h3>
+          <p id="access-desc" class="font-body text-body-sm text-light-on-surface-variant">
+            <?= $mode === 'vendor'
+              ? 'Manage active POs, submit dispatch & material status updates, upload invoices, and track settlements.'
+              : 'View live order analytics, ongoing cases, GST invoices, payment receipts & raise service tickets in one workspace.' ?>
+          </p>
+        </div>
+
       </div>
-    </div>
+    </main>
+
   </div>
-</div>
 
-<div id="abptToastContainer" class="toast-container" aria-live="polite"></div>
+  <div id="abptToastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 flex flex-col gap-2 z-50" aria-live="polite"></div>
 
-<script>
-  function switchPortalTab(next) {
-    document.getElementById('tabBtnCustomer').classList.toggle('active', next === 'customer');
-    document.getElementById('tabBtnVendor').classList.toggle('active', next === 'vendor');
-    document.getElementById('customerForm').style.display = next === 'customer' ? 'block' : 'none';
-    document.getElementById('vendorForm').style.display = next === 'vendor' ? 'block' : 'none';
-    ABPT.replaceQuery({ mode: next }, '/login');
-  }
+  <script>
+    let activePortalMode = <?= json_encode($mode) ?>;
+    const portalCopy = {
+      customer: {
+        heading: 'Customer Portal',
+        subtitle: 'Sign in to access your business dashboard, ongoing cases & invoices',
+        emailLabel: 'Customer Username / Email',
+        emailPlaceholder: 'you@company.com',
+        accessTitle: 'Customer & Executive Access',
+        accessDesc: 'View live order analytics, ongoing cases, GST invoices, payment receipts & raise service tickets in one workspace.'
+      },
+      vendor: {
+        heading: 'Vendor Portal',
+        subtitle: 'Sign in to view purchase orders, delivery schedules & payment status',
+        emailLabel: 'Vendor Username / Email',
+        emailPlaceholder: 'vendor@partner.com',
+        accessTitle: 'Vendor & Supplier Access',
+        accessDesc: 'Manage active POs, submit dispatch & material status updates, upload invoices, and track settlements.'
+      }
+    };
 
-  async function submitPortalLogin(e, portalType) {
-    e.preventDefault();
-    if (portalType === 'vendor') {
-      const errEl = document.getElementById('vendErr');
-      errEl.style.display = 'none';
+    function switchPortalTab(role) {
+      activePortalMode = role === 'vendor' ? 'vendor' : 'customer';
+      const c = portalCopy[activePortalMode];
+      document.getElementById('portal-heading').textContent = c.heading;
+      document.getElementById('portal-subtitle').textContent = c.subtitle;
+      document.getElementById('login-email-label').textContent = c.emailLabel;
+      document.getElementById('login-email').placeholder = c.emailPlaceholder;
+      document.getElementById('access-title').textContent = c.accessTitle;
+      document.getElementById('access-desc').textContent = c.accessDesc;
+
+      const errEl = document.getElementById('portalErr');
+      errEl.classList.add('hidden');
+
+      document.querySelectorAll('[data-role-tab]').forEach((t) => {
+        const active = t.getAttribute('data-role-tab') === activePortalMode;
+        t.className = active
+          ? 'pb-gutter-sm border-b-2 border-light-primary text-light-primary font-label text-label-lg transition-colors'
+          : 'pb-gutter-sm border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors';
+      });
+      ABPT.replaceQuery({ mode: activePortalMode }, '/login');
+    }
+
+    async function submitPortalLogin(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('portalErr');
+      errEl.classList.add('hidden');
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
       const d = await ABPT.api('/api/auth', {
         method: 'POST',
         body: {
           action: 'login',
-          portal_type: 'vendor',
-          email: document.getElementById('vendEmail').value,
-          password: document.getElementById('vendPass').value,
+          portal_type: activePortalMode,
+          email,
+          password,
         },
       });
-      errEl.textContent = d.error || 'Invalid credentials.';
-      errEl.style.display = 'block';
-      return;
-    }
 
-    const errEl = document.getElementById('custErr');
-    errEl.style.display = 'none';
-    const d = await ABPT.api('/api/auth', {
-      method: 'POST',
-      body: {
-        action: 'login',
-        portal_type: 'customer',
-        email: document.getElementById('custEmail').value,
-        password: document.getElementById('custPass').value,
-      },
-    });
-    if (!d.ok) {
-      errEl.textContent = d.error || 'Invalid credentials.';
-      errEl.style.display = 'block';
-      return;
+      if (!d.ok) {
+        errEl.textContent = d.error || 'Invalid credentials.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (d.customer) {
+        ABPT.toast('Welcome, ' + d.customer.full_name + ' (' + d.customer.acct_name + ')');
+        window.location.href = ABPT.url('/customer');
+      } else {
+        ABPT.toast('Welcome back, ' + d.user.full_name);
+        window.location.href = ABPT.url(Number(d.user.onboarding_done) ? '/dashboard' : '/onboarding');
+      }
     }
-    if (d.customer) {
-      ABPT.toast('Welcome, ' + d.customer.full_name + ' (' + d.customer.acct_name + ')');
-      window.location.href = ABPT.url('/customer');
-    } else {
-      ABPT.toast('Welcome back, ' + d.user.full_name);
-      window.location.href = ABPT.url(Number(d.user.onboarding_done) ? '/dashboard' : '/onboarding');
-    }
-  }
-</script>
+  </script>
 </body>
 </html>

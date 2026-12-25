@@ -379,24 +379,6 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
       }));
       const orderPieSvg = buildDonutSvg(orderPieSegments, String(orderSourceList.length), orderPieMode === 'recipient' ? 'Recipients' : orderPieMode === 'brand' ? 'Brands' : 'Items');
 
-      const orderSummaryRows = cases.map((c, idx) => {
-        const oq = Number(c.order_qty || 0);
-        const dq = Number(c.delivery_qty || 0);
-        const pendingQty = Math.max(0, oq - dq);
-        const pct = oq > 0 ? Math.round((dq / oq) * 100) : 0;
-        const sharePct = k.totalCasesValue > 0 ? Math.round((Number(c.expected_value || 0) / k.totalCasesValue) * 100) : 0;
-        return '<tr>' +
-          '<td><code>' + ABPT.esc(c.po_no || c.caseno) + '</code></td>' +
-          '<td class="fw-600">' + ABPT.esc(c.assigned_sales_name || 'ABPTOne Direct Desk') + '</td>' +
-          '<td><div class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</div><div class="fs-11 text-muted">' + ABPT.esc(c.caseno) + '</div></td>' +
-          '<td class="text-right fw-600">' + oq + '</td>' +
-          '<td class="text-right text-green fw-700">' + dq + '</td>' +
-          '<td class="text-right ' + (pendingQty > 0 ? 'text-red fw-700' : 'text-muted') + '">' + pendingQty + '</td>' +
-          '<td style="min-width:110px;"><div class="flex-between fs-11 mb-4"><span>' + pct + '% Done</span><span>' + sharePct + '% Share</span></div><div style="height:6px;background:#e8f2fc;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + CHART_COLORS[idx % CHART_COLORS.length] + ';"></div></div></td>' +
-          '<td class="text-right fw-700 text-teal">' + ABPT.inr(c.expected_value) + '</td>' +
-        '</tr>';
-      }).join('');
-
       const updates = custData.latestUpdates || [];
       const bannerBgUrl = ABPT.url('/assets/img/welcome-banner.jpg?v=2');
       const welcomeBannerHtml =
@@ -548,7 +530,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
         '</div>' +
 
         '<!-- SUPPORT TICKETS + LATEST UPDATES -->' +
-        '<div class="grid-2 mb-12">' +
+        '<div class="grid-2">' +
           '<div class="card">' +
             '<div class="card-header"><h3 class="card-title">Support Tickets</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">View All &rarr;</button></div>' +
             '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Ticket No.</th><th>Subject</th><th>Status</th><th>Raised On</th></tr></thead><tbody>' +
@@ -559,30 +541,6 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
             '<div class="card-header"><h3 class="card-title">Latest Updates</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'payments\')">View All &rarr;</button></div>' +
             '<div class="card-body" style="padding:6px 14px;">' + updatesHtml + '</div>' +
           '</div>' +
-        '</div>' +
-
-        '<!-- COMPLETE PO & ORDER ALLOCATION REGISTER -->' +
-        '<div class="card mb-12">' +
-          '<div class="card-header"><h3 class="card-title">Order Allocation Register (Kisko Kitna Order Diya — PO &amp; Item Wise)</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">All Cases &rsaquo;</button></div>' +
-          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>PO No</th><th>Order To / Assigned</th><th>Item Ordered</th><th class="text-right">Order Qty</th><th class="text-right">Delivered</th><th class="text-right">Pending</th><th>Fulfillment &amp; Share</th><th class="text-right">Order Value</th></tr></thead><tbody>' +
-          (orderSummaryRows || '<tr><td colspan="8" class="text-muted" style="text-align:center;padding:20px;">No orders placed yet.</td></tr>') +
-          '</tbody></table></div>' +
-        '</div>' +
-
-        '<div class="card mb-12">' +
-          '<div class="card-header"><h3 class="card-title">Invoices (Invoice Number Wise)</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">Full View &rsaquo;</button></div>' +
-          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th class="text-right">Sub Total (Without GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th class="text-right">Action</th></tr></thead><tbody>' +
-          invoices.map((inv) => {
-            const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-            return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><button type="button" class="record-link" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">' + ABPT.esc(inv.invoice_no) + '</button></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td class="text-right">' + (bal > 0 ? '<button type="button" class="jblue-button btn-sm" onclick="startPay(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">Pay Balance</button>' : '<span class="jstatus-pill pill-cyan">Paid</span>') + '</td></tr>';
-          }).join('') +
-          '</tbody></table></div>' +
-        '</div>' +
-        '<div class="card">' +
-          '<div class="card-header"><h3 class="card-title">Ongoing Cases</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full View &rsaquo;</button></div>' +
-          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Order Qty</th><th class="text-right">Delivery Qty</th><th>Expected Date</th></tr></thead><tbody>' +
-          cases.map((c) => '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-600">' + (c.order_qty || 0) + '</td><td class="text-right text-green fw-600">' + (c.delivery_qty || 0) + '</td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td></tr>').join('') +
-          '</tbody></table></div>' +
         '</div>';
     } else if (tab === 'cases') {
       const sp = ABPT.getQuery();

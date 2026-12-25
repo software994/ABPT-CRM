@@ -19,8 +19,60 @@ if (!$customer) {
 
 $isVertical = (($customer['header_layout'] ?? 'horizontal') === 'vertical');
 $brandLabel = 'ABPTOne Connect';
+$custDisplayName = trim((string)($customer['full_name'] ?: $customer['acct_name'] ?: 'Customer'));
+$custWords = preg_split('/\s+/', $custDisplayName) ?: ['CU'];
+$custInitials = strtoupper(substr($custWords[0] ?? 'C', 0, 1) . substr($custWords[1] ?? ($custWords[0][1] ?? 'U'), 0, 1));
+$custTabMap = [
+    'overview' => 'Dashboard',
+    'invoices' => 'Invoices',
+    'cases' => 'Ongoing Orders',
+    'analytics' => 'Analytics',
+    'profile' => 'My Profile',
+    // 'tickets' => 'Support Tickets',
+];
+$initialTabKey = (string)($_GET['tab'] ?? 'overview');
+$initialPageTitle = $custTabMap[$initialTabKey] ?? 'Dashboard';
 
 render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer Portal'), $customer);
+
+ob_start();
+?>
+<div class="ev-topbar-right">
+  <button type="button" class="ev-head-icon" title="<?= $isVertical ? 'Switch to Horizontal Header' : 'Switch to Vertical Sidebar' ?>" onclick="toggleCustHeaderLayout()">
+    <?= icon_svg($isVertical ? 'columns' : 'rows', 15) ?>
+  </button>
+  <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(); ABPT.toast('Refreshed');">
+    <?= icon_svg('refresh', 14) ?>
+  </button>
+  <div class="account-wrap">
+    <button type="button" class="ev-user-btn" onclick="toggleCustProfileMega(event)" title="<?= e($custDisplayName) ?>">
+      <span class="avatar-circle sm" style="background:var(--ev-sky-500);"><?= e($custInitials) ?></span>
+      <?= icon_svg('chevron-down', 13) ?>
+    </button>
+    <div id="custProfileMega" class="ev-profile-mega" style="display:none;" onclick="event.stopPropagation()">
+      <div class="ev-profile-left">
+        <div class="flex-center mb-12">
+          <span class="avatar-circle md" style="background:var(--ev-sky-500);"><?= e($custInitials) ?></span>
+          <div>
+            <div class="fw-700" style="font-size:13px;"><?= e($custDisplayName) ?></div>
+            <div class="fs-11" style="opacity:0.75;"><?= e($customer['user_name'] ?? $customer['email'] ?? '') ?></div>
+          </div>
+        </div>
+        <div class="ev-profile-meta-row"><span>Account</span><strong><?= e($customer['acct_name'] ?? '-') ?></strong></div>
+        <div class="ev-profile-meta-row"><span>Code</span><strong><?= e($customer['acct_code'] ?? '-') ?></strong></div>
+        <div class="ev-profile-meta-row"><span>GSTIN</span><strong><?= e($customer['gstin'] ?? '-') ?></strong></div>
+        <div class="ev-profile-meta-row"><span>Layout</span><strong><?= $isVertical ? 'Vertical' : 'Horizontal' ?></strong></div>
+      </div>
+      <div class="ev-profile-right">
+        <button type="button" class="dropdown-item" onclick="setCustTab('profile'); toggleCustProfileMega(false);"><span>My Profile</span><?= icon_svg('contact', 13) ?></button>
+        <button type="button" class="dropdown-item" onclick="toggleCustHeaderLayout()"><span><?= $isVertical ? 'Switch to Top Header' : 'Switch to Left Sidebar' ?></span><?= icon_svg($isVertical ? 'columns' : 'rows', 13) ?></button>
+        <button type="button" class="dropdown-item text-red fw-700" onclick="ABPT.logout()"><span>Sign Out</span><span>&rarr;</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+<?php
+$custUtilityHtml = ob_get_clean();
 ?>
 <div class="app-shell <?= $isVertical ? 'layout-vertical' : '' ?>">
   <?php if ($isVertical): ?>
@@ -34,9 +86,9 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
         <button type="button" class="ev-vnav-item" data-tab="invoices" onclick="setCustTab('invoices')"><?= icon_svg('file', 14) ?> Invoices</button>
         <button type="button" class="ev-vnav-item" data-tab="cases" onclick="setCustTab('cases')"><?= icon_svg('package', 14) ?> Ongoing Orders</button>
         <button type="button" class="ev-vnav-item" data-tab="analytics" onclick="setCustTab('analytics')"><?= icon_svg('trending', 14) ?> Analytics</button>
-        <button type="button" class="ev-vnav-item" data-tab="tickets" onclick="setCustTab('tickets')"><?= icon_svg('phone', 14) ?> Support Tickets</button>
-        <button type="button" class="ev-vnav-item" data-tab="profile" onclick="setCustTab('profile')"><?= icon_svg('contact', 14) ?> My Profile</button>
+        <!-- <button type="button" class="ev-vnav-item" data-tab="tickets" onclick="setCustTab('tickets')"><?= icon_svg('phone', 14) ?> Support Tickets</button> -->
         <div class="ev-vnav-group">Account</div>
+        <button type="button" class="ev-vnav-item" data-tab="profile" onclick="setCustTab('profile')"><?= icon_svg('contact', 14) ?> My Profile</button>
         <button type="button" class="ev-vnav-item" onclick="toggleCustHeaderLayout()"><?= icon_svg('rows', 14) ?> Top Header Mode</button>
         <button type="button" class="ev-vnav-item" onclick="ABPT.logout()"><?= icon_svg('logout', 14) ?> Sign Out</button>
       </nav>
@@ -50,11 +102,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
           <span class="jstatus-pill pill-navy"><?= e($customer['acct_name']) ?></span>
           <span class="fs-12 text-muted">Welcome, <?= e($customer['full_name']) ?></span>
         </div>
-        <div class="ev-topbar-right">
-          <button type="button" class="ev-head-icon" title="Switch to Horizontal Header" onclick="toggleCustHeaderLayout()"><?= icon_svg('columns', 15) ?></button>
-          <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(); ABPT.toast('Refreshed');"><?= icon_svg('refresh', 14) ?></button>
-          <button type="button" class="jblue-outline-button btn-sm" onclick="ABPT.logout()"><?= icon_svg('logout', 12) ?> Sign Out</button>
-        </div>
+        <?= $custUtilityHtml ?>
       </header>
     <?php else: ?>
       <header class="ev-topbar">
@@ -65,26 +113,22 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
             <button type="button" class="ev-menu-btn" data-tab="invoices" onclick="setCustTab('invoices')">Invoices</button>
             <button type="button" class="ev-menu-btn" data-tab="cases" onclick="setCustTab('cases')">Ongoing Orders</button>
             <button type="button" class="ev-menu-btn" data-tab="analytics" onclick="setCustTab('analytics')">Analytics</button>
-            <button type="button" class="ev-menu-btn" data-tab="tickets" onclick="setCustTab('tickets')">Support Tickets</button>
-            <button type="button" class="ev-menu-btn" data-tab="profile" onclick="setCustTab('profile')">My Profile</button>
+            <!-- <button type="button" class="ev-menu-btn" data-tab="tickets" onclick="setCustTab('tickets')">Support Tickets</button> -->
           </nav>
         </div>
 
-        <div class="ev-topbar-right">
-          <button type="button" class="ev-head-icon" title="Switch to Vertical Sidebar" onclick="toggleCustHeaderLayout()"><?= icon_svg('rows', 15) ?></button>
-          <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(); ABPT.toast('Refreshed');"><?= icon_svg('refresh', 14) ?></button>
-          <button type="button" class="jblue-outline-button btn-sm" style="background:#fff;" onclick="ABPT.logout()"><?= icon_svg('logout', 12) ?> Sign Out</button>
-        </div>
+        <?= $custUtilityHtml ?>
       </header>
     <?php endif; ?>
 
     <main class="main-viewport">
       <div class="page-header">
         <div class="flex-center">
-          <h1 class="page-title"><?= e($customer['acct_name']) ?></h1>
+          <h1 id="custPageTitle" class="page-title"><?= e($initialPageTitle) ?></h1>
         </div>
         <div class="flex gap-8">
-          <button type="button" class="jblue-button" onclick="document.getElementById('newTktModal').style.display='flex'"><?= icon_svg('plus', 12) ?> Raise Support Ticket</button>
+          <span class="fs-11 text-muted fw-600"><?= e($customer['acct_name']) ?></span>
+          <!-- <button type="button" class="jblue-button" onclick="document.getElementById('newTktModal').style.display='flex'"><?= icon_svg('plus', 12) ?> Raise Support Ticket</button> -->
         </div>
       </div>
 
@@ -297,14 +341,39 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
     document.getElementById('custInvModal').style.display = 'flex';
   }
 
+  const CUST_TAB_TITLES = {
+    overview: 'Dashboard',
+    invoices: 'Invoices',
+    cases: 'Ongoing Orders',
+    analytics: 'Analytics',
+    profile: 'My Profile',
+    // tickets: 'Support Tickets',
+  };
+
+  function toggleCustProfileMega(evOrOpen) {
+    const el = document.getElementById('custProfileMega');
+    if (!el) return;
+    if (typeof evOrOpen === 'boolean') {
+      el.style.display = evOrOpen ? 'grid' : 'none';
+      return;
+    }
+    if (evOrOpen && evOrOpen.stopPropagation) evOrOpen.stopPropagation();
+    el.style.display = el.style.display === 'none' ? 'grid' : 'none';
+  }
+  window.addEventListener('click', () => toggleCustProfileMega(false));
+
   function renderCustPortal() {
     if (!custData) return;
-    const tab = ABPT.getQuery().get('tab') || 'overview';
+    let tab = ABPT.getQuery().get('tab') || 'overview';
+    if (tab === 'tickets') tab = 'overview'; // Support Tickets temporarily disabled
     const k = custData.kpis;
     const cases = custData.ongoingCases || [];
     const invoices = custData.invoices || [];
     const payments = custData.payments || [];
     const tickets = custData.tickets || [];
+
+    const titleEl = document.getElementById('custPageTitle');
+    if (titleEl) titleEl.textContent = CUST_TAB_TITLES[tab] || 'Dashboard';
 
     document.querySelectorAll('#custNavTabs .ev-menu-btn, #custSideTabs .ev-vnav-item[data-tab]').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === tab);
@@ -415,11 +484,11 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
 
       el.innerHTML =
         welcomeBannerHtml +
-        '<div class="kpi-grid-4">' +
+        '<div class="grid-3 mb-12">' +
           '<div class="kpi-tile" style="background:#f3f8ff;border-left:4px solid #0ca1f6;"><div class="kpi-tile-lbl">Total Invoices</div><div class="kpi-tile-val">' + invoices.length + ' <span class="fs-12 fw-600 text-muted">(' + ABPT.inr(k.totalBilled) + ')</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
           '<div class="kpi-tile" style="background:#effaf5;border-left:4px solid #2ca189;"><div class="kpi-tile-lbl">Ongoing Orders</div><div class="kpi-tile-val" style="color:#0f766e;">' + k.activeCasesCount + '</div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'cases\')">Track Orders &rarr;</button></div>' +
           '<div class="kpi-tile" style="background:#fff5f6;border-left:4px solid #dd4e5a;"><div class="kpi-tile-lbl">Balance Payments</div><div class="kpi-tile-val text-red">' + ABPT.inr(k.balanceDue) + '</div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
-          '<div class="kpi-tile" style="background:#f5f3ff;border-left:4px solid #706fd3;"><div class="kpi-tile-lbl">Support Tickets</div><div class="kpi-tile-val" style="color:#4c1d95;">' + k.openTicketsCount + ' <span class="fs-12 fw-600 text-muted">Open / ' + tickets.length + ' Total</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'tickets\')">View Support &rarr;</button></div>' +
+          /* '<div class="kpi-tile" style="background:#f5f3ff;border-left:4px solid #706fd3;"><div class="kpi-tile-lbl">Support Tickets</div><div class="kpi-tile-val" style="color:#4c1d95;">' + k.openTicketsCount + ' <span class="fs-12 fw-600 text-muted">Open / ' + tickets.length + ' Total</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'tickets\')">View Support &rarr;</button></div>' + */
         '</div>' +
 
         '<!-- BILLING ANALYTICS (YOY / QUARTERLY / MONTHLY) + RECENT INVOICES -->' +
@@ -433,21 +502,19 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
           '</div>' +
         '</div>' +
 
-        '<!-- ONGOING ORDERS + SUPPORT TICKETS -->' +
-        '<div class="grid-2 mb-12">' +
-          '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th>Progress</th><th>Expected Date</th></tr></thead><tbody>' +
-            (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing orders yet.</td></tr>') +
-            '</tbody></table></div>' +
-          '</div>' +
-          '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Support Tickets</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">View All &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Ticket No.</th><th>Subject</th><th>Status</th><th>Raised On</th></tr></thead><tbody>' +
-            (ticketSummaryRows || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No support tickets yet.</td></tr>') +
-            '</tbody></table></div>' +
-          '</div>' +
+        '<!-- ONGOING ORDERS (SUPPORT TICKETS COMMENTED OUT FOR NOW) -->' +
+        '<div class="card mb-12">' +
+          '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
+          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th>Progress</th><th>Expected Date</th></tr></thead><tbody>' +
+          (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing orders yet.</td></tr>') +
+          '</tbody></table></div>' +
         '</div>' +
+        /* '<div class="card">' +
+          '<div class="card-header"><h3 class="card-title">Support Tickets</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">View All &rarr;</button></div>' +
+          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Ticket No.</th><th>Subject</th><th>Status</th><th>Raised On</th></tr></thead><tbody>' +
+          (ticketSummaryRows || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No support tickets yet.</td></tr>') +
+          '</tbody></table></div>' +
+        '</div>' + */
 
         '<!-- LATEST UPDATES (LAST ROW) -->' +
         '<div class="card">' +
@@ -552,13 +619,13 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
             '<span class="page-count-pill">Showing ' + filtered.length + ' of ' + cases.length + ' Orders</span>' +
           '</div>' +
         '</div>' +
-        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Order Qty</th><th class="text-right">Delivery Qty</th><th>Progress</th><th>Expected Date</th><th>Status</th><th class="text-right">Help</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Order Qty</th><th class="text-right">Delivery Qty</th><th>Progress</th><th>Expected Date</th><th>Status</th><!-- <th class="text-right">Help</th> --></tr></thead><tbody>' +
         (filtered.length ? filtered.map((c) => {
           const oq = Number(c.order_qty || 0);
           const dq = Number(c.delivery_qty || 0);
           const pct = oq > 0 ? Math.min(100, Math.round((dq / oq) * 100)) : Number(c.probability || 20);
-          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-600">' + (c.order_qty || 0) + '</td><td class="text-right text-green fw-600">' + (c.delivery_qty || 0) + '</td><td><div class="flex-center" style="gap:5px;min-width:85px;"><span class="fs-11 fw-700">' + pct + '%</span><div style="flex:1;height:6px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + (pct>=75?'#2ca189':'#044c9d') + ';"></div></div></div></td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td><td><span class="jstatus-pill ' + stagePill(c.milestone_stage || c.stage) + '">' + ABPT.esc(c.milestone_stage || c.stage) + '</span></td><td class="text-right"><button type="button" class="jblue-outline-button btn-sm" onclick="openNewTktForCase(' + ABPT.esc(JSON.stringify(c.caseno)) + ')">Raise Ticket</button></td></tr>';
-        }).join('') : '<tr><td colspan="10" class="text-muted" style="text-align:center;padding:28px;">No cases match the selected filter.</td></tr>') +
+          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-600">' + (c.order_qty || 0) + '</td><td class="text-right text-green fw-600">' + (c.delivery_qty || 0) + '</td><td><div class="flex-center" style="gap:5px;min-width:85px;"><span class="fs-11 fw-700">' + pct + '%</span><div style="flex:1;height:6px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + (pct>=75?'#2ca189':'#044c9d') + ';"></div></div></div></td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td><td><span class="jstatus-pill ' + stagePill(c.milestone_stage || c.stage) + '">' + ABPT.esc(c.milestone_stage || c.stage) + '</span></td><!-- <td class="text-right"><button type="button" class="jblue-outline-button btn-sm" onclick="openNewTktForCase(' + ABPT.esc(JSON.stringify(c.caseno)) + ')">Raise Ticket</button></td> --></tr>';
+        }).join('') : '<tr><td colspan="9" class="text-muted" style="text-align:center;padding:28px;">No orders match the selected filter.</td></tr>') +
         '</tbody></table></div>';
 
       const csInp = document.getElementById('caseFilterSearch');

@@ -61,6 +61,8 @@ try {
         $invStatusCounts = ['Paid' => 0, 'Partial' => 0, 'Unpaid' => 0];
         $invStatusAmounts = ['Paid' => 0.0, 'Partial' => 0.0, 'Unpaid' => 0.0];
         $monthlyMap = [];
+        $quarterlyMap = [];
+        $yearlyMap = [];
         foreach ($invoices as $i) {
             $gt = (float)($i['invoice_total'] ?? 0);
             $bal = (float)($i['invoice_balance'] ?? 0);
@@ -74,15 +76,37 @@ try {
             }
             $invStatusCounts[$st]++;
             $invStatusAmounts[$st] += $gt;
-            $ym = substr((string)($i['invoice_date'] ?? date('Y-m-d')), 0, 7);
-            if (!isset($monthlyMap[$ym])) {
-                $monthlyMap[$ym] = ['month' => $ym, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+            $invDate = (string)($i['invoice_date'] ?? date('Y-m-d'));
+            $ym = substr($invDate, 0, 7);
+            $yr = substr($invDate, 0, 4);
+            $monNum = max(1, min(12, (int)substr($invDate, 5, 2)));
+            $qKey = $yr . ' Q' . (int)ceil($monNum / 3);
+
+            foreach ([['monthly', $ym], ['quarterly', $qKey], ['yearly', $yr]] as [$pBucket, $pKey]) {
+                $targetMap = $pBucket === 'monthly' ? 'monthlyMap' : ($pBucket === 'quarterly' ? 'quarterlyMap' : 'yearlyMap');
+                if (!isset($$targetMap[$pKey])) {
+                    $$targetMap[$pKey] = ['label' => $pKey, 'month' => $pKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+                }
+                $$targetMap[$pKey]['billed'] += $gt;
+                $$targetMap[$pKey]['paid'] += $pd;
+                $$targetMap[$pKey]['balance'] += max(0.0, $bal);
             }
-            $monthlyMap[$ym]['billed'] += $gt;
-            $monthlyMap[$ym]['paid'] += $pd;
-            $monthlyMap[$ym]['balance'] += max(0.0, $bal);
         }
         ksort($monthlyMap);
+        ksort($quarterlyMap);
+        ksort($yearlyMap);
+        $yearlyList = array_values($yearlyMap);
+        $yoyGrowthPct = 0.0;
+        if (count($yearlyList) >= 2) {
+            $prevY = (float)$yearlyList[count($yearlyList) - 2]['billed'];
+            $currY = (float)$yearlyList[count($yearlyList) - 1]['billed'];
+            $yoyGrowthPct = $prevY > 0 ? round((($currY - $prevY) / $prevY) * 100, 1) : 100.0;
+        } elseif (count($monthlyMap) >= 2) {
+            $mList = array_values($monthlyMap);
+            $prevM = (float)$mList[count($mList) - 2]['billed'];
+            $currM = (float)$mList[count($mList) - 1]['billed'];
+            $yoyGrowthPct = $prevM > 0 ? round((($currM - $prevM) / $prevM) * 100, 1) : 100.0;
+        }
 
         $totalOrderQty = 0.0;
         $totalDeliveredQty = 0.0;
@@ -90,7 +114,7 @@ try {
         $itemOrderMap = [];
         $recipientOrderMap = [];
 
-        foreach ($ongoingCases as $c) {
+        foreach ($ongoingCases as &$c) {
             $oq = (float)($c['order_qty'] ?? 0);
             $dq = (float)($c['delivery_qty'] ?? 0);
             $ev = (float)($c['expected_value'] ?? 0);
@@ -98,11 +122,26 @@ try {
             $totalDeliveredQty += $dq;
 
             $cs = (string)($c['stage'] ?? 'New');
-            if (!isset($stageMap[$cs])) {
-                $stageMap[$cs] = ['stage' => $cs, 'count' => 0, 'value' => 0.0];
+            $ms = $cs;
+            if ($dq > 0 && $oq > 0 && $dq >= $oq) {
+                $ms = 'Delivered';
+            } elseif (in_array($cs, ['PO Recd / SO Confirmation', 'In Manufacturing', 'Ready for Dispatch', 'Dispatched', 'In Transit', 'Delivered'], true)) {
+                $ms = $cs;
+            } elseif ($cs === 'Won') {
+                $ms = 'Delivered';
+            } elseif ($cs === 'Negotiation') {
+                $ms = ($dq > 0 && $dq < $oq) ? 'Dispatched' : 'Ready for Dispatch';
+            } elseif (in_array($cs, ['Quote Revision', 'Budgetory'], true)) {
+                $ms = 'In Manufacturing';
+            } else {
+                $ms = 'PO Recd / SO Confirmation';
             }
-            $stageMap[$cs]['count']++;
-            $stageMap[$cs]['value'] += $ev;
+            $c['milestone_stage'] = $ms;
+            if (!isset($stageMap[$ms])) {
+                $stageMap[$ms] = ['stage' => $ms, 'count' => 0, 'value' => 0.0];
+            }
+            $stageMap[$ms]['count']++;
+            $stageMap[$ms]['value'] += $ev;
 
             $itemKey = trim((string)($c['item_name'] ?: $c['title'] ?: 'General Order'));
             if (!isset($itemOrderMap[$itemKey])) {
@@ -124,10 +163,8 @@ try {
             $recipientOrderMap[$recKey]['order_qty'] += $oq;
             $recipientOrderMap[$recKey]['delivery_qty'] += $dq;
             $recipientOrderMap[$recKey]['order_value'] += $ev;
-            if (!empty($c['po_no'])) {
-                $recipientOrderMap[$recKey]['pos'][] = $c['po_no'];
-            }
         }
+        unset($c);
 
         // Billed items / brands joined via all_invoices.invoice_no
         $billedBrands = query_all(
@@ -164,15 +201,15 @@ try {
         $balanceDue = max(0.0, $totalBilled - $totalPaid);
         $collectionPct = $totalBilled > 0 ? (int)round(($totalPaid / $totalBilled) * 100) : 100;
         $fulfillmentPct = $totalOrderQty > 0 ? (int)round(($totalDeliveredQty / $totalOrderQty) * 100) : 0;
-        $activeCasesCount = count(array_filter($ongoingCases, fn($c) => !in_array($c['stage'], ['Won', 'Lost'], true)));
-        $completedCasesCount = count(array_filter($ongoingCases, fn($c) => $c['stage'] === 'Won'));
+        $activeCasesCount = count(array_filter($ongoingCases, fn($c) => ($c['milestone_stage'] ?? '') !== 'Delivered' && !in_array($c['stage'], ['Won', 'Lost'], true)));
+        $completedCasesCount = count(array_filter($ongoingCases, fn($c) => ($c['milestone_stage'] ?? '') === 'Delivered' || $c['stage'] === 'Won'));
         $openTicketsCount = count(array_filter($tickets, fn($t) => !in_array($t['status'], ['Resolved', 'Closed'], true)));
 
         $latestUpdates = [];
         foreach (array_slice($ongoingCases, 0, 4) as $c) {
             $latestUpdates[] = [
                 'time' => substr((string)($c['updated_at'] ?: date('Y-m-d H:i')), 0, 16),
-                'message' => 'Your Case ' . $c['caseno'] . ' (' . ($c['item_name'] ?: $c['title']) . ') is now at ' . $c['stage'] . ' stage.',
+                'message' => 'Your Case ' . $c['caseno'] . ' (' . ($c['item_name'] ?: $c['title']) . ') is now at ' . ($c['milestone_stage'] ?? $c['stage']) . ' stage.',
             ];
         }
         foreach (array_slice($invoices, 0, 3) as $inv) {
@@ -217,6 +254,9 @@ try {
             ],
             'analytics' => [
                 'monthlyBilling' => array_values($monthlyMap),
+                'quarterlyBilling' => array_values($quarterlyMap),
+                'yearlyBilling' => $yearlyList,
+                'yoyGrowthPct' => $yoyGrowthPct,
                 'stageBreakdown' => array_values($stageMap),
                 'invoiceStatus' => $invStatusCounts,
                 'invoiceStatusAmounts' => $invStatusAmounts,

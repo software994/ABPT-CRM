@@ -93,6 +93,16 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
   <style>
     .flex-center { display: flex; align-items: center; gap: 10px; }
     .toast { background: #062B5B; color: #fff; padding: 8px 16px; border-radius: 6px; border-left: 4px solid #0ca1f6; font-size: 12px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    @keyframes abptHubPulse {
+      0%, 100% { opacity: 0.35; transform: scale(0.95); }
+      50% { opacity: 0.85; transform: scale(1.12); }
+    }
+    @keyframes abptBeamFloat {
+      0%, 100% { opacity: 0.22; transform: translateY(0px); }
+      50% { opacity: 0.58; transform: translateY(-4px); }
+    }
+    .abpt-hub-pulse { transform-origin: 360px 206px; animation: abptHubPulse 2.4s ease-in-out infinite; }
+    .abpt-beam-pulse { animation: abptBeamFloat 2.8s ease-in-out infinite; }
   </style>
 </head>
 <body class="min-h-screen bg-brand-navy font-body antialiased">
@@ -118,7 +128,64 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
             </p>
           </div>
           <div class="md:col-span-5">
-            <img src="<?= e(app_url('/assets/img/abptone_login_animated_hero_gif.gif')) ?>" alt="Connected platform linking instrumentation plant, dispatch, and cloud documents" class="w-full h-44 object-cover rounded-md border border-light-primary/40 shadow-lg" />
+            <div class="relative w-full aspect-[720/402] rounded-md overflow-hidden border border-light-primary/40 shadow-lg bg-[#041d3d]">
+              <img src="<?= e(app_url('/assets/img/abptone_login_animated_hero_gif.gif')) ?>" alt="Connected platform linking instrumentation plant, dispatch, and cloud documents" class="w-full h-full object-contain block" />
+              <svg viewBox="0 0 720 402" class="absolute inset-0 w-full h-full pointer-events-none" fill="none" aria-hidden="true">
+                <defs>
+                  <filter id="abptGlowCyan" x="-80%" y="-80%" width="260%" height="260%">
+                    <feGaussianBlur stdDeviation="4.5" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                  <filter id="abptGlowAmber" x="-80%" y="-80%" width="260%" height="260%">
+                    <feGaussianBlur stdDeviation="4.5" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+                <!-- Invisible motion paths aligned to the artwork circuit lines -->
+                <path id="pathTopL" d="M 326 136 L 281 163 Q 276 167 281 171 L 340 201" />
+                <path id="pathTopR" d="M 395 136 L 440 163 Q 445 167 440 171 L 381 201" />
+                <path id="pathBotL" d="M 342 224 L 269 266" />
+                <path id="pathBotR" d="M 379 224 L 451 266" />
+                <path id="pathLoop" d="M 344 231 L 319 246 L 360 272 L 401 246 L 376 231" />
+
+                <!-- Central Hub Glow & Hologram Beam Pulse -->
+                <ellipse cx="360" cy="206" rx="28" ry="15" fill="#38bdf8" opacity="0.28" class="abpt-hub-pulse" filter="url(#abptGlowCyan)" />
+                <polygon points="336,164 384,164 374,200 346,200" fill="#38bdf8" opacity="0.2" class="abpt-beam-pulse" filter="url(#abptGlowCyan)" />
+
+                <!-- Moving glowing data packets along the circuits -->
+                <circle r="5" fill="#ff7a2f" filter="url(#abptGlowAmber)">
+                  <animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#pathTopL"/></animateMotion>
+                </circle>
+                <circle r="3" fill="#fff5e6">
+                  <animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#pathTopL"/></animateMotion>
+                </circle>
+
+                <circle r="5" fill="#38bdf8" filter="url(#abptGlowCyan)">
+                  <animateMotion dur="2.4s" begin="0.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#pathTopR"/></animateMotion>
+                </circle>
+                <circle r="2.8" fill="#ffffff">
+                  <animateMotion dur="2.4s" begin="0.4s" repeatCount="indefinite" keyPoints="1;0" keyTimes="0;1" calcMode="linear"><mpath href="#pathTopR"/></animateMotion>
+                </circle>
+
+                <circle r="5" fill="#60a5fa" filter="url(#abptGlowCyan)">
+                  <animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#pathBotL"/></animateMotion>
+                </circle>
+                <circle r="2.8" fill="#ffffff">
+                  <animateMotion dur="2.1s" repeatCount="indefinite"><mpath href="#pathBotL"/></animateMotion>
+                </circle>
+
+                <circle r="5" fill="#22d3ee" filter="url(#abptGlowCyan)">
+                  <animateMotion dur="2.1s" begin="0.9s" repeatCount="indefinite"><mpath href="#pathBotR"/></animateMotion>
+                </circle>
+                <circle r="2.8" fill="#ffffff">
+                  <animateMotion dur="2.1s" begin="0.9s" repeatCount="indefinite"><mpath href="#pathBotR"/></animateMotion>
+                </circle>
+
+                <circle r="4.2" fill="#38bdf8" filter="url(#abptGlowCyan)">
+                  <animateMotion dur="3.2s" repeatCount="indefinite"><mpath href="#pathLoop"/></animateMotion>
+                </circle>
+              </svg>
+            </div>
           </div>
         </div>
 

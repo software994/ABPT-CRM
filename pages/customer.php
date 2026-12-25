@@ -22,7 +22,7 @@ $brandLabel = 'ABPTOne Connect';
 
 render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer Portal'), $customer);
 ?>
-<div class="app-shell <?= $isVertical ? 'layout-vertical' : '' ?>">
+<div class="app-shell cust-portal <?= $isVertical ? 'layout-vertical' : '' ?>">
   <?php if ($isVertical): ?>
     <aside class="ev-vsidebar">
       <div class="ev-vsidebar-brand">
@@ -257,6 +257,22 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
     return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:152px;">' + gridLines + bars + '</svg>';
   }
 
+  function instrumentIconSvg(text) {
+    const s = String(text || '').toLowerCase();
+    let inner = '';
+    if (s.includes('flow') || s.includes('meter') || s.includes('coriolis') || s.includes('skid')) {
+      // Isometric Mass Flow Meter
+      inner = '<rect x="5" y="17" width="22" height="5" rx="2.5" fill="#CBD5E1" stroke="#062B58" stroke-width="1.3"/><path d="M10 22v3a6 6 0 0 0 12 0v-3" fill="none" stroke="#00478F" stroke-width="2.2"/><rect x="11" y="7" width="10" height="8" rx="2" fill="#0A5EB8" stroke="#062B58" stroke-width="1.3"/><rect x="13" y="9" width="6" height="3.5" rx="0.8" fill="#BAE6FD"/>';
+    } else if (s.includes('valve') || s.includes('trap') || s.includes('regulator')) {
+      // Isometric Sanitary Diaphragm Valve
+      inner = '<rect x="4" y="20" width="24" height="5" rx="2" fill="#CBD5E1" stroke="#062B58" stroke-width="1.3"/><rect x="10" y="9" width="12" height="9" rx="2.5" fill="#0EA5E9" stroke="#062B58" stroke-width="1.3"/><rect x="12" y="5" width="8" height="4" rx="1.5" fill="#00478F" stroke="#062B58" stroke-width="1.2"/><rect x="14.5" y="2.5" width="3" height="3" rx="0.8" fill="#F97316"/>';
+    } else {
+      // Isometric Digital Pressure Transmitter / Gauge
+      inner = '<circle cx="16" cy="12" r="7.5" fill="#0A5EB8" stroke="#062B58" stroke-width="1.3"/><circle cx="16" cy="12" r="4.8" fill="#E0F2FE"/><line x1="16" y1="12" x2="18.8" y2="9.5" stroke="#F97316" stroke-width="1.7" stroke-linecap="round"/><rect x="12" y="19.5" width="8" height="4.5" rx="1" fill="#CBD5E1" stroke="#062B58" stroke-width="1.2"/><rect x="13.5" y="24" width="5" height="4" rx="0.8" fill="#94A3B8" stroke="#062B58" stroke-width="1.1"/>';
+    }
+    return '<span class="cust-instr-icon"><svg width="24" height="24" viewBox="0 0 32 32" fill="none">' + inner + '</svg></span>';
+  }
+
   function setOrderPieMode(m) {
     orderPieMode = m;
     renderCustPortal();
@@ -400,12 +416,12 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
       const updates = custData.latestUpdates || [];
       const bannerBgUrl = ABPT.url('/assets/img/welcome-banner.jpg?v=2');
       const welcomeBannerHtml =
-        '<div class="card mb-12" style="background:#edf5fd;border:1px solid rgba(4,76,157,0.16);overflow:hidden;position:relative;min-height:132px;display:flex;align-items:center;">' +
+        '<div class="card mb-12" style="background:#EDF4FC;border:1px solid #CFE0F5;overflow:hidden;position:relative;min-height:132px;display:flex;align-items:center;">' +
           '<img src="' + ABPT.esc(bannerBgUrl) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;pointer-events:none;z-index:0;" />' +
-          '<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(237,245,253,0.88) 0%,rgba(237,245,253,0.52) 42%,rgba(237,245,253,0) 68%);pointer-events:none;z-index:1;"></div>' +
-          '<div style="padding:26px 28px;position:relative;z-index:2;max-width:560px;">' +
-            '<div style="font-size:22px;font-weight:800;color:var(--ev-navy-950);letter-spacing:-0.01em;margin-bottom:5px;">Welcome to ABPTOne Customer Portal</div>' +
-            '<div class="fs-12" style="color:var(--ev-ink-700);">Track your orders, view invoices and get support &mdash; all in one place. &bull; Account: <strong>' + ABPT.esc(CUST_ACCT_NAME) + '</strong></div>' +
+          '<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(244,247,251,0.92) 0%,rgba(244,247,251,0.62) 44%,rgba(244,247,251,0) 70%);pointer-events:none;z-index:1;"></div>' +
+          '<div style="padding:24px 28px;position:relative;z-index:2;max-width:580px;">' +
+            '<div class="stitch-display" style="font-size:23px;font-weight:800;color:#062B58;letter-spacing:-0.015em;margin-bottom:6px;">Welcome to ABPTOne Customer Portal</div>' +
+            '<div class="fs-12" style="color:#475569;font-weight:500;">Track live manufacturing &amp; dispatch milestones, manage GST invoices, and review payments in one place. &bull; Account: <strong style="color:#062B58;">' + ABPT.esc(CUST_ACCT_NAME) + '</strong></div>' +
           '</div>' +
         '</div>';
 
@@ -425,42 +441,42 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
         const oq = Number(c.order_qty || 0);
         const dq = Number(c.delivery_qty || 0);
         const pct = oq > 0 ? Math.min(100, Math.round((dq / oq) * 100)) : Number(c.probability || 20);
-        const barColor = pct >= 75 ? '#2ca189' : (pct >= 45 ? '#044c9d' : '#ffb822');
+        const barColor = pct >= 75 ? '#15803D' : (pct >= 45 ? '#00478F' : '#94A3B8');
         const ms = c.milestone_stage || c.stage || 'PO Recd / SO Confirmation';
         return '<tr>' +
-          '<td><code>' + ABPT.esc(c.caseno) + '</code></td>' +
-          '<td><code>' + ABPT.esc(c.po_no || '-') + '</code></td>' +
-          '<td><div class="fw-600">' + ABPT.esc(c.item_name || c.title) + '</div><div class="fs-11"><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></div></td>' +
-          '<td style="min-width:110px;"><div class="flex-center" style="gap:6px;"><span class="fs-11 fw-700" style="min-width:30px;">' + pct + '%</span><div style="flex:1;height:7px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + barColor + ';border-radius:999px;"></div></div></div></td>' +
-          '<td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td>' +
+          '<td><div class="fw-700 stitch-mono" style="background:none;padding:0;color:#00478F;">' + ABPT.esc(c.caseno) + '</div><div class="fs-11 text-muted">' + ABPT.esc(c.po_no || '-') + '</div></td>' +
+          '<td><div class="flex-center" style="gap:10px;">' + instrumentIconSvg((c.item_name || '') + ' ' + (c.item_desc || '')) + '<div style="min-width:0;"><div class="fw-700" style="color:#062B58;">' + ABPT.esc(c.item_name || c.title) + '</div><div class="fs-11 text-muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;">' + ABPT.esc(c.item_desc || c.notes || '-') + '</div></div></div></td>' +
+          '<td style="min-width:135px;"><div class="flex-between mb-4"><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span><span class="fs-11 fw-700" style="color:#062B58;">' + pct + '%</span></div><div style="height:5px;background:#E2E8F0;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + barColor + ';border-radius:999px;"></div></div></td>' +
+          '<td class="text-right fw-600">' + dq + ' / ' + oq + '</td>' +
+          '<td class="fs-11 text-muted">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td>' +
         '</tr>';
       }).join('');
 
       const ticketSummaryRows = tickets.map((t) => (
         '<tr>' +
-          '<td><button type="button" class="record-link" onclick="openTicketThread(' + t.id + ')">' + ABPT.esc(t.ticket_no) + '</button></td>' +
+          '<td><button type="button" class="record-link stitch-mono" style="background:none;padding:0;" onclick="openTicketThread(' + t.id + ')">' + ABPT.esc(t.ticket_no) + '</button></td>' +
           '<td class="fw-600">' + ABPT.esc(t.subject) + '</td>' +
           '<td><span class="jstatus-pill ' + tktPill(t.status) + '">' + ABPT.esc(t.status) + '</span></td>' +
-          '<td class="fs-11">' + ABPT.esc(String(t.created_at || '').slice(0, 10)) + '</td>' +
+          '<td class="fs-11 text-muted">' + ABPT.esc(String(t.created_at || '').slice(0, 10)) + '</td>' +
         '</tr>'
       )).join('');
 
       const updatesHtml = updates.length
-        ? updates.map((u) => (
-            '<div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(4,76,157,0.08);">' +
-              '<span style="width:8px;height:8px;border-radius:50%;background:var(--ev-sky-500);margin-top:5px;flex-shrink:0;"></span>' +
-              '<div><div class="fs-11 text-muted">' + ABPT.esc(u.time) + '</div><div class="fw-600 fs-12">' + ABPT.esc(u.message) + '</div></div>' +
+        ? '<div style="display:flex;flex-direction:column;gap:8px;">' + updates.map((u) => (
+            '<div class="cust-feed-item">' +
+              '<span style="width:8px;height:8px;border-radius:50%;background:#00478F;margin-top:5px;flex-shrink:0;"></span>' +
+              '<div style="min-width:0;"><div class="fw-600 fs-12" style="color:#0F172A;">' + ABPT.esc(u.message) + '</div><div class="fs-11 text-muted mt-4">' + ABPT.esc(u.time) + '</div></div>' +
             '</div>'
-          )).join('')
+          )).join('') + '</div>'
         : '<div class="text-muted fs-12">No recent updates yet.</div>';
 
       el.innerHTML =
         welcomeBannerHtml +
         '<div class="kpi-grid-4">' +
-          '<div class="kpi-tile" style="background:#f3f8ff;border-left:4px solid #0ca1f6;"><div class="kpi-tile-lbl">Total Invoices</div><div class="kpi-tile-val">' + invoices.length + ' <span class="fs-12 fw-600 text-muted">(' + ABPT.inr(k.totalBilled) + ')</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
-          '<div class="kpi-tile" style="background:#effaf5;border-left:4px solid #2ca189;"><div class="kpi-tile-lbl">Ongoing Cases</div><div class="kpi-tile-val" style="color:#0f766e;">' + k.activeCasesCount + ' <span class="fs-12 fw-600 text-muted">(' + (k.fulfillmentPct ?? 0) + '% Qty)</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'cases\')">Track Cases &rarr;</button></div>' +
-          '<div class="kpi-tile" style="background:#fff5f6;border-left:4px solid #dd4e5a;"><div class="kpi-tile-lbl">Balance Payments</div><div class="kpi-tile-val text-red">' + ABPT.inr(k.balanceDue) + ' <span class="fs-12 fw-600 text-muted">(' + (k.collectionPct ?? 100) + '% Paid)</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'payments\')">View Payments &rarr;</button></div>' +
-          '<div class="kpi-tile" style="background:#f5f3ff;border-left:4px solid #706fd3;"><div class="kpi-tile-lbl">Support Tickets</div><div class="kpi-tile-val" style="color:#4c1d95;">' + k.openTicketsCount + ' <span class="fs-12 fw-600 text-muted">Open / ' + tickets.length + ' Total</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;margin-top:2px;" onclick="setCustTab(\'tickets\')">View Support &rarr;</button></div>' +
+          '<div class="kpi-tile"><div class="kpi-tile-lbl">Total Invoices</div><div class="kpi-tile-val">' + invoices.length + ' <span class="fs-12 fw-600 text-muted">(' + ABPT.inr(k.totalBilled) + ')</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;color:#00478F;" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
+          '<div class="kpi-tile"><div class="kpi-tile-lbl">Ongoing Cases</div><div class="kpi-tile-val" style="color:#15803D;">' + k.activeCasesCount + ' <span class="fs-12 fw-600 text-muted">(' + (k.fulfillmentPct ?? 0) + '% Delivered)</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;color:#15803D;" onclick="setCustTab(\'cases\')">Track Cases &rarr;</button></div>' +
+          '<div class="kpi-tile"><div class="kpi-tile-lbl">Balance Payments</div><div class="kpi-tile-val" style="color:#062B58;">' + ABPT.inr(k.balanceDue) + ' <span class="fs-12 fw-600 text-muted">(' + (k.collectionPct ?? 100) + '% Paid)</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;color:#00478F;" onclick="setCustTab(\'payments\')">Pay Outstanding &rarr;</button></div>' +
+          '<div class="kpi-tile"><div class="kpi-tile-lbl">Support Tickets</div><div class="kpi-tile-val">' + k.openTicketsCount + ' <span class="fs-12 fw-600 text-muted">Open / ' + tickets.length + ' Total</span></div><button type="button" class="btn-ghost fs-11" style="padding:0;color:#00478F;" onclick="setCustTab(\'tickets\')">View Support &rarr;</button></div>' +
         '</div>' +
 
         '<!-- YOY / YEARLY / QUARTERLY / MONTHLY ANALYTICS + PIE CHARTS -->' +
@@ -531,34 +547,34 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
           '</div>' +
         '</div>' +
 
-        '<!-- RECENT INVOICES + ONGOING CASES -->' +
+        '<!-- ONGOING INSTRUMENTATION CASES (STITCH FULL-WIDTH CARD) -->' +
+        '<div class="card mb-12">' +
+          '<div class="card-header"><h3 class="card-title">Ongoing Cases</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Case Tracker &rarr;</button></div>' +
+          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case &amp; PO</th><th>Item / Instrument</th><th>Stage Pipeline</th><th class="text-right">Qty (Del / Ord)</th><th>Expected Date</th></tr></thead><tbody>' +
+          (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing cases yet.</td></tr>') +
+          '</tbody></table></div>' +
+        '</div>' +
+
+        '<!-- RECENT INVOICES + LATEST UPDATES & SUPPORT -->' +
         '<div class="grid-2 mb-12">' +
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Recent Invoices</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View All &rarr;</button></div>' +
+            '<div class="card-header"><h3 class="card-title">Recent Invoices</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">Full Invoice Ledger &rarr;</button></div>' +
             '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Invoice No.</th><th>Invoice Date</th><th>Case No.</th><th class="text-right">Amount (₹)</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
             (recentInvRows || '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:18px;">No invoices yet.</td></tr>') +
             '</tbody></table></div>' +
           '</div>' +
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Ongoing Cases</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th>Progress</th><th>Expected Date</th></tr></thead><tbody>' +
-            (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing cases yet.</td></tr>') +
-            '</tbody></table></div>' +
+            '<div class="card-header"><h3 class="card-title">Latest Activity &amp; Updates</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">' + k.openTicketsCount + ' Open Tickets &rarr;</button></div>' +
+            '<div class="card-body">' + updatesHtml + '</div>' +
           '</div>' +
         '</div>' +
 
-        '<!-- SUPPORT TICKETS + LATEST UPDATES -->' +
-        '<div class="grid-2 mb-12">' +
-          '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Support Tickets</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">View All &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Ticket No.</th><th>Subject</th><th>Status</th><th>Raised On</th></tr></thead><tbody>' +
-            (ticketSummaryRows || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No support tickets yet.</td></tr>') +
-            '</tbody></table></div>' +
-          '</div>' +
-          '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Latest Updates</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'payments\')">View All &rarr;</button></div>' +
-            '<div class="card-body" style="padding:6px 14px;">' + updatesHtml + '</div>' +
-          '</div>' +
+        '<!-- SUPPORT TICKETS -->' +
+        '<div class="card mb-12">' +
+          '<div class="card-header"><h3 class="card-title">Support Tickets</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'tickets\')">View All Tickets &rarr;</button></div>' +
+          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Ticket No.</th><th>Subject</th><th>Status</th><th>Raised On</th></tr></thead><tbody>' +
+          (ticketSummaryRows || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No support tickets yet.</td></tr>') +
+          '</tbody></table></div>' +
         '</div>' +
 
         '<!-- COMPLETE PO & ORDER ALLOCATION REGISTER -->' +
@@ -569,19 +585,13 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
           '</tbody></table></div>' +
         '</div>' +
 
-        '<div class="card mb-12">' +
+        '<div class="card">' +
           '<div class="card-header"><h3 class="card-title">Invoices (Invoice Number Wise)</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">Full View &rsaquo;</button></div>' +
           '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th class="text-right">Sub Total (Without GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th class="text-right">Action</th></tr></thead><tbody>' +
           invoices.map((inv) => {
             const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-            return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><button type="button" class="record-link" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">' + ABPT.esc(inv.invoice_no) + '</button></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td class="text-right">' + (bal > 0 ? '<button type="button" class="jblue-button btn-sm" onclick="startPay(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">Pay Balance</button>' : '<span class="jstatus-pill pill-cyan">Paid</span>') + '</td></tr>';
+            return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><button type="button" class="record-link stitch-mono" style="background:none;padding:0;" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">' + ABPT.esc(inv.invoice_no) + '</button></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td class="text-right">' + (bal > 0 ? '<button type="button" class="jblue-button btn-sm" onclick="startPay(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">Pay Balance</button>' : '<span class="jstatus-pill pill-cyan">Paid</span>') + '</td></tr>';
           }).join('') +
-          '</tbody></table></div>' +
-        '</div>' +
-        '<div class="card">' +
-          '<div class="card-header"><h3 class="card-title">Ongoing Cases</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full View &rsaquo;</button></div>' +
-          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Order Qty</th><th class="text-right">Delivery Qty</th><th>Expected Date</th></tr></thead><tbody>' +
-          cases.map((c) => '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-600">' + (c.order_qty || 0) + '</td><td class="text-right text-green fw-600">' + (c.delivery_qty || 0) + '</td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td></tr>').join('') +
           '</tbody></table></div>' +
         '</div>';
     } else if (tab === 'cases') {
@@ -645,7 +655,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
           const oq = Number(c.order_qty || 0);
           const dq = Number(c.delivery_qty || 0);
           const pct = oq > 0 ? Math.min(100, Math.round((dq / oq) * 100)) : Number(c.probability || 20);
-          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-600">' + (c.order_qty || 0) + '</td><td class="text-right text-green fw-600">' + (c.delivery_qty || 0) + '</td><td><div class="flex-center" style="gap:5px;min-width:85px;"><span class="fs-11 fw-700">' + pct + '%</span><div style="flex:1;height:6px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + (pct>=75?'#2ca189':'#044c9d') + ';"></div></div></div></td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td><td><span class="jstatus-pill ' + stagePill(c.milestone_stage || c.stage) + '">' + ABPT.esc(c.milestone_stage || c.stage) + '</span></td><td class="text-right"><button type="button" class="jblue-outline-button btn-sm" onclick="openNewTktForCase(' + ABPT.esc(JSON.stringify(c.caseno)) + ')">Raise Ticket</button></td></tr>';
+          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td><div class="flex-center" style="gap:9px;">' + instrumentIconSvg((c.item_name || '') + ' ' + (c.item_desc || '')) + '<span class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</span></div></td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-600">' + (c.order_qty || 0) + '</td><td class="text-right text-green fw-600">' + (c.delivery_qty || 0) + '</td><td><div class="flex-center" style="gap:5px;min-width:85px;"><span class="fs-11 fw-700">' + pct + '%</span><div style="flex:1;height:6px;background:#edf2f7;border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:' + (pct>=75?'#2ca189':'#044c9d') + ';"></div></div></div></td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td><td><span class="jstatus-pill ' + stagePill(c.milestone_stage || c.stage) + '">' + ABPT.esc(c.milestone_stage || c.stage) + '</span></td><td class="text-right"><button type="button" class="jblue-outline-button btn-sm" onclick="openNewTktForCase(' + ABPT.esc(JSON.stringify(c.caseno)) + ')">Raise Ticket</button></td></tr>';
         }).join('') : '<tr><td colspan="10" class="text-muted" style="text-align:center;padding:28px;">No cases match the selected filter.</td></tr>') +
         '</tbody></table></div>';
 

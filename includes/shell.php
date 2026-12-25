@@ -470,7 +470,127 @@ function render_shell_end(array $ctx): void
         setInterval(loadNotifs, 20000);
       })();
     </script>
+    <?php render_help_widget(true, $user['email'] ?? ''); ?>
 </body>
 </html>
+<?php
+}
+
+function render_help_widget(bool $aboveFooter = false, string $contactHint = ''): void
+{
+    $bottomPx = $aboveFooter ? '46px' : '20px';
+    ?>
+<style>
+  .abpt-help-wrap {
+    position: fixed; right: 20px; bottom: <?= $bottomPx ?>; z-index: 1200;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    font-family: 'Manrope', 'Commissioner', sans-serif;
+  }
+  .abpt-help-btn {
+    display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px;
+    border-radius: 999px; border: none; background: #00478F; color: #ffffff;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(6, 43, 91, 0.28); transition: background 0.15s ease, transform 0.15s ease;
+  }
+  .abpt-help-btn:hover { background: #0A5EB8; transform: translateY(-1px); }
+  .abpt-help-win {
+    width: 340px; max-width: calc(100vw - 28px); background: #ffffff;
+    border: 1px solid #C2C6D4; border-radius: 10px; overflow: hidden;
+    box-shadow: 0 18px 40px rgba(6, 43, 91, 0.24); display: none; flex-direction: column;
+  }
+  .abpt-help-win.open { display: flex; }
+  .abpt-help-head {
+    background: #062B5B; color: #ffffff; padding: 11px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .abpt-help-msgs {
+    padding: 12px; background: #F4F7FB; height: 230px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 8px; font-size: 12px;
+  }
+  .abpt-hb { max-width: 85%; padding: 8px 11px; border-radius: 8px; line-height: 1.4; }
+  .abpt-hb.bot { align-self: flex-start; background: #ffffff; color: #181C1F; border: 1px solid #DCE4F0; border-top-left-radius: 2px; }
+  .abpt-hb.usr { align-self: flex-end; background: #00478F; color: #ffffff; border-top-right-radius: 2px; }
+  .abpt-help-chips { padding: 7px 10px; background: #ffffff; border-top: 1px solid #E5E8EC; display: flex; flex-wrap: wrap; gap: 5px; }
+  .abpt-hchip {
+    border: none; border-radius: 999px; background: #D7E2FF; color: #00478F;
+    font-size: 11px; font-weight: 600; padding: 4px 9px; cursor: pointer;
+  }
+  .abpt-hchip:hover { background: #C2D4FF; }
+  .abpt-help-form { padding: 8px 10px; background: #ffffff; border-top: 1px solid #C2C6D4; display: flex; gap: 6px; }
+  .abpt-help-input {
+    flex: 1; padding: 6px 10px; border: 1px solid #C2C6D4; border-radius: 6px;
+    font-size: 12px; color: #181C1F; outline: none;
+  }
+  .abpt-help-input:focus { border-color: #00478F; }
+  .abpt-help-send {
+    padding: 6px 12px; border: none; border-radius: 6px; background: #00478F;
+    color: #ffffff; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+</style>
+<div id="abptGlobalHelpWrap" class="abpt-help-wrap">
+  <div id="abptGlobalHelpWin" class="abpt-help-win" role="dialog" aria-label="ABPTOne Connect Help">
+    <div class="abpt-help-head">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="width:9px;height:9px;border-radius:50%;background:#34d399;display:inline-block;"></span>
+        <div>
+          <div style="font-size:13px;font-weight:700;line-height:1.2;">ABPTOne Connect Help</div>
+          <div style="font-size:10.5px;color:#C2C6D4;">Portal Assistance &amp; Admin Support</div>
+        </div>
+      </div>
+      <button type="button" onclick="ABPT_HELP.toggle(false)" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;" aria-label="Close help">&times;</button>
+    </div>
+    <div id="abptGlobalHelpMsgs" class="abpt-help-msgs">
+      <div class="abpt-hb bot">Hi! Need help with orders, invoices, or account access? Ask a question below or contact your System Administrator.</div>
+    </div>
+    <div class="abpt-help-chips">
+      <button type="button" class="abpt-hchip" onclick="ABPT_HELP.send('How to track orders & invoices?')">Orders &amp; Invoices</button>
+      <button type="button" class="abpt-hchip" onclick="ABPT_HELP.send('Forgot Password')">Forgot Password</button>
+      <button type="button" class="abpt-hchip" onclick="ABPT_HELP.send('Need System Admin contact')">Contact Admin</button>
+    </div>
+    <form class="abpt-help-form" onsubmit="ABPT_HELP.submit(event)">
+      <input id="abptGlobalHelpInput" type="text" class="abpt-help-input" placeholder="Type your query..." required />
+      <button type="submit" class="abpt-help-send">Send</button>
+    </form>
+  </div>
+  <button type="button" class="abpt-help-btn" onclick="ABPT_HELP.toggle()">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <span>Help</span>
+  </button>
+</div>
+<script>
+  window.ABPT_HELP = {
+    contact: <?= json_encode($contactHint) ?>,
+    toggle(force) {
+      const win = document.getElementById('abptGlobalHelpWin');
+      const open = typeof force === 'boolean' ? force : !win.classList.contains('open');
+      win.classList.toggle('open', open);
+      if (open) setTimeout(() => document.getElementById('abptGlobalHelpInput').focus(), 40);
+    },
+    append(text, isUser) {
+      const box = document.getElementById('abptGlobalHelpMsgs');
+      const div = document.createElement('div');
+      div.className = 'abpt-hb ' + (isUser ? 'usr' : 'bot');
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    },
+    async send(msg) {
+      this.append(msg, true);
+      const d = await ABPT.api('/api/auth', {
+        method: 'POST',
+        body: { action: 'help_chat', message: msg, contact: this.contact || 'Portal User' },
+      });
+      this.append(d.reply || 'Thanks! Please contact your System Administrator for further assistance.', false);
+    },
+    async submit(e) {
+      e.preventDefault();
+      const inp = document.getElementById('abptGlobalHelpInput');
+      const v = inp.value.trim();
+      if (!v) return;
+      inp.value = '';
+      await this.send(v);
+    }
+  };
+</script>
 <?php
 }

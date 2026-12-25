@@ -171,5 +171,6 @@ render_html_head('Workspace Setup — ABPTOne Connect', $user);
   renderObCols();
   updateLocPreview();
 </script>
+<?php render_help_widget(false, $user['email'] ?? 'Onboarding User'); ?>
 </body>
 </html>

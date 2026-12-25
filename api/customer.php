@@ -299,49 +299,6 @@ try {
         json_ok(['invoice' => $invoice, 'details' => $details, 'payments' => $payments]);
     }
 
-    if ($action === 'pay_balance') {
-        $invNo = trim((string)($body['invoice_no'] ?? $body['invoice_id'] ?? ''));
-        $amount = (float)($body['amount'] ?? 0);
-        $mode = trim((string)($body['payment_mode'] ?? 'UPI'));
-        $ref = trim((string)($body['reference_no'] ?? ('REF-' . substr((string)time(), -6))));
-
-        $inv = query_one('SELECT * FROM all_invoices WHERE invoice_no = ? AND LOWER(customer_name) = LOWER(?)', [$invNo, $custName]);
-        if (!$inv) {
-            json_err('Invoice not found.');
-        }
-
-        $balance = max(0.0, round((float)$inv['invoice_balance'], 2));
-        if ($balance <= 0) {
-            json_err('This invoice is already fully paid.');
-        }
-        if ($amount <= 0 || $amount > $balance) {
-            json_err("Enter an amount between 1 and ₹$balance.");
-        }
-
-        $newBalance = max(0.0, round($balance - $amount, 2));
-        $newStatus = $newBalance <= 0.01 ? 'Paid' : 'Partial';
-        $payNo = 'PAY-' . date('y') . '-' . random_int(1000, 8999);
-
-        with_transaction(function (PDO $pdo) use ($oid, $acctId, $invNo, $payNo, $amount, $mode, $ref, $customer, $body, $newBalance, $newStatus) {
-            tx_exec_run(
-                $pdo,
-                "INSERT INTO payments (org_id, account_id, invoice_no, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Completed', ?)",
-                [$oid, $acctId, $invNo, $payNo, date('Y-m-d'), $amount, $mode, $ref, $customer['full_name'], (string)($body['notes'] ?? 'Customer portal balance payment')]
-            );
-            tx_exec_run(
-                $pdo,
-                'UPDATE all_invoices SET invoice_balance = ?, invoice_status = ?, updated_by = ?, updated_at = NOW() WHERE invoice_no = ?',
-                [$newBalance, $newStatus, $customer['user_name'], $invNo]
-            );
-        });
-
-        log_audit($oid, null, $customer['full_name'], 'Invoices', "Customer Paid ₹$amount", 'Invoice', $invNo, "$payNo via $mode ($ref)");
-        $amtStr = inr_fmt($amount);
-        notify_org($oid, $custName, "Payment Received: $payNo", "$custName paid $amtStr towards $invNo.", 'Payments', '/invoices');
-        json_ok(['payment_no' => $payNo, 'status' => $newStatus, 'invoice_balance' => $newBalance]);
-    }
-
     if ($action === 'ticket_create') {
         $subject = trim((string)($body['subject'] ?? ''));
         $desc = trim((string)($body['description'] ?? ''));

@@ -202,37 +202,62 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
 
   function buildMonthlyBarChartSvg(monthly) {
     if (!monthly.length) {
-      return '<div class="text-muted fs-12" style="padding:28px;text-align:center;">No monthly billing data yet.</div>';
+      return '<div class="text-muted fs-12" style="padding:28px;text-align:center;">No billing data yet.</div>';
     }
     const maxVal = Math.max(1, ...monthly.map((m) => Number(m.billed || 0)));
-    const w = Math.max(250, monthly.length * 88 + 46);
-    const h = 152;
-    const baseY = 122;
-    const chartH = 98;
+    const w = 620;
+    const h = 176;
+    const leftPad = 50;
+    const rightPad = 16;
+    const usableW = w - leftPad - rightPad;
+    const baseY = 142;
+    const chartH = 112;
+    const slotW = usableW / monthly.length;
+    const barW = Math.min(34, Math.max(14, Math.floor((slotW * 0.56) / 3)));
+    const gap = Math.max(4, Math.round(barW * 0.25));
+    const groupW = barW * 3 + gap * 2;
+    const fmtK = (v) => {
+      const n = Number(v || 0);
+      if (n <= 0) return '';
+      if (n >= 100000) return '₹' + (n / 100000).toFixed(1).replace(/\.0$/, '') + 'L';
+      if (n >= 1000) return '₹' + Math.round(n / 1000) + 'k';
+      return '₹' + Math.round(n);
+    };
 
     const bars = monthly.map((m, idx) => {
-      const gx = 42 + idx * 82;
-      const bH = Math.max(3, Math.round((Number(m.billed || 0) / maxVal) * chartH));
-      const pH = Math.max(Number(m.paid) > 0 ? 3 : 0, Math.round((Number(m.paid || 0) / maxVal) * chartH));
-      const balH = Math.max(Number(m.balance) > 0 ? 3 : 0, Math.round((Number(m.balance || 0) / maxVal) * chartH));
+      const centerX = leftPad + idx * slotW + slotW / 2;
+      const gx = Math.round(centerX - groupW / 2);
+      const bVal = Number(m.billed || 0);
+      const pVal = Number(m.paid || 0);
+      const balVal = Number(m.balance || 0);
+      const bH = bVal > 0 ? Math.max(4, Math.round((bVal / maxVal) * chartH)) : 0;
+      const pH = pVal > 0 ? Math.max(4, Math.round((pVal / maxVal) * chartH)) : 0;
+      const balH = balVal > 0 ? Math.max(4, Math.round((balVal / maxVal) * chartH)) : 0;
+      const x1 = gx;
+      const x2 = gx + barW + gap;
+      const x3 = gx + (barW + gap) * 2;
       return (
         '<g>' +
-          '<rect x="' + gx + '" y="' + (baseY - bH) + '" width="16" height="' + bH + '" rx="2" fill="#0ca1f6"><title>Billed: ' + ABPT.inr(m.billed) + '</title></rect>' +
-          '<rect x="' + (gx + 19) + '" y="' + (baseY - pH) + '" width="16" height="' + pH + '" rx="2" fill="#2ca189"><title>Paid: ' + ABPT.inr(m.paid) + '</title></rect>' +
-          '<rect x="' + (gx + 38) + '" y="' + (baseY - balH) + '" width="16" height="' + balH + '" rx="2" fill="#dd4e5a"><title>Balance: ' + ABPT.inr(m.balance) + '</title></rect>' +
-          '<text x="' + (gx + 27) + '" y="138" text-anchor="middle" font-size="10.5" font-weight="700" fill="#333">' + ABPT.esc(m.month) + '</text>' +
+          (bH > 0 ? '<rect x="' + x1 + '" y="' + (baseY - bH) + '" width="' + barW + '" height="' + bH + '" rx="3" fill="#0ca1f6"><title>Billed: ' + ABPT.inr(bVal) + '</title></rect>' : '<rect x="' + x1 + '" y="' + (baseY - 2) + '" width="' + barW + '" height="2" rx="1" fill="#cbd5e1"><title>Billed: ₹0</title></rect>') +
+          (pH > 0 ? '<rect x="' + x2 + '" y="' + (baseY - pH) + '" width="' + barW + '" height="' + pH + '" rx="3" fill="#2ca189"><title>Paid: ' + ABPT.inr(pVal) + '</title></rect>' : '<rect x="' + x2 + '" y="' + (baseY - 2) + '" width="' + barW + '" height="2" rx="1" fill="#cbd5e1"><title>Paid: ₹0</title></rect>') +
+          (balH > 0 ? '<rect x="' + x3 + '" y="' + (baseY - balH) + '" width="' + barW + '" height="' + balH + '" rx="3" fill="#dd4e5a"><title>Balance: ' + ABPT.inr(balVal) + '</title></rect>' : '<rect x="' + x3 + '" y="' + (baseY - 2) + '" width="' + barW + '" height="2" rx="1" fill="#cbd5e1"><title>Balance: ₹0</title></rect>') +
+          (bH > 0 ? '<text x="' + (x1 + barW / 2) + '" y="' + (baseY - bH - 4) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369a1">' + fmtK(bVal) + '</text>' : '') +
+          (pH > 0 ? '<text x="' + (x2 + barW / 2) + '" y="' + (baseY - pH - 4) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">' + fmtK(pVal) + '</text>' : '') +
+          (balH > 0 ? '<text x="' + (x3 + barW / 2) + '" y="' + (baseY - balH - 4) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b91c1c">' + fmtK(balVal) + '</text>' : '') +
+          '<text x="' + centerX + '" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">' + ABPT.esc(m.month) + '</text>' +
         '</g>'
       );
     }).join('');
 
-    const gridLines = [0, 0.5, 1].map((t) => {
+    const gridLines = [0, 0.25, 0.5, 0.75, 1].map((t) => {
       const y = Math.round(baseY - t * chartH);
-      const valK = Math.round((maxVal * t) / 1000);
-      return '<line x1="34" y1="' + y + '" x2="' + (w - 8) + '" y2="' + y + '" stroke="#edf2f7" stroke-width="1" />' +
-             '<text x="30" y="' + (y + 3) + '" text-anchor="end" font-size="9" fill="#888">' + (valK > 0 ? '₹' + valK + 'k' : '₹0') + '</text>';
+      const val = maxVal * t;
+      const lbl = t === 0 ? '₹0' : fmtK(val);
+      return '<line x1="' + leftPad + '" y1="' + y + '" x2="' + (w - rightPad) + '" y2="' + y + '" stroke="' + (t === 0 ? '#cbd5e1' : '#edf2f7') + '" stroke-width="1" />' +
+             '<text x="' + (leftPad - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="9.5" fill="#64748b">' + lbl + '</text>';
     }).join('');
 
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:152px;">' + gridLines + bars + '</svg>';
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:195px;display:block;">' + gridLines + bars + '</svg>';
   }
 
   function setOrderPieMode(m) {

@@ -110,8 +110,8 @@ render_html_head('ABPTOne Connect — Customer & Vendor Portal', null);
           <h2 class="auth-form-title">Customer Portal</h2>
           <p class="auth-form-sub">Sign in to access your business dashboard, ongoing cases &amp; invoices</p>
           <div class="form-group">
-            <label class="form-label lrf-label">Customer Email</label>
-            <input type="email" id="custEmail" class="lrf-input" placeholder="you@company.com" required />
+            <label class="form-label lrf-label">Customer Username / Email</label>
+            <input type="text" id="custEmail" class="lrf-input" placeholder="you@company.com" required />
           </div>
           <div class="form-group">
             <label class="form-label lrf-label">Password</label>

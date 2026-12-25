@@ -112,11 +112,12 @@ function ensure_db(): PDO
     $stmt = $pdo->query(
         "SELECT COUNT(*) AS cnt FROM information_schema.tables
          WHERE table_schema = DATABASE()
-           AND table_name IN ('organizations', 'roles', 'staff', 'leads', 'invoices', 'support_tickets')"
+           AND table_name IN ('organizations', 'roles', 'staff', 'leads', 'all_users', 'all_invoices', 'support_tickets')"
     );
     $cnt = (int)($stmt->fetch()['cnt'] ?? 0);
-    if ($cnt < 6) {
+    if ($cnt < 7) {
         init_schema($pdo);
+        migrate_legacy_users_and_invoices($pdo);
     }
 
     seed_roles_if_empty($pdo);
@@ -491,24 +492,18 @@ function init_schema(PDO $pdo): void
             KEY idx_audit_org (org_id, id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
-        "CREATE TABLE IF NOT EXISTS customer_users (
-            id INT AUTO_INCREMENT PRIMARY KEY,
+        "CREATE TABLE IF NOT EXISTS all_users (
+            user_id INT AUTO_INCREMENT PRIMARY KEY,
+            user_name VARCHAR(190) NOT NULL UNIQUE,
+            user_pwd VARCHAR(255) NOT NULL,
+            role VARCHAR(64) NOT NULL DEFAULT 'customer',
             org_id INT NOT NULL,
-            account_id INT NOT NULL,
-            full_name VARCHAR(150) NOT NULL,
-            email VARCHAR(190) NOT NULL UNIQUE,
-            phone VARCHAR(40) DEFAULT '',
-            password_hash VARCHAR(255) NOT NULL,
-            is_active TINYINT(1) DEFAULT 1,
-            theme_key VARCHAR(32) DEFAULT 'cobalt',
-            custom_primary VARCHAR(16) DEFAULT '#044c9d',
-            custom_accent VARCHAR(16) DEFAULT '#0ca1f6',
-            custom_sidebar VARCHAR(16) DEFAULT '#02264e',
-            header_layout VARCHAR(24) DEFAULT 'horizontal',
-            font_scale VARCHAR(24) DEFAULT 'small',
+            user_status VARCHAR(32) NOT NULL DEFAULT 'active',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            CONSTRAINT fk_cu_org FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE,
-            CONSTRAINT fk_cu_acct FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
+            created_by VARCHAR(150) DEFAULT 'system',
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            updated_by VARCHAR(150) DEFAULT 'system',
+            KEY idx_all_users_org (org_id, role, user_status)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
         "CREATE TABLE IF NOT EXISTS customer_sessions (
@@ -523,30 +518,30 @@ function init_schema(PDO $pdo): void
             last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
-        "CREATE TABLE IF NOT EXISTS invoices (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            org_id INT NOT NULL,
-            account_id INT DEFAULT NULL,
-            po_no VARCHAR(80) DEFAULT '',
-            invoice_no VARCHAR(40) NOT NULL,
+        "CREATE TABLE IF NOT EXISTS all_invoices (
+            invoice_no VARCHAR(64) NOT NULL PRIMARY KEY,
             invoice_date VARCHAR(20) NOT NULL,
-            due_date VARCHAR(20) DEFAULT '',
-            caseno VARCHAR(40) DEFAULT '',
-            quote_no VARCHAR(40) DEFAULT '',
+            invoice_status VARCHAR(32) DEFAULT 'Unpaid',
             customer_name VARCHAR(255) NOT NULL,
-            subtotal DECIMAL(14,2) DEFAULT 0.00,
-            tax_total DECIMAL(14,2) DEFAULT 0.00,
-            grand_total DECIMAL(14,2) DEFAULT 0.00,
-            paid_amount DECIMAL(14,2) DEFAULT 0.00,
-            status VARCHAR(32) DEFAULT 'Unpaid',
-            notes TEXT,
+            exchange_rate DECIMAL(12,4) DEFAULT 1.0000,
+            so_no VARCHAR(80) DEFAULT '',
+            invoice_subtotal DECIMAL(14,2) DEFAULT 0.00,
+            invoice_total DECIMAL(14,2) DEFAULT 0.00,
+            invoice_balance DECIMAL(14,2) DEFAULT 0.00,
+            sales_person VARCHAR(150) DEFAULT '',
+            customer_po_no VARCHAR(80) DEFAULT '',
+            caseno VARCHAR(40) DEFAULT '',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            KEY idx_invoices_org_acct (org_id, account_id, id)
+            created_by VARCHAR(150) DEFAULT 'system',
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            updated_by VARCHAR(150) DEFAULT 'system',
+            KEY idx_all_inv_cust (customer_name, invoice_date),
+            KEY idx_all_inv_case (caseno)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
         "CREATE TABLE IF NOT EXISTS invoice_details (
             id INT AUTO_INCREMENT PRIMARY KEY,
-            invoice_id INT NOT NULL,
+            invoice_no VARCHAR(64) NOT NULL,
             item_code VARCHAR(80) NOT NULL,
             item_name VARCHAR(255) NOT NULL,
             hsn_code VARCHAR(32) DEFAULT '',
@@ -554,14 +549,14 @@ function init_schema(PDO $pdo): void
             unit_price DECIMAL(14,2) NOT NULL,
             gst_rate DECIMAL(6,2) DEFAULT 18.00,
             line_total DECIMAL(14,2) NOT NULL,
-            CONSTRAINT fk_id_inv FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+            KEY idx_id_invno (invoice_no)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
         "CREATE TABLE IF NOT EXISTS payments (
             id INT AUTO_INCREMENT PRIMARY KEY,
             org_id INT NOT NULL,
             account_id INT DEFAULT NULL,
-            invoice_id INT NOT NULL,
+            invoice_no VARCHAR(64) NOT NULL,
             payment_no VARCHAR(40) NOT NULL,
             payment_date VARCHAR(20) NOT NULL,
             amount DECIMAL(14,2) NOT NULL,
@@ -571,8 +566,7 @@ function init_schema(PDO $pdo): void
             status VARCHAR(32) DEFAULT 'Completed',
             notes TEXT,
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-            KEY idx_payments_org_inv (org_id, invoice_id, id),
-            CONSTRAINT fk_pay_inv FOREIGN KEY (invoice_id) REFERENCES invoices(id) ON DELETE CASCADE
+            KEY idx_payments_org_inv (org_id, invoice_no, id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
         "CREATE TABLE IF NOT EXISTS support_tickets (
@@ -672,9 +666,72 @@ function seed_roles_if_empty(PDO $pdo): void
     }
 }
 
+function migrate_legacy_users_and_invoices(PDO $pdo): void
+{
+    $hasOldUsers = (int)($pdo->query("SELECT COUNT(*) AS c FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'customer_users'")->fetch()['c'] ?? 0);
+    if ($hasOldUsers > 0) {
+        $auCount = (int)($pdo->query('SELECT COUNT(*) AS c FROM all_users')->fetch()['c'] ?? 0);
+        if ($auCount === 0) {
+            $oldUsers = $pdo->query('SELECT * FROM customer_users ORDER BY id ASC')->fetchAll();
+            $insUser = $pdo->prepare("INSERT IGNORE INTO all_users (user_name, user_pwd, role, org_id, user_status, created_by, updated_by) VALUES (?, ?, 'customer', ?, ?, 'migration', 'migration')");
+            $chkContact = $pdo->prepare('SELECT id FROM contacts WHERE org_id = ? AND LOWER(email) = LOWER(?) LIMIT 1');
+            $insContact = $pdo->prepare('INSERT INTO contacts (org_id, account_id, full_name, designation, email, phone) VALUES (?, ?, ?, ?, ?, ?)');
+            foreach ($oldUsers as $ou) {
+                $st = !empty($ou['is_active']) ? 'active' : 'inactive';
+                $insUser->execute([$ou['email'], $ou['password_hash'], $ou['org_id'], $st]);
+                $chkContact->execute([$ou['org_id'], $ou['email']]);
+                if (!$chkContact->fetch()) {
+                    $insContact->execute([$ou['org_id'], $ou['account_id'], $ou['full_name'], 'Customer Portal Contact', $ou['email'], $ou['phone'] ?? '']);
+                }
+            }
+        }
+    }
+
+    $hasOldInv = (int)($pdo->query("SELECT COUNT(*) AS c FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'invoices'")->fetch()['c'] ?? 0);
+    if ($hasOldInv > 0) {
+        $aiCount = (int)($pdo->query('SELECT COUNT(*) AS c FROM all_invoices')->fetch()['c'] ?? 0);
+        if ($aiCount === 0) {
+            $oldInvs = $pdo->query('SELECT * FROM invoices ORDER BY id ASC')->fetchAll();
+            $insInv = $pdo->prepare(
+                "INSERT IGNORE INTO all_invoices (invoice_no, invoice_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by)
+                 VALUES (?, ?, ?, ?, 1.0000, ?, ?, ?, ?, 'ABPTOne Sales', ?, ?, 'migration', 'migration')"
+            );
+            foreach ($oldInvs as $oi) {
+                $bal = max(0.0, round((float)$oi['grand_total'] - (float)$oi['paid_amount'], 2));
+                $insInv->execute([
+                    $oi['invoice_no'], $oi['invoice_date'], $oi['status'], $oi['customer_name'],
+                    $oi['quote_no'] ?? '', $oi['subtotal'], $oi['grand_total'], $bal,
+                    $oi['po_no'] ?? '', $oi['caseno'] ?? '',
+                ]);
+            }
+        }
+
+        // Ensure invoice_details and payments have invoice_no populated
+        $idHasInvNo = (int)($pdo->query("SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'invoice_details' AND column_name = 'invoice_no'")->fetch()['c'] ?? 0);
+        if ($idHasInvNo === 0) {
+            try {
+                $pdo->exec("ALTER TABLE invoice_details ADD COLUMN invoice_no VARCHAR(64) DEFAULT '' AFTER id");
+                $pdo->exec("UPDATE invoice_details d JOIN invoices i ON i.id = d.invoice_id SET d.invoice_no = i.invoice_no WHERE d.invoice_no = ''");
+            } catch (Throwable $e) {
+                // Ignore if already migrated
+            }
+        }
+
+        $payHasInvNo = (int)($pdo->query("SELECT COUNT(*) AS c FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'payments' AND column_name = 'invoice_no'")->fetch()['c'] ?? 0);
+        if ($payHasInvNo === 0) {
+            try {
+                $pdo->exec("ALTER TABLE payments ADD COLUMN invoice_no VARCHAR(64) DEFAULT '' AFTER account_id");
+                $pdo->exec("UPDATE payments p JOIN invoices i ON i.id = p.invoice_id SET p.invoice_no = i.invoice_no WHERE p.invoice_no = ''");
+            } catch (Throwable $e) {
+                // Ignore if already migrated
+            }
+        }
+    }
+}
+
 function seed_customer_portal_if_empty(PDO $pdo): void
 {
-    $cnt = (int)($pdo->query('SELECT COUNT(*) AS c FROM customer_users')->fetch()['c'] ?? 0);
+    $cnt = (int)($pdo->query("SELECT COUNT(*) AS c FROM all_users WHERE LOWER(role) = 'customer'")->fetch()['c'] ?? 0);
     if ($cnt > 0) {
         return;
     }
@@ -686,12 +743,19 @@ function seed_customer_portal_if_empty(PDO $pdo): void
     }
     seed_default_settings($oid, $pdo);
 
-    $pdo->prepare("INSERT INTO accounts (org_id, acct_code, acct_name, industry, gstin, city, phone, credit_limit, health_score) VALUES (?, 'ACC-101', 'Apex Process Industries', 'Pharmaceuticals & Chemical', '24AABCA4521K1Z8', 'Ahmedabad', '+91 98250 11223', 1500000, 92)")->execute([$oid]);
-    $acctId = (int)$pdo->lastInsertId();
+    $acctRow = $pdo->query("SELECT id FROM accounts WHERE org_id = $oid AND acct_code = 'ACC-101' LIMIT 1")->fetch();
+    if ($acctRow) {
+        $acctId = (int)$acctRow['id'];
+    } else {
+        $pdo->prepare("INSERT INTO accounts (org_id, acct_code, acct_name, industry, gstin, city, phone, credit_limit, health_score) VALUES (?, 'ACC-101', 'Apex Process Industries', 'Pharmaceuticals & Chemical', '24AABCA4521K1Z8', 'Ahmedabad', '+91 98250 11223', 1500000, 92)")->execute([$oid]);
+        $acctId = (int)$pdo->lastInsertId();
+    }
 
-    $pdo->prepare("INSERT IGNORE INTO customer_users (org_id, account_id, full_name, email, phone, password_hash) VALUES (?, ?, 'Rohan Desai', 'customer@abpt.in', '+91 98250 11223', ?)")
-        ->execute([$oid, $acctId, hash_password_abpt('Customer@123')]);
-    $cuId = (int)($pdo->query("SELECT id FROM customer_users WHERE email = 'customer@abpt.in' LIMIT 1")->fetch()['id'] ?? 0);
+    $pdo->prepare("INSERT IGNORE INTO contacts (org_id, account_id, full_name, designation, email, phone) VALUES (?, ?, 'Rohan Desai', 'Purchase Head', 'customer@abpt.in', '+91 98250 11223')")->execute([$oid, $acctId]);
+
+    $pdo->prepare("INSERT IGNORE INTO all_users (user_name, user_pwd, role, org_id, user_status, created_by, updated_by) VALUES ('customer@abpt.in', ?, 'customer', ?, 'active', 'system', 'system')")
+        ->execute([hash_password_abpt('Customer@123'), $oid]);
+    $cuId = (int)($pdo->query("SELECT user_id FROM all_users WHERE user_name = 'customer@abpt.in' LIMIT 1")->fetch()['user_id'] ?? 0);
     if (!$cuId) {
         return;
     }
@@ -709,20 +773,17 @@ function seed_customer_portal_if_empty(PDO $pdo): void
         $leadStmt->execute([$oid, $c[0], $c[1], $c[2], $c[3], $c[4], $c[5], $c[6], $c[7], $acctId, $c[8], $c[9], $c[10], $c[11], $c[12], $c[13], $c[14]]);
     }
 
-    $pdo->prepare("INSERT INTO invoices (org_id, account_id, po_no, invoice_no, invoice_date, due_date, caseno, quote_no, customer_name, subtotal, tax_total, grand_total, paid_amount, status, notes) VALUES (?, ?, 'PO/APEX/26-740', 'INV-26-101', '2026-11-18', '2026-12-03', 'CASE-2589', 'QT-26-4102', 'Apex Process Industries', 100000, 18000, 118000, 118000, 'Paid', 'Settled via NEFT')")->execute([$oid, $acctId]);
-    $inv1 = (int)$pdo->lastInsertId();
-    $pdo->prepare("INSERT INTO invoice_details (invoice_id, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES (?, 'VLV-SS-12', 'SS316L Diaphragm Valve 1/2\"', '84818030', 10, 10000, 18, 100000)")->execute([$inv1]);
+    $pdo->prepare("INSERT IGNORE INTO all_invoices (invoice_no, invoice_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by) VALUES ('INV-26-101', '2026-11-18', 'Paid', 'Apex Process Industries', 1.0000, 'SO-26-4102', 100000, 118000, 0, 'Aarav Mehta', 'PO/APEX/26-740', 'CASE-2589', 'system', 'system')")->execute();
+    $pdo->prepare("INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES ('INV-26-101', 'VLV-SS-12', 'SS316L Diaphragm Valve 1/2\"', '84818030', 10, 10000, 18, 100000)")->execute();
 
-    $pdo->prepare("INSERT INTO invoices (org_id, account_id, po_no, invoice_no, invoice_date, due_date, caseno, quote_no, customer_name, subtotal, tax_total, grand_total, paid_amount, status, notes) VALUES (?, ?, 'PO/APEX/26-881', 'INV-26-102', '2026-12-05', '2026-12-20', 'CASE-2601', 'QT-26-5210', 'Apex Process Industries', 160000, 28800, 188800, 94400, 'Partial', '50% advance received; balance due')")->execute([$oid, $acctId]);
-    $inv2 = (int)$pdo->lastInsertId();
-    $pdo->prepare("INSERT INTO invoice_details (invoice_id, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES (?, 'REG-PR-04', 'Sanitary Back Pressure Regulator', '84811000', 4, 40000, 18, 160000)")->execute([$inv2]);
+    $pdo->prepare("INSERT IGNORE INTO all_invoices (invoice_no, invoice_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by) VALUES ('INV-26-102', '2026-12-05', 'Partial', 'Apex Process Industries', 1.0000, 'SO-26-5210', 160000, 188800, 94400, 'Aarav Mehta', 'PO/APEX/26-881', 'CASE-2601', 'system', 'system')")->execute();
+    $pdo->prepare("INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES ('INV-26-102', 'REG-PR-04', 'Sanitary Back Pressure Regulator', '84811000', 4, 40000, 18, 160000)")->execute();
 
-    $pdo->prepare("INSERT INTO invoices (org_id, account_id, po_no, invoice_no, invoice_date, due_date, caseno, quote_no, customer_name, subtotal, tax_total, grand_total, paid_amount, status, notes) VALUES (?, ?, 'PO/APEX/26-919', 'INV-26-103', '2026-12-16', '2026-12-31', 'CASE-2603', 'QT-26-5488', 'Apex Process Industries', 150000, 27000, 177000, 0, 'Unpaid', 'Net 15 days payment terms')")->execute([$oid, $acctId]);
-    $inv3 = (int)$pdo->lastInsertId();
-    $pdo->prepare("INSERT INTO invoice_details (invoice_id, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES (?, 'PTX-316-08', 'Digital Pressure Transmitter 0-10 Bar', '90262000', 10, 15000, 18, 150000)")->execute([$inv3]);
+    $pdo->prepare("INSERT IGNORE INTO all_invoices (invoice_no, invoice_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by) VALUES ('INV-26-103', '2026-12-16', 'Unpaid', 'Apex Process Industries', 1.0000, 'SO-26-5488', 150000, 177000, 177000, 'Aarav Mehta', 'PO/APEX/26-919', 'CASE-2603', 'system', 'system')")->execute();
+    $pdo->prepare("INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES ('INV-26-103', 'PTX-316-08', 'Digital Pressure Transmitter 0-10 Bar', '90262000', 10, 15000, 18, 150000)")->execute();
 
-    $pdo->prepare("INSERT INTO payments (org_id, account_id, invoice_id, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes) VALUES (?, ?, ?, 'PAY-26-901', '2026-11-25', 118000, 'NEFT / RTGS', 'HDFCN263291044', 'Rohan Desai', 'Completed', 'Full settlement for INV-26-101')")->execute([$oid, $acctId, $inv1]);
-    $pdo->prepare("INSERT INTO payments (org_id, account_id, invoice_id, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes) VALUES (?, ?, ?, 'PAY-26-902', '2026-12-08', 94400, 'UPI', 'UPI63428910221', 'Rohan Desai', 'Completed', '50% advance against INV-26-102')")->execute([$oid, $acctId, $inv2]);
+    $pdo->prepare("INSERT INTO payments (org_id, account_id, invoice_no, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes) VALUES (?, ?, 'INV-26-101', 'PAY-26-901', '2026-11-25', 118000, 'NEFT / RTGS', 'HDFCN263291044', 'Rohan Desai', 'Completed', 'Full settlement for INV-26-101')")->execute([$oid, $acctId]);
+    $pdo->prepare("INSERT INTO payments (org_id, account_id, invoice_no, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes) VALUES (?, ?, 'INV-26-102', 'PAY-26-902', '2026-12-08', 94400, 'UPI', 'UPI63428910221', 'Rohan Desai', 'Completed', '50% advance against INV-26-102')")->execute([$oid, $acctId]);
 
     $pdo->prepare("INSERT INTO support_tickets (org_id, account_id, customer_id, ticket_no, subject, category, caseno, invoice_no, customer_name, priority, status, sla_due, description) VALUES (?, ?, ?, 'TKT-26-401', 'Need Calibration Certificate for Batch #44', 'Documentation', 'CASE-2601', 'INV-26-102', 'Apex Process Industries', 'High', 'Open', '24 hrs', 'Please share traceable calibration test certificate for our QA audit.')")->execute([$oid, $acctId, $cuId]);
     $t1 = (int)$pdo->lastInsertId();

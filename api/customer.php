@@ -13,6 +13,7 @@ try {
 
     $oid = (int)$customer['org_id'];
     $acctId = (int)$customer['account_id'];
+    $custName = (string)($customer['acct_name'] ?: $customer['user_name']);
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $ongoingCases = query_all(
@@ -26,9 +27,34 @@ try {
             [$oid, $acctId]
         );
 
-        $invoices = query_all('SELECT *, (grand_total - paid_amount) AS balance_amount FROM invoices WHERE org_id = ? AND account_id = ? ORDER BY id DESC', [$oid, $acctId]);
-        $payments = query_all('SELECT p.*, i.invoice_no FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE p.org_id = ? AND p.account_id = ? ORDER BY p.id DESC', [$oid, $acctId]);
-        $tickets = query_all('SELECT t.*, (SELECT COUNT(*) FROM ticket_replies tr WHERE tr.ticket_id = t.id) AS reply_count FROM support_tickets t WHERE t.org_id = ? AND t.account_id = ? ORDER BY t.id DESC', [$oid, $acctId]);
+        $invoices = query_all(
+            "SELECT ai.*,
+                    ai.invoice_no AS id,
+                    ai.customer_po_no AS po_no,
+                    ai.invoice_status AS status,
+                    ai.invoice_subtotal AS subtotal,
+                    ai.invoice_total AS grand_total,
+                    ai.invoice_balance AS balance_amount,
+                    GREATEST(0, ai.invoice_total - ai.invoice_balance) AS paid_amount,
+                    DATE_FORMAT(DATE_ADD(STR_TO_DATE(ai.invoice_date, '%Y-%m-%d'), INTERVAL 15 DAY), '%Y-%m-%d') AS due_date
+             FROM all_invoices ai
+             WHERE LOWER(ai.customer_name) = LOWER(?)
+                OR (ai.caseno != '' AND ai.caseno IN (SELECT caseno FROM leads WHERE org_id = ? AND account_id = ?))
+             ORDER BY ai.invoice_date DESC, ai.created_at DESC",
+            [$custName, $oid, $acctId]
+        );
+
+        $payments = query_all(
+            'SELECT p.* FROM payments p WHERE p.org_id = ? AND p.account_id = ? ORDER BY p.id DESC',
+            [$oid, $acctId]
+        );
+        $tickets = query_all(
+            'SELECT t.*, (SELECT COUNT(*) FROM ticket_replies tr WHERE tr.ticket_id = t.id) AS reply_count
+             FROM support_tickets t
+             WHERE t.org_id = ? AND t.account_id = ?
+             ORDER BY t.id DESC',
+            [$oid, $acctId]
+        );
 
         $totalBilled = 0.0;
         $totalPaid = 0.0;
@@ -36,11 +62,12 @@ try {
         $invStatusAmounts = ['Paid' => 0.0, 'Partial' => 0.0, 'Unpaid' => 0.0];
         $monthlyMap = [];
         foreach ($invoices as $i) {
-            $gt = (float)($i['grand_total'] ?? 0);
-            $pd = (float)($i['paid_amount'] ?? 0);
+            $gt = (float)($i['invoice_total'] ?? 0);
+            $bal = (float)($i['invoice_balance'] ?? 0);
+            $pd = max(0.0, $gt - $bal);
             $totalBilled += $gt;
             $totalPaid += $pd;
-            $st = (string)($i['status'] ?? 'Unpaid');
+            $st = (string)($i['invoice_status'] ?? 'Unpaid');
             if (!isset($invStatusCounts[$st])) {
                 $invStatusCounts[$st] = 0;
                 $invStatusAmounts[$st] = 0.0;
@@ -53,7 +80,7 @@ try {
             }
             $monthlyMap[$ym]['billed'] += $gt;
             $monthlyMap[$ym]['paid'] += $pd;
-            $monthlyMap[$ym]['balance'] += max(0.0, $gt - $pd);
+            $monthlyMap[$ym]['balance'] += max(0.0, $bal);
         }
         ksort($monthlyMap);
 
@@ -102,19 +129,19 @@ try {
             }
         }
 
-        // Also aggregate billed items / makes from invoice_details + items
+        // Billed items / brands joined via all_invoices.invoice_no
         $billedBrands = query_all(
             "SELECT COALESCE(NULLIF(it.make, ''), 'ABPTOne Supply') AS label,
-                    COUNT(DISTINCT inv.id) AS orders_count,
+                    COUNT(DISTINCT inv.invoice_no) AS orders_count,
                     COALESCE(SUM(id.qty), 0) AS order_qty,
                     COALESCE(SUM(id.line_total), 0) AS order_value
              FROM invoice_details id
-             JOIN invoices inv ON inv.id = id.invoice_id
-             LEFT JOIN items it ON it.org_id = inv.org_id AND it.item_code = id.item_code
-             WHERE inv.org_id = ? AND inv.account_id = ?
+             JOIN all_invoices inv ON inv.invoice_no = id.invoice_no
+             LEFT JOIN items it ON it.org_id = ? AND it.item_code = id.item_code
+             WHERE LOWER(inv.customer_name) = LOWER(?)
              GROUP BY label
              ORDER BY order_value DESC",
-            [$oid, $acctId]
+            [$oid, $custName]
         );
 
         $itemOrderList = array_values($itemOrderMap);
@@ -141,7 +168,6 @@ try {
         $completedCasesCount = count(array_filter($ongoingCases, fn($c) => $c['stage'] === 'Won'));
         $openTicketsCount = count(array_filter($tickets, fn($t) => !in_array($t['status'], ['Resolved', 'Closed'], true)));
 
-        // Build Latest Updates timeline from real customer records
         $latestUpdates = [];
         foreach (array_slice($ongoingCases, 0, 4) as $c) {
             $latestUpdates[] = [
@@ -150,9 +176,9 @@ try {
             ];
         }
         foreach (array_slice($invoices, 0, 3) as $inv) {
-            $msg = $inv['status'] === 'Paid'
+            $msg = $inv['invoice_status'] === 'Paid'
                 ? 'Invoice ' . $inv['invoice_no'] . ' has been marked as Paid.'
-                : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['grand_total']) . ') is ' . $inv['status'] . ' (Due: ' . ($inv['due_date'] ?: '-') . ').';
+                : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $inv['invoice_status'] . ' (Due: ' . ($inv['due_date'] ?: '-') . ').';
             $latestUpdates[] = [
                 'time' => substr((string)($inv['created_at'] ?: $inv['invoice_date']), 0, 16),
                 'message' => $msg,
@@ -215,28 +241,36 @@ try {
     $action = (string)($body['action'] ?? '');
 
     if ($action === 'invoice_detail') {
-        $id = (int)($body['id'] ?? 0);
-        $invoice = query_one('SELECT * FROM invoices WHERE id = ? AND org_id = ? AND account_id = ?', [$id, $oid, $acctId]);
+        $invNo = trim((string)($body['invoice_no'] ?? $body['id'] ?? ''));
+        $invoice = query_one(
+            "SELECT ai.*, ai.customer_po_no AS po_no, ai.invoice_status AS status,
+                    ai.invoice_subtotal AS subtotal, ai.invoice_total AS grand_total,
+                    ai.invoice_balance AS balance_amount, GREATEST(0, ai.invoice_total - ai.invoice_balance) AS paid_amount,
+                    DATE_FORMAT(DATE_ADD(STR_TO_DATE(ai.invoice_date, '%Y-%m-%d'), INTERVAL 15 DAY), '%Y-%m-%d') AS due_date
+             FROM all_invoices ai
+             WHERE ai.invoice_no = ? AND LOWER(ai.customer_name) = LOWER(?)",
+            [$invNo, $custName]
+        );
         if (!$invoice) {
             json_err('Invoice not found.', 404);
         }
-        $details = query_all('SELECT * FROM invoice_details WHERE invoice_id = ? ORDER BY id ASC', [$id]);
-        $payments = query_all('SELECT * FROM payments WHERE invoice_id = ? ORDER BY id DESC', [$id]);
+        $details = query_all('SELECT * FROM invoice_details WHERE invoice_no = ? ORDER BY id ASC', [$invNo]);
+        $payments = query_all('SELECT * FROM payments WHERE invoice_no = ? ORDER BY id DESC', [$invNo]);
         json_ok(['invoice' => $invoice, 'details' => $details, 'payments' => $payments]);
     }
 
     if ($action === 'pay_balance') {
-        $invoiceId = (int)($body['invoice_id'] ?? 0);
+        $invNo = trim((string)($body['invoice_no'] ?? $body['invoice_id'] ?? ''));
         $amount = (float)($body['amount'] ?? 0);
         $mode = trim((string)($body['payment_mode'] ?? 'UPI'));
         $ref = trim((string)($body['reference_no'] ?? ('REF-' . substr((string)time(), -6))));
 
-        $inv = query_one('SELECT * FROM invoices WHERE id = ? AND org_id = ? AND account_id = ?', [$invoiceId, $oid, $acctId]);
+        $inv = query_one('SELECT * FROM all_invoices WHERE invoice_no = ? AND LOWER(customer_name) = LOWER(?)', [$invNo, $custName]);
         if (!$inv) {
             json_err('Invoice not found.');
         }
 
-        $balance = max(0.0, round((float)$inv['grand_total'] - (float)$inv['paid_amount'], 2));
+        $balance = max(0.0, round((float)$inv['invoice_balance'], 2));
         if ($balance <= 0) {
             json_err('This invoice is already fully paid.');
         }
@@ -244,24 +278,28 @@ try {
             json_err("Enter an amount between 1 and ₹$balance.");
         }
 
-        $newPaid = round((float)$inv['paid_amount'] + $amount, 2);
-        $newStatus = $newPaid >= (float)$inv['grand_total'] ? 'Paid' : 'Partial';
+        $newBalance = max(0.0, round($balance - $amount, 2));
+        $newStatus = $newBalance <= 0.01 ? 'Paid' : 'Partial';
         $payNo = 'PAY-' . date('y') . '-' . random_int(1000, 8999);
 
-        with_transaction(function (PDO $pdo) use ($oid, $acctId, $invoiceId, $payNo, $amount, $mode, $ref, $customer, $body, $newPaid, $newStatus) {
+        with_transaction(function (PDO $pdo) use ($oid, $acctId, $invNo, $payNo, $amount, $mode, $ref, $customer, $body, $newBalance, $newStatus) {
             tx_exec_run(
                 $pdo,
-                "INSERT INTO payments (org_id, account_id, invoice_id, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes)
+                "INSERT INTO payments (org_id, account_id, invoice_no, payment_no, payment_date, amount, payment_mode, reference_no, paid_by_name, status, notes)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Completed', ?)",
-                [$oid, $acctId, $invoiceId, $payNo, date('Y-m-d'), $amount, $mode, $ref, $customer['full_name'], (string)($body['notes'] ?? 'Customer portal balance payment')]
+                [$oid, $acctId, $invNo, $payNo, date('Y-m-d'), $amount, $mode, $ref, $customer['full_name'], (string)($body['notes'] ?? 'Customer portal balance payment')]
             );
-            tx_exec_run($pdo, 'UPDATE invoices SET paid_amount = ?, status = ? WHERE id = ?', [$newPaid, $newStatus, $invoiceId]);
+            tx_exec_run(
+                $pdo,
+                'UPDATE all_invoices SET invoice_balance = ?, invoice_status = ?, updated_by = ?, updated_at = NOW() WHERE invoice_no = ?',
+                [$newBalance, $newStatus, $customer['user_name'], $invNo]
+            );
         });
 
-        log_audit($oid, null, $customer['full_name'], 'Invoices', "Customer Paid ₹$amount", 'Invoice', $inv['invoice_no'], "$payNo via $mode ($ref)");
+        log_audit($oid, null, $customer['full_name'], 'Invoices', "Customer Paid ₹$amount", 'Invoice', $invNo, "$payNo via $mode ($ref)");
         $amtStr = inr_fmt($amount);
-        notify_org($oid, $customer['acct_name'], "Payment Received: $payNo", "{$customer['acct_name']} paid $amtStr towards {$inv['invoice_no']}.", 'Payments', '/invoices');
-        json_ok(['payment_no' => $payNo, 'status' => $newStatus, 'paid_amount' => $newPaid]);
+        notify_org($oid, $custName, "Payment Received: $payNo", "$custName paid $amtStr towards $invNo.", 'Payments', '/invoices');
+        json_ok(['payment_no' => $payNo, 'status' => $newStatus, 'invoice_balance' => $newBalance]);
     }
 
     if ($action === 'ticket_create') {
@@ -277,14 +315,14 @@ try {
         $res = exec_run(
             "INSERT INTO support_tickets (org_id, account_id, customer_id, ticket_no, subject, category, caseno, invoice_no, customer_name, priority, status, sla_due, description)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Open', ?, ?)",
-            [$oid, $acctId, $customer['id'], $tktNo, $subject, $body['category'] ?? 'Technical Support', (string)($body['caseno'] ?? ''), (string)($body['invoice_no'] ?? ''), $customer['acct_name'], $prio, $sla, $desc]
+            [$oid, $acctId, $customer['id'], $tktNo, $subject, $body['category'] ?? 'Technical Support', (string)($body['caseno'] ?? ''), (string)($body['invoice_no'] ?? ''), $custName, $prio, $sla, $desc]
         );
         $tktId = $res['insertId'];
         if ($desc !== '') {
             exec_run('INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message) VALUES (?, ?, ?, ?, ?)', [$oid, $tktId, 'customer', $customer['full_name'], $desc]);
         }
         log_audit($oid, null, $customer['full_name'], 'Support', 'Raised Ticket', 'Ticket', $tktNo, $subject);
-        notify_org($oid, $customer['acct_name'], "New Ticket $tktNo", "{$customer['acct_name']}: $subject", 'Support', '/invoices?tab=tickets');
+        notify_org($oid, $custName, "New Ticket $tktNo", "$custName: $subject", 'Support', '/invoices?tab=tickets');
         json_ok(['id' => $tktId, 'ticket_no' => $tktNo]);
     }
 
@@ -310,7 +348,7 @@ try {
         }
         exec_run('INSERT INTO ticket_replies (org_id, ticket_id, sender_type, sender_name, message) VALUES (?, ?, ?, ?, ?)', [$oid, $ticketId, 'customer', $customer['full_name'], $msg]);
         exec_run('UPDATE support_tickets SET updated_at = NOW() WHERE id = ?', [$ticketId]);
-        notify_org($oid, $customer['acct_name'], "Reply on {$ticket['ticket_no']}", $msg, 'Support', '/invoices?tab=tickets');
+        notify_org($oid, $custName, "Reply on {$ticket['ticket_no']}", $msg, 'Support', '/invoices?tab=tickets');
         json_ok();
     }
 

@@ -11,7 +11,8 @@ try {
     $ver = $pdo->query('SELECT VERSION() AS mysql_version, DATABASE() AS active_db')->fetch();
     $tbl = $pdo->query('SELECT COUNT(*) AS tables_count FROM information_schema.tables WHERE table_schema = DATABASE()')->fetch();
     $st = $pdo->query('SELECT COUNT(*) AS staff_count FROM staff')->fetch();
-    $cu = $pdo->query('SELECT COUNT(*) AS customer_count FROM customer_users')->fetch();
+    $cu = $pdo->query("SELECT COUNT(*) AS customer_count FROM all_users WHERE LOWER(role) = 'customer'")->fetch();
+    $inv = $pdo->query('SELECT COUNT(*) AS invoices_count FROM all_invoices')->fetch();
 
     json_out([
         'ok' => true,
@@ -30,6 +31,7 @@ try {
         'tables_count' => (int)($tbl['tables_count'] ?? 0),
         'staff_count' => (int)($st['staff_count'] ?? 0),
         'customer_count' => (int)($cu['customer_count'] ?? 0),
+        'invoices_count' => (int)($inv['invoices_count'] ?? 0),
     ]);
 } catch (Throwable $e) {
     $info = format_db_error($e);

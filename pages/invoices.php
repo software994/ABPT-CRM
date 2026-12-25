@@ -123,7 +123,7 @@ render_shell_start($ctx, '/invoices', 'Invoices & Tickets');
             '<td class="text-right fw-700">' + ABPT.inr(i.grand_total) + '</td>' +
             '<td class="text-right ' + (bal > 0 ? 'text-red fw-700' : 'text-green') + '">' + ABPT.inr(bal) + '</td>' +
             '<td><span class="jstatus-pill ' + stPill + '">' + ABPT.esc(i.status) + '</span></td>' +
-            '<td class="text-right">' + (bal > 0 ? '<button type="button" class="btn-emerald btn-sm" onclick="recordBalancePayment(' + i.id + ', ' + bal + ')">Mark Balance Paid</button>' : 'Settled') + '</td>' +
+            '<td class="text-right">' + (bal > 0 ? '<button type="button" class="btn-emerald btn-sm" onclick="recordBalancePayment(' + ABPT.esc(JSON.stringify(i.invoice_no || i.id)) + ', ' + bal + ')">Mark Balance Paid</button>' : 'Settled') + '</td>' +
           '</tr>';
         }).join('') : '<tr><td colspan="10" class="text-muted" style="text-align:center;padding:28px;">No invoices yet.</td></tr>') +
         '</tbody></table></div>';
@@ -182,10 +182,10 @@ render_shell_start($ctx, '/invoices', 'Invoices & Tickets');
     loadInvoices();
   }
 
-  async function recordBalancePayment(invId, bal) {
+  async function recordBalancePayment(invNo, bal) {
     const d = await ABPT.api('/api/invoices', {
       method: 'POST',
-      body: { action: 'record_payment', invoice_id: invId, amount: bal, payment_mode: 'NEFT / RTGS' },
+      body: { action: 'record_payment', invoice_no: invNo, invoice_id: invNo, amount: bal, payment_mode: 'NEFT / RTGS' },
     });
     if (d.ok) {
       ABPT.toast('Recorded ' + d.payment_no);

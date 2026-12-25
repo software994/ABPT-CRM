@@ -18,25 +18,20 @@ try {
     $body = read_json_body();
 
     if ($customer) {
-        $fields = [];
-        $vals = [];
+        $prefs = read_ui_prefs_cookie();
+        $changed = false;
         foreach (['theme_key', 'custom_primary', 'custom_accent', 'custom_sidebar', 'header_layout', 'font_scale'] as $k) {
             if (array_key_exists($k, $body)) {
-                $fields[] = "$k = ?";
-                $vals[] = (string)$body[$k];
+                $prefs[$k] = (string)$body[$k];
+                $customer[$k] = (string)$body[$k];
+                $changed = true;
             }
         }
-        if (empty($fields)) {
+        if (!$changed) {
             json_err('No preference fields supplied.');
         }
-        $vals[] = $customer['id'];
-        exec_run('UPDATE customer_users SET ' . implode(', ', $fields) . ' WHERE id = ?', $vals);
-        $updatedCust = query_one(
-            'SELECT cu.*, a.acct_code, a.acct_name, a.gstin, a.city, a.credit_limit FROM customer_users cu JOIN accounts a ON a.id = cu.account_id WHERE cu.id = ?',
-            [$customer['id']]
-        );
-        unset($updatedCust['password_hash']);
-        json_ok(['customer' => $updatedCust]);
+        write_ui_prefs_cookie($prefs);
+        json_ok(['customer' => $customer]);
     }
 
     $fields = [];

@@ -261,10 +261,10 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
     renderCustPortal();
   }
 
-  function startPay(invId) {
-    const inv = (custData.invoices || []).find((i) => Number(i.id) === Number(invId));
+  function startPay(invNo) {
+    const inv = (custData.invoices || []).find((i) => String(i.invoice_no || i.id) === String(invNo));
     if (!inv) return;
-    activePayInvId = inv.id;
+    activePayInvId = inv.invoice_no || inv.id;
     const bal = Math.max(0, Math.round((Number(inv.grand_total) - Number(inv.paid_amount)) * 100) / 100);
     document.getElementById('pbTitle').textContent = 'Pay Balance — ' + inv.invoice_no;
     document.getElementById('pbHint').innerHTML = 'Remaining Balance: <strong class="text-red">' + ABPT.inr(bal) + '</strong> (supports full or partial payment)';
@@ -280,8 +280,8 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
     document.getElementById('newTktModal').style.display = 'flex';
   }
 
-  async function openInvoice(id) {
-    const d = await ABPT.api('/api/customer', { method: 'POST', body: { action: 'invoice_detail', id } });
+  async function openInvoice(invNo) {
+    const d = await ABPT.api('/api/customer', { method: 'POST', body: { action: 'invoice_detail', invoice_no: invNo, id: invNo } });
     if (!d.ok) return;
     const inv = d.invoice;
     const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
@@ -295,7 +295,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
     const payBtn = document.getElementById('ciPayBtn');
     if (bal > 0) {
       payBtn.style.display = 'inline-flex';
-      payBtn.onclick = () => { document.getElementById('custInvModal').style.display = 'none'; startPay(inv.id); };
+      payBtn.onclick = () => { document.getElementById('custInvModal').style.display = 'none'; startPay(inv.invoice_no || inv.id); };
     } else {
       payBtn.style.display = 'none';
     }
@@ -393,7 +393,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
       const recentInvRows = invoices.map((inv) => {
         const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
         return '<tr>' +
-          '<td><button type="button" class="record-link" onclick="openInvoice(' + inv.id + ')">' + ABPT.esc(inv.invoice_no) + '</button></td>' +
+          '<td><button type="button" class="record-link" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">' + ABPT.esc(inv.invoice_no) + '</button></td>' +
           '<td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td>' +
           '<td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td>' +
           '<td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + (bal > 0 ? '<div class="fs-11 text-red">Due: ' + ABPT.inr(bal) + '</div>' : '') + '</td>' +
@@ -575,7 +575,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
           '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th class="text-right">Sub Total (Without GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th class="text-right">Action</th></tr></thead><tbody>' +
           invoices.map((inv) => {
             const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-            return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><button type="button" class="record-link" onclick="openInvoice(' + inv.id + ')">' + ABPT.esc(inv.invoice_no) + '</button></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td class="text-right">' + (bal > 0 ? '<button type="button" class="jblue-button btn-sm" onclick="startPay(' + inv.id + ')">Pay Balance</button>' : '<span class="jstatus-pill pill-cyan">Paid</span>') + '</td></tr>';
+            return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><button type="button" class="record-link" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">' + ABPT.esc(inv.invoice_no) + '</button></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td class="text-right">' + (bal > 0 ? '<button type="button" class="jblue-button btn-sm" onclick="startPay(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">Pay Balance</button>' : '<span class="jstatus-pill pill-cyan">Paid</span>') + '</td></tr>';
           }).join('') +
           '</tbody></table></div>' +
         '</div>' +
@@ -664,12 +664,12 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
       el.innerHTML = '<div class="table-wrap"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th class="text-right">Sub Total (Excl. GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th>Status</th><th class="text-right">Actions</th></tr></thead><tbody>' +
         invoices.map((inv) => {
           const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><button type="button" class="record-link" onclick="openInvoice(' + inv.id + ')">' + ABPT.esc(inv.invoice_no) + '</button></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right"><div class="flex gap-6" style="justify-content:flex-end;"><button type="button" class="jblue-outline-button btn-sm" onclick="openInvoice(' + inv.id + ')">View / Print</button>' + (bal > 0 ? '<button type="button" class="jblue-button btn-sm" onclick="startPay(' + inv.id + ')">Pay Balance</button>' : '') + '</div></td></tr>';
+          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><button type="button" class="record-link" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">' + ABPT.esc(inv.invoice_no) + '</button></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right"><div class="flex gap-6" style="justify-content:flex-end;"><button type="button" class="jblue-outline-button btn-sm" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">View / Print</button>' + (bal > 0 ? '<button type="button" class="jblue-button btn-sm" onclick="startPay(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">Pay Balance</button>' : '') + '</div></td></tr>';
         }).join('') +
         '</tbody></table></div>';
     } else if (tab === 'payments') {
       const dueBtns = invoices.filter((i) => Number(i.grand_total) - Number(i.paid_amount) > 0).map((inv) => (
-        '<button type="button" class="jblue-button" onclick="startPay(' + inv.id + ')">Pay ' + ABPT.esc(inv.invoice_no) + ' (' + ABPT.inr(Number(inv.grand_total) - Number(inv.paid_amount)) + ')</button>'
+        '<button type="button" class="jblue-button" onclick="startPay(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">Pay ' + ABPT.esc(inv.invoice_no) + ' (' + ABPT.inr(Number(inv.grand_total) - Number(inv.paid_amount)) + ')</button>'
       )).join('');
       el.innerHTML =
         '<div class="card card-body mb-12 flex-between flex-wrap gap-8" style="background:#f8fbff;">' +
@@ -701,6 +701,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
       method: 'POST',
       body: {
         action: 'pay_balance',
+        invoice_no: activePayInvId,
         invoice_id: activePayInvId,
         amount: Number(document.getElementById('pbAmount').value),
         payment_mode: document.getElementById('pbMode').value,

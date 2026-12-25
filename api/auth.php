@@ -58,23 +58,19 @@ try {
             json_ok(['user' => $user, 'customer' => null, 'org' => $org, 'user_type' => 'staff']);
         }
 
-        $cust = query_one('SELECT * FROM customer_users WHERE LOWER(email) = LOWER(?) LIMIT 1', [$email]);
+        $cust = query_one("SELECT * FROM all_users WHERE LOWER(user_name) = LOWER(?) AND LOWER(role) IN ('customer','client') LIMIT 1", [$email]);
         if ($cust) {
-            if (!verify_password_abpt($password, $cust['password_hash'])) {
+            if (!verify_password_abpt($password, $cust['user_pwd'])) {
                 json_err('Invalid email or password.', 401);
             }
-            if (!(int)$cust['is_active']) {
+            if (!in_array(strtolower(trim((string)$cust['user_status'])), ['active', '1', 'yes', 'enabled'], true)) {
                 json_err('Customer portal access is disabled.', 403);
             }
 
-            $token = create_customer_session_token((int)$cust['org_id'], (int)$cust['id']);
-            log_audit((int)$cust['org_id'], null, $cust['full_name'], 'CustomerPortal', 'Customer Login', 'Customer', $cust['email']);
+            $token = create_customer_session_token((int)$cust['org_id'], (int)$cust['user_id']);
+            $fullCust = build_customer_profile($cust);
+            log_audit((int)$cust['org_id'], null, $fullCust['full_name'] ?? $cust['user_name'], 'CustomerPortal', 'Customer Login', 'Customer', $cust['user_name']);
 
-            $fullCust = query_one(
-                'SELECT cu.*, a.acct_code, a.acct_name, a.gstin, a.city, a.credit_limit FROM customer_users cu JOIN accounts a ON a.id = cu.account_id WHERE cu.id = ?',
-                [$cust['id']]
-            );
-            unset($fullCust['password_hash']);
             $org = query_one('SELECT * FROM organizations WHERE id = ?', [$cust['org_id']]);
             set_session_cookie($token);
             json_ok(['user' => null, 'customer' => $fullCust, 'org' => $org, 'user_type' => 'customer']);
@@ -94,7 +90,7 @@ try {
         }
 
         $dupStaff = query_one('SELECT id FROM staff WHERE LOWER(email) = LOWER(?)', [$email]);
-        $dupCust = query_one('SELECT id FROM customer_users WHERE LOWER(email) = LOWER(?)', [$email]);
+        $dupCust = query_one('SELECT user_id FROM all_users WHERE LOWER(user_name) = LOWER(?)', [$email]);
         if ($dupStaff || $dupCust) {
             json_err('An account with this email already exists.');
         }

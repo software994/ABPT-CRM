@@ -202,23 +202,21 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
 
   function buildMonthlyBarChartSvg(monthly) {
     if (!monthly.length) {
-      return '<div class="text-muted fs-12" style="padding:28px;text-align:center;">No billing data yet.</div>';
+      return '<div class="text-muted fs-12" style="padding:28px;text-align:center;">No business volume data yet.</div>';
     }
     const maxVal = Math.max(1, ...monthly.map((m) => Number(m.billed || 0)));
     const w = 620;
-    const h = 176;
-    const leftPad = 50;
-    const rightPad = 16;
+    const h = 178;
+    const leftPad = 52;
+    const rightPad = 18;
     const usableW = w - leftPad - rightPad;
     const baseY = 142;
-    const chartH = 112;
+    const chartH = 110;
     const slotW = usableW / monthly.length;
-    const barW = Math.min(34, Math.max(14, Math.floor((slotW * 0.56) / 3)));
-    const gap = Math.max(4, Math.round(barW * 0.25));
-    const groupW = barW * 3 + gap * 2;
+    const barW = Math.min(76, Math.max(26, Math.floor(slotW * 0.42)));
     const fmtK = (v) => {
       const n = Number(v || 0);
-      if (n <= 0) return '';
+      if (n <= 0) return '₹0';
       if (n >= 100000) return '₹' + (n / 100000).toFixed(1).replace(/\.0$/, '') + 'L';
       if (n >= 1000) return '₹' + Math.round(n / 1000) + 'k';
       return '₹' + Math.round(n);
@@ -226,25 +224,17 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
 
     const bars = monthly.map((m, idx) => {
       const centerX = leftPad + idx * slotW + slotW / 2;
-      const gx = Math.round(centerX - groupW / 2);
+      const x = Math.round(centerX - barW / 2);
       const bVal = Number(m.billed || 0);
-      const pVal = Number(m.paid || 0);
-      const balVal = Number(m.balance || 0);
-      const bH = bVal > 0 ? Math.max(4, Math.round((bVal / maxVal) * chartH)) : 0;
-      const pH = pVal > 0 ? Math.max(4, Math.round((pVal / maxVal) * chartH)) : 0;
-      const balH = balVal > 0 ? Math.max(4, Math.round((balVal / maxVal) * chartH)) : 0;
-      const x1 = gx;
-      const x2 = gx + barW + gap;
-      const x3 = gx + (barW + gap) * 2;
+      const bH = bVal > 0 ? Math.max(5, Math.round((bVal / maxVal) * chartH)) : 0;
+      const lblText = monthly.length <= 4 ? ABPT.inr(bVal) : fmtK(bVal);
       return (
         '<g>' +
-          (bH > 0 ? '<rect x="' + x1 + '" y="' + (baseY - bH) + '" width="' + barW + '" height="' + bH + '" rx="3" fill="#0ca1f6"><title>Billed: ' + ABPT.inr(bVal) + '</title></rect>' : '<rect x="' + x1 + '" y="' + (baseY - 2) + '" width="' + barW + '" height="2" rx="1" fill="#cbd5e1"><title>Billed: ₹0</title></rect>') +
-          (pH > 0 ? '<rect x="' + x2 + '" y="' + (baseY - pH) + '" width="' + barW + '" height="' + pH + '" rx="3" fill="#2ca189"><title>Paid: ' + ABPT.inr(pVal) + '</title></rect>' : '<rect x="' + x2 + '" y="' + (baseY - 2) + '" width="' + barW + '" height="2" rx="1" fill="#cbd5e1"><title>Paid: ₹0</title></rect>') +
-          (balH > 0 ? '<rect x="' + x3 + '" y="' + (baseY - balH) + '" width="' + barW + '" height="' + balH + '" rx="3" fill="#dd4e5a"><title>Balance: ' + ABPT.inr(balVal) + '</title></rect>' : '<rect x="' + x3 + '" y="' + (baseY - 2) + '" width="' + barW + '" height="2" rx="1" fill="#cbd5e1"><title>Balance: ₹0</title></rect>') +
-          (bH > 0 ? '<text x="' + (x1 + barW / 2) + '" y="' + (baseY - bH - 4) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0369a1">' + fmtK(bVal) + '</text>' : '') +
-          (pH > 0 ? '<text x="' + (x2 + barW / 2) + '" y="' + (baseY - pH - 4) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">' + fmtK(pVal) + '</text>' : '') +
-          (balH > 0 ? '<text x="' + (x3 + barW / 2) + '" y="' + (baseY - balH - 4) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b91c1c">' + fmtK(balVal) + '</text>' : '') +
-          '<text x="' + centerX + '" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">' + ABPT.esc(m.month) + '</text>' +
+          (bH > 0
+            ? '<rect x="' + x + '" y="' + (baseY - bH) + '" width="' + barW + '" height="' + bH + '" rx="4" fill="url(#abptBizGrad)"><title>' + ABPT.esc(m.month) + ' Business: ' + ABPT.inr(bVal) + '</title></rect>'
+            : '<rect x="' + x + '" y="' + (baseY - 3) + '" width="' + barW + '" height="3" rx="1.5" fill="#cbd5e1"><title>' + ABPT.esc(m.month) + ' Business: ₹0</title></rect>') +
+          '<text x="' + centerX + '" y="' + (bH > 0 ? (baseY - bH - 6) : (baseY - 8)) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (bH > 0 ? '#062B5B' : '#64748b') + '">' + ABPT.esc(lblText) + '</text>' +
+          '<text x="' + centerX + '" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">' + ABPT.esc(m.month) + '</text>' +
         '</g>'
       );
     }).join('');
@@ -257,7 +247,8 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
              '<text x="' + (leftPad - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="9.5" fill="#64748b">' + lbl + '</text>';
     }).join('');
 
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:195px;display:block;">' + gridLines + bars + '</svg>';
+    const defs = '<defs><linearGradient id="abptBizGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ca1f6"/><stop offset="100%" stop-color="#00478F"/></linearGradient></defs>';
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:195px;display:block;">' + defs + gridLines + bars + '</svg>';
   }
 
   function setOrderPieMode(m) {
@@ -357,11 +348,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
         '</div>' +
         '<div class="card-body" style="padding:8px 12px;">' +
           '<div class="flex-between fs-11 mb-4">' +
-            '<div class="flex gap-12">' +
-              '<span class="flex-center"><span style="width:8px;height:8px;background:#0ca1f6;display:inline-block;"></span> Billed</span>' +
-              '<span class="flex-center"><span style="width:8px;height:8px;background:#2ca189;display:inline-block;"></span> Paid</span>' +
-              '<span class="flex-center"><span style="width:8px;height:8px;background:#dd4e5a;display:inline-block;"></span> Balance</span>' +
-            '</div>' +
+            '<span class="flex-center"><span style="width:9px;height:9px;border-radius:2px;background:#00478F;display:inline-block;"></span> Total Business Value (&#8377;)</span>' +
             '<span class="jstatus-pill pill-info">' + ABPT.esc(periodBadgeText) + '</span>' +
           '</div>' +
           buildMonthlyBarChartSvg(periodBars) +

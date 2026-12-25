@@ -139,13 +139,29 @@ $custUtilityHtml = ob_get_clean();
   </div>
 </div>
 
-<!-- INVOICE DETAIL MODAL -->
+<!-- INVOICE DETAIL MODAL (PDF VIEW) -->
+<style>
+  @media print {
+    .app-shell, #abptGlobalHelpWrap, .modal-head, .modal-foot, #abptToastContainer { display: none !important; }
+    #custInvModal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
+    #custInvModal .modal-card { width: 100% !important; max-width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; }
+    #custInvModal .modal-body { padding: 0 !important; overflow: visible !important; }
+  }
+  .pdf-sheet { background: #fff; border: 1px solid #cbd5e1; border-radius: 4px; padding: 20px 22px; color: #0f172a; font-size: 12px; }
+  .pdf-icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    padding: 4px 8px; border-radius: 4px; border: 1px solid rgba(221, 78, 90, 0.35);
+    background: #fff5f6; color: #c81e31; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .pdf-icon-btn:hover { background: #dd4e5a; color: #fff; border-color: #dd4e5a; }
+</style>
 <div id="custInvModal" class="modal-backdrop" style="display:none;">
-  <div class="modal-card wide">
-    <div class="modal-head"><h3 id="ciTitle">Invoice</h3><button type="button" class="modal-close" onclick="document.getElementById('custInvModal').style.display='none'">&times;</button></div>
-    <div id="ciBody" class="modal-body"></div>
+  <div class="modal-card wide" style="width:860px;">
+    <div class="modal-head"><h3 id="ciTitle">Invoice PDF</h3><button type="button" class="modal-close" onclick="document.getElementById('custInvModal').style.display='none'">&times;</button></div>
+    <div id="ciBody" class="modal-body" style="background:#f8fafc;"></div>
     <div class="modal-foot">
-      <button type="button" class="jblue-outline-button" onclick="window.print()"><?= icon_svg('printer', 12) ?> Print</button>
+      <button type="button" class="jblue-button" onclick="window.print()"><?= icon_svg('printer', 12) ?> Print / Save as PDF</button>
+      <button type="button" class="jblue-outline-button" onclick="document.getElementById('custInvModal').style.display='none'">Close</button>
     </div>
   </div>
 </div>
@@ -191,6 +207,10 @@ $custUtilityHtml = ob_get_clean();
 
 <script>
   const CUST_ACCT_NAME = <?= json_encode($customer['acct_name']) ?>;
+  const CUST_ACCT_GSTIN = <?= json_encode($customer['gstin'] ?? '') ?>;
+  const CUST_ACCT_CITY = <?= json_encode($customer['city'] ?? '') ?>;
+  const SELLER_ORG_NAME = <?= json_encode($org['company_name'] ?? 'A B Process Tech') ?>;
+  const SELLER_ORG_GSTIN = <?= json_encode($org['gstin'] ?? '') ?>;
   const CUST_HEADER_LAYOUT = <?= json_encode($customer['header_layout'] ?? 'horizontal') ?>;
   const CHART_COLORS = ['#044c9d', '#0ca1f6', '#2ca189', '#ffb822', '#706fd3', '#dd4e5a', '#00c5dc'];
   let custData = null;
@@ -326,18 +346,84 @@ $custUtilityHtml = ob_get_clean();
     document.getElementById('newTktModal').style.display = 'flex';
   }
 
+  function setInvFilter(updates) {
+    ABPT.replaceQuery(Object.assign({ tab: 'invoices' }, updates), '/customer');
+    renderCustPortal();
+  }
+
+  function pdfIconBtnHtml(invNo) {
+    return '<button type="button" class="pdf-icon-btn" title="Open Invoice PDF" onclick="openInvoice(' + ABPT.esc(JSON.stringify(invNo)) + ')">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h1.5a1.5 1.5 0 0 0 0-3H9v5"/><path d="M14 12v5"/><path d="M17 12v5h1.5a1.5 1.5 0 0 0 0-3H17"/></svg>' +
+      '<span>PDF</span>' +
+    '</button>';
+  }
+
   async function openInvoice(invNo) {
     const d = await ABPT.api('/api/customer', { method: 'POST', body: { action: 'invoice_detail', invoice_no: invNo, id: invNo } });
     if (!d.ok) return;
     const inv = d.invoice;
-    const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-    document.getElementById('ciTitle').textContent = 'Invoice ' + inv.invoice_no;
+    const sub = Number(inv.subtotal ?? inv.invoice_subtotal ?? 0);
+    const grand = Number(inv.grand_total ?? inv.invoice_total ?? 0);
+    const gstAmt = Math.max(0, Math.round((grand - sub) * 100) / 100);
+    const paid = Number(inv.paid_amount ?? 0);
+    const bal = Math.max(0, Number(inv.balance_amount ?? (grand - paid)));
+    const st = String(inv.status || inv.invoice_status || 'Unpaid');
+    const stColor = st === 'Paid' ? '#15803d' : (st === 'Partial' ? '#b45309' : '#b91c1c');
+    const stBg = st === 'Paid' ? '#dcfce7' : (st === 'Partial' ? '#fef3c7' : '#fee2e2');
+
+    document.getElementById('ciTitle').textContent = 'Tax Invoice — ' + inv.invoice_no;
     document.getElementById('ciBody').innerHTML =
-      '<div class="flex-between mb-12"><div><strong>' + ABPT.esc(inv.customer_name) + '</strong><div class="fs-11 text-muted">Case: ' + ABPT.esc(inv.caseno || '-') + ' &bull; Due: ' + ABPT.esc(inv.due_date) + '</div></div><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></div>' +
-      '<table class="crm-table mb-12"><thead><tr><th>Code</th><th>Item</th><th>HSN</th><th>Qty</th><th>Rate</th><th>GST</th><th class="text-right">Total</th></tr></thead><tbody>' +
-      (d.details || []).map((ln) => '<tr><td><code>' + ABPT.esc(ln.item_code) + '</code></td><td>' + ABPT.esc(ln.item_name) + '</td><td>' + ABPT.esc(ln.hsn_code) + '</td><td>' + ln.qty + '</td><td>' + ABPT.inr(ln.unit_price) + '</td><td>' + ln.gst_rate + '%</td><td class="text-right fw-700">' + ABPT.inr(ln.line_total) + '</td></tr>').join('') +
-      '</tbody></table>' +
-      '<div class="text-right"><div>Grand Total: <strong>' + ABPT.inr(inv.grand_total) + '</strong> &bull; Paid: <strong class="text-green">' + ABPT.inr(inv.paid_amount) + '</strong></div><div class="fw-700 text-red mt-4" style="font-size:15px;">Balance Due: ' + ABPT.inr(bal) + '</div></div>';
+      '<div class="pdf-sheet">' +
+        '<div class="flex-between" style="border-bottom:2px solid #062B5B;padding-bottom:12px;margin-bottom:14px;align-items:flex-start;">' +
+          '<div>' +
+            '<div style="font-size:18px;font-weight:800;color:#062B5B;letter-spacing:-0.01em;">' + ABPT.esc(SELLER_ORG_NAME) + '</div>' +
+            (SELLER_ORG_GSTIN ? '<div class="fs-11 text-muted">GSTIN: <strong>' + ABPT.esc(SELLER_ORG_GSTIN) + '</strong></div>' : '') +
+            '<div class="fs-11 text-muted">Industrial Process Systems &amp; Instrumentation</div>' +
+          '</div>' +
+          '<div class="text-right">' +
+            '<div style="font-size:15px;font-weight:800;color:#062B5B;letter-spacing:0.06em;">TAX INVOICE</div>' +
+            '<div class="fs-12 fw-700 mt-4">' + ABPT.esc(inv.invoice_no) + '</div>' +
+            '<span style="display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;font-size:10.5px;font-weight:800;background:' + stBg + ';color:' + stColor + ';">' + ABPT.esc(st.toUpperCase()) + '</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="grid-2 mb-12" style="gap:12px;">' +
+          '<div style="border:1px solid #e2e8f0;border-radius:4px;padding:10px 12px;background:#f8fafc;">' +
+            '<div class="fs-11 fw-700 text-muted" style="text-transform:uppercase;margin-bottom:4px;">Billed To</div>' +
+            '<div class="fw-700" style="font-size:13px;color:#062B5B;">' + ABPT.esc(inv.customer_name || CUST_ACCT_NAME) + '</div>' +
+            (CUST_ACCT_CITY ? '<div class="fs-11 text-muted mt-4">Location: ' + ABPT.esc(CUST_ACCT_CITY) + '</div>' : '') +
+            (CUST_ACCT_GSTIN ? '<div class="fs-11 text-muted">GSTIN: <code>' + ABPT.esc(CUST_ACCT_GSTIN) + '</code></div>' : '') +
+          '</div>' +
+          '<div style="border:1px solid #e2e8f0;border-radius:4px;padding:10px 12px;background:#f8fafc;">' +
+            '<div class="fs-11 fw-700 text-muted" style="text-transform:uppercase;margin-bottom:4px;">Invoice Details</div>' +
+            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Invoice Date:</span><strong>' + ABPT.esc(inv.invoice_date || '-') + '</strong></div>' +
+            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Due Date:</span><strong>' + ABPT.esc(inv.due_date || '-') + '</strong></div>' +
+            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Customer PO No:</span><code>' + ABPT.esc(inv.customer_po_no || inv.po_no || '-') + '</code></div>' +
+            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Case No / SO No:</span><strong>' + ABPT.esc(inv.caseno || '-') + (inv.so_no ? ' / ' + ABPT.esc(inv.so_no) : '') + '</strong></div>' +
+            (inv.sales_person ? '<div class="flex-between fs-11"><span class="text-muted">Sales Desk:</span><strong>' + ABPT.esc(inv.sales_person) + '</strong></div>' : '') +
+          '</div>' +
+        '</div>' +
+
+        '<table class="crm-table mb-12" style="border:1px solid #cbd5e1;"><thead><tr><th>#</th><th>Item Code</th><th>Description of Goods / Services</th><th>HSN / SAC</th><th class="text-right">Qty</th><th class="text-right">Unit Rate</th><th class="text-right">GST %</th><th class="text-right">Amount (₹)</th></tr></thead><tbody>' +
+        ((d.details || []).length ? (d.details || []).map((ln, i) => (
+          '<tr><td>' + (i + 1) + '</td><td><code>' + ABPT.esc(ln.item_code) + '</code></td><td class="fw-600">' + ABPT.esc(ln.item_name) + '</td><td>' + ABPT.esc(ln.hsn_code || '-') + '</td><td class="text-right">' + ln.qty + '</td><td class="text-right">' + ABPT.inr(ln.unit_price) + '</td><td class="text-right">' + ln.gst_rate + '%</td><td class="text-right fw-700">' + ABPT.inr(ln.line_total) + '</td></tr>'
+        )).join('') : '<tr><td colspan="8" class="text-muted" style="text-align:center;padding:16px;">Consolidated Invoice Entry</td></tr>') +
+        '</tbody></table>' +
+
+        '<div class="flex-between" style="align-items:flex-end;gap:14px;flex-wrap:wrap;border-top:1px solid #e2e8f0;padding-top:12px;">' +
+          '<div class="fs-11 text-muted" style="max-width:340px;">' +
+            '<div class="fw-700 text-dark mb-4">Declaration</div>' +
+            '<div>This is a computer-generated Tax Invoice document from ABPTOne Connect Portal. All amounts are in INR.</div>' +
+          '</div>' +
+          '<div style="min-width:250px;border:1px solid #cbd5e1;border-radius:4px;padding:10px 12px;background:#f8fafc;">' +
+            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Sub Total (Without GST)</span><strong>' + ABPT.inr(sub) + '</strong></div>' +
+            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Total GST</span><strong>' + ABPT.inr(gstAmt) + '</strong></div>' +
+            '<div class="flex-between fs-12 mb-4" style="border-top:1px solid #cbd5e1;padding-top:5px;"><strong>Grand Total</strong><strong style="color:#062B5B;font-size:14px;">' + ABPT.inr(grand) + '</strong></div>' +
+            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Amount Paid</span><strong class="text-green">' + ABPT.inr(paid) + '</strong></div>' +
+            '<div class="flex-between fs-12" style="border-top:1px dashed #cbd5e1;padding-top:5px;"><span class="fw-700">Balance Amount</span><strong class="' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</strong></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
     document.getElementById('custInvModal').style.display = 'flex';
   }
 
@@ -440,7 +526,7 @@ $custUtilityHtml = ob_get_clean();
       const recentInvRows = invoices.map((inv) => {
         const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
         return '<tr>' +
-          '<td><button type="button" class="record-link" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">' + ABPT.esc(inv.invoice_no) + '</button></td>' +
+          '<td><code>' + ABPT.esc(inv.invoice_no) + '</code></td>' +
           '<td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td>' +
           '<td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td>' +
           '<td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + (bal > 0 ? '<div class="fs-11 text-red">Due: ' + ABPT.inr(bal) + '</div>' : '') + '</td>' +
@@ -640,12 +726,47 @@ $custUtilityHtml = ob_get_clean();
         csTimer = setTimeout(() => setCaseFilter({ case_q: v }), 220);
       });
     } else if (tab === 'invoices') {
-      el.innerHTML = '<div class="table-wrap"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th class="text-right">Sub Total (Excl. GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th>Status</th><th class="text-right">Actions</th></tr></thead><tbody>' +
-        invoices.map((inv) => {
+      const sp = ABPT.getQuery();
+      const iq = (sp.get('inv_q') || '').trim().toLowerCase();
+      const filteredInv = invoices.filter((inv) => {
+        if (!iq) return true;
+        const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
+        const hay = [
+          inv.po_no, inv.customer_po_no, inv.invoice_date, inv.invoice_no,
+          inv.caseno, inv.customer_name, CUST_ACCT_NAME, inv.so_no,
+          inv.sales_person, inv.status, inv.subtotal, inv.grand_total, bal
+        ].map((v) => String(v || '')).join(' ').toLowerCase();
+        return hay.includes(iq);
+      });
+
+      el.innerHTML =
+        '<div class="card mb-12">' +
+          '<div class="toolbar" style="border-bottom:none;">' +
+            '<div class="flex-center flex-wrap">' +
+              '<div class="search-box" style="min-width:290px;"><input id="invFilterSearch" placeholder="Search anything (Invoice #, PO #, Case #, Date, Amount, Status)..." value="' + ABPT.esc(sp.get('inv_q') || '') + '" style="padding-left:10px;width:320px;" /></div>' +
+              '<button type="button" class="btn-ghost fs-11" onclick="setInvFilter({inv_q:\'\'})">Reset</button>' +
+            '</div>' +
+            '<span class="page-count-pill">Showing ' + filteredInv.length + ' of ' + invoices.length + ' Invoices</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th class="text-right">Sub Total (Excl. GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th>Status</th><th class="text-right">Action</th></tr></thead><tbody>' +
+        (filteredInv.length ? filteredInv.map((inv) => {
           const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><button type="button" class="record-link" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">' + ABPT.esc(inv.invoice_no) + '</button></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right"><button type="button" class="jblue-outline-button btn-sm" onclick="openInvoice(' + ABPT.esc(JSON.stringify(inv.invoice_no || inv.id)) + ')">View / Print</button></td></tr>';
-        }).join('') +
+          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><code>' + ABPT.esc(inv.invoice_no) + '</code></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right">' + pdfIconBtnHtml(inv.invoice_no || inv.id) + '</td></tr>';
+        }).join('') : '<tr><td colspan="10" class="text-muted" style="text-align:center;padding:28px;">No invoices match your search.</td></tr>') +
         '</tbody></table></div>';
+
+      const invInp = document.getElementById('invFilterSearch');
+      if (document.activeElement !== invInp && (sp.get('inv_q') || '')) {
+        invInp.focus();
+        invInp.setSelectionRange(invInp.value.length, invInp.value.length);
+      }
+      let invTimer = null;
+      invInp.addEventListener('input', function () {
+        clearTimeout(invTimer);
+        const v = this.value;
+        invTimer = setTimeout(() => setInvFilter({ inv_q: v }), 220);
+      });
     } else if (tab === 'profile') {
       const cust = custData.customer || {};
       el.innerHTML =

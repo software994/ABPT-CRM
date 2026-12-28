@@ -114,7 +114,7 @@ try {
     $custName = (string)($customer['acct_name'] ?: $customer['user_name']);
     $custUser = (string)$customer['user_name'];
 
-    $buildOrdersMeta = static function () use ($oid, $custName): array {
+    $buildOrdersMeta = static function () use ($oid, $custName, $custUser): array {
         $pdo = ensure_db();
         $colsRaw = $pdo->query("SHOW COLUMNS FROM all_orders")->fetchAll();
         $colMap = [];

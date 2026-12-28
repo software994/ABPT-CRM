@@ -3,6 +3,88 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/auth.php';
 
+function build_so_pdf_candidates(array $invoice): array
+{
+    $base = rtrim(SO_PDF_BASE_PATH, '/') . '/';
+    $soNo = trim((string)($invoice['so_no'] ?? ''));
+    $invNo = trim((string)($invoice['invoice_no'] ?? ''));
+    $urls = [];
+    foreach ([$soNo, $invNo] as $raw) {
+        if ($raw === '') {
+            continue;
+        }
+        $clean = preg_replace('/[^A-Za-z0-9_\-]/', '_', $raw);
+        if ($clean !== '') {
+            $urls[] = $base . rawurlencode($clean . '.pdf');
+        }
+        if ($raw !== $clean) {
+            $urls[] = $base . rawurlencode($raw . '.pdf');
+        }
+    }
+    return array_values(array_unique($urls));
+}
+
+function fetch_remote_pdf_info(string $url, bool $withBody = false): array
+{
+    if (function_exists('curl_init')) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => $withBody ? 10 : 4,
+            CURLOPT_NOBODY => !$withBody,
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_USERAGENT => 'ABPTOne-Connect/1.0',
+        ]);
+        $body = curl_exec($ch);
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $ct = strtolower((string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE));
+        curl_close($ch);
+
+        if ($code === 200) {
+            if ($withBody) {
+                if (is_string($body) && str_starts_with($body, '%PDF')) {
+                    return ['ok' => true, 'body' => $body];
+                }
+            } elseif (str_contains($ct, 'pdf') || $ct === 'application/octet-stream') {
+                return ['ok' => true, 'body' => ''];
+            }
+        }
+        // Fallback if server disallows HEAD
+        if (!$withBody && ($code === 405 || $code === 403 || $code === 0)) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_CONNECTTIMEOUT => 3,
+                CURLOPT_TIMEOUT => 4,
+                CURLOPT_RANGE => '0-7',
+                CURLOPT_SSL_VERIFYPEER => true,
+                CURLOPT_USERAGENT => 'ABPTOne-Connect/1.0',
+            ]);
+            $chunk = curl_exec($ch);
+            $rCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if (($rCode === 200 || $rCode === 206) && is_string($chunk) && str_starts_with($chunk, '%PDF')) {
+                return ['ok' => true, 'body' => ''];
+            }
+        }
+        return ['ok' => false, 'body' => ''];
+    }
+
+    $ctx = stream_context_create([
+        'http' => ['method' => $withBody ? 'GET' : 'HEAD', 'timeout' => $withBody ? 10 : 4],
+    ]);
+    $data = @file_get_contents($url, false, $ctx);
+    if ($withBody) {
+        return (is_string($data) && str_starts_with($data, '%PDF')) ? ['ok' => true, 'body' => $data] : ['ok' => false, 'body' => ''];
+    }
+    $headers = isset($http_response_header) && is_array($http_response_header) ? implode("\n", $http_response_header) : '';
+    $ok = preg_match('/^HTTP\/\S+\s+200\b/im', $headers) && stripos($headers, 'pdf') !== false;
+    return ['ok' => (bool)$ok, 'body' => ''];
+}
+
 try {
     $ctx = get_auth_context();
     $customer = $ctx['customer'];
@@ -15,6 +97,38 @@ try {
     $uid = (int)$customer['user_id'];
     $custName = (string)($customer['acct_name'] ?: $customer['user_name']);
     $custUser = (string)$customer['user_name'];
+
+    if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET['pdf'])) {
+        $invNo = trim((string)($_GET['invoice_no'] ?? ''));
+        if ($invNo === '') {
+            http_response_code(400);
+            exit('Missing invoice number.');
+        }
+        $invoice = query_one(
+            "SELECT ai.*
+             FROM all_invoices ai
+             WHERE ai.invoice_no = ?
+               AND (LOWER(ai.customer_name) = LOWER(?) OR (ai.caseno != '' AND ai.caseno IN (SELECT caseno FROM all_orders WHERE org_id = ?)))",
+            [$invNo, $custName, $oid]
+        );
+        if (!$invoice) {
+            http_response_code(404);
+            exit('Invoice not found.');
+        }
+        foreach (build_so_pdf_candidates($invoice) as $candUrl) {
+            $res = fetch_remote_pdf_info($candUrl, true);
+            if ($res['ok']) {
+                $dlName = basename((string)parse_url($candUrl, PHP_URL_PATH)) ?: ($invNo . '.pdf');
+                header('Content-Type: application/pdf');
+                header('Content-Disposition: inline; filename="' . preg_replace('/[^A-Za-z0-9_.\-]/', '_', $dlName) . '"');
+                header('Cache-Control: private, max-age=300');
+                echo $res['body'];
+                exit;
+            }
+        }
+        http_response_code(404);
+        exit('PDF not found at configured SO_PDF_BASE_PATH.');
+    }
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $ongoingCases = query_all(
@@ -282,8 +396,26 @@ try {
             json_err('Invoice not found.', 404);
         }
         $details = query_all('SELECT * FROM invoice_details WHERE invoice_no = ? ORDER BY id ASC', [$invNo]);
+        $pdfCandidates = build_so_pdf_candidates($invoice);
+        $resolvedPdfUrl = $pdfCandidates[0] ?? '';
+        $pdfAvailable = false;
+        foreach ($pdfCandidates as $candUrl) {
+            $chk = fetch_remote_pdf_info($candUrl, false);
+            if ($chk['ok']) {
+                $resolvedPdfUrl = $candUrl;
+                $pdfAvailable = true;
+                break;
+            }
+        }
         log_audit($oid, $uid, $custUser, 'Invoices', 'Viewed Invoice PDF', 'Invoice', $invNo, 'Opened Tax Invoice PDF view');
-        json_ok(['invoice' => $invoice, 'details' => $details]);
+        json_ok([
+            'invoice' => $invoice,
+            'details' => $details,
+            'pdf_url' => $resolvedPdfUrl,
+            'pdf_available' => $pdfAvailable,
+            'pdf_proxy_url' => $pdfAvailable ? app_url('/api/customer?pdf=1&invoice_no=' . rawurlencode($invNo)) : '',
+            'so_pdf_base_path' => SO_PDF_BASE_PATH,
+        ]);
     }
 
     if ($action === 'end_session') {

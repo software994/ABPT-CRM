@@ -89,7 +89,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet" />
   <script>window.APP_BASE = <?= json_encode(APP_BASE) ?>;</script>
-  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228"></script>
+  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228b"></script>
   <style>
     .flex-center { display: flex; align-items: center; gap: 10px; }
     .toast { background: #062B5B; color: #fff; padding: 8px 16px; border-radius: 6px; border-left: 4px solid #0ca1f6; font-size: 12px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }

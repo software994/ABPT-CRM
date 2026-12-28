@@ -160,7 +160,9 @@ $custUtilityHtml = ob_get_clean();
     <div class="modal-head"><h3 id="ciTitle">Invoice PDF</h3><button type="button" class="modal-close" onclick="document.getElementById('custInvModal').style.display='none'">&times;</button></div>
     <div id="ciBody" class="modal-body" style="background:#f8fafc;"></div>
     <div class="modal-foot">
-      <button type="button" class="jblue-button" onclick="window.print()"><?= icon_svg('printer', 12) ?> Print / Save as PDF</button>
+      <a id="ciOpenExtBtn" href="#" target="_blank" rel="noopener" class="jblue-outline-button" style="display:none;text-decoration:none;align-items:center;gap:6px;">Open PDF &nearr;</a>
+      <button id="ciToggleModeBtn" type="button" class="jblue-outline-button" style="display:none;" onclick="toggleInvoiceModalView()"></button>
+      <button id="ciPrintBtn" type="button" class="jblue-button" onclick="window.print()"><?= icon_svg('printer', 12) ?> Print / Save as PDF</button>
       <button type="button" class="jblue-outline-button" onclick="document.getElementById('custInvModal').style.display='none'">Close</button>
     </div>
   </div>
@@ -359,6 +361,41 @@ $custUtilityHtml = ob_get_clean();
     '</button>';
   }
 
+  let activeInvModalState = { pdfUrl: '', pdfProxyUrl: '', pdfAvailable: false, summaryHtml: '', mode: 'summary' };
+
+  function renderActiveInvoiceModalBody() {
+    const bodyEl = document.getElementById('ciBody');
+    const extBtn = document.getElementById('ciOpenExtBtn');
+    const togBtn = document.getElementById('ciToggleModeBtn');
+    const printBtn = document.getElementById('ciPrintBtn');
+    if (activeInvModalState.pdfUrl) {
+      extBtn.href = activeInvModalState.pdfUrl;
+      extBtn.style.display = 'inline-flex';
+    } else {
+      extBtn.style.display = 'none';
+    }
+    if (activeInvModalState.pdfAvailable) {
+      togBtn.style.display = 'inline-flex';
+      if (activeInvModalState.mode === 'pdf') {
+        togBtn.textContent = 'View Invoice Summary';
+        printBtn.style.display = 'none';
+        bodyEl.innerHTML =
+          '<iframe src="' + ABPT.esc(activeInvModalState.pdfProxyUrl || activeInvModalState.pdfUrl) + '" title="Invoice PDF Document" style="width:100%;height:70vh;border:1px solid #cbd5e1;border-radius:4px;background:#fff;display:block;"></iframe>';
+        return;
+      }
+      togBtn.textContent = 'View PDF Document';
+    } else {
+      togBtn.style.display = 'none';
+    }
+    printBtn.style.display = 'inline-flex';
+    bodyEl.innerHTML = activeInvModalState.summaryHtml;
+  }
+
+  function toggleInvoiceModalView() {
+    activeInvModalState.mode = activeInvModalState.mode === 'pdf' ? 'summary' : 'pdf';
+    renderActiveInvoiceModalBody();
+  }
+
   async function openInvoice(invNo) {
     const d = await ABPT.api('/api/customer', { method: 'POST', body: { action: 'invoice_detail', invoice_no: invNo, id: invNo } });
     if (!d.ok) return;
@@ -371,9 +408,17 @@ $custUtilityHtml = ob_get_clean();
     const st = String(inv.status || inv.invoice_status || 'Unpaid');
     const stColor = st === 'Paid' ? '#15803d' : (st === 'Partial' ? '#b45309' : '#b91c1c');
     const stBg = st === 'Paid' ? '#dcfce7' : (st === 'Partial' ? '#fef3c7' : '#fee2e2');
+    const pdfUrl = String(d.pdf_url || '');
+    const pdfAvailable = Boolean(d.pdf_available && (d.pdf_proxy_url || pdfUrl));
 
     document.getElementById('ciTitle').textContent = 'Tax Invoice — ' + inv.invoice_no;
-    document.getElementById('ciBody').innerHTML =
+    const summaryHtml =
+      (pdfUrl && !pdfAvailable
+        ? '<div class="flex-between fs-11 mb-8" style="padding:7px 10px;border-radius:4px;background:#eef6ff;border:1px solid #bfdbfe;">' +
+            '<span class="text-muted">SO PDF Path: <code>' + ABPT.esc(pdfUrl) + '</code></span>' +
+            '<a href="' + ABPT.esc(pdfUrl) + '" target="_blank" rel="noopener" class="record-link">Check PDF &nearr;</a>' +
+          '</div>'
+        : '') +
       '<div class="pdf-sheet">' +
         '<div class="flex-between" style="border-bottom:2px solid #062B5B;padding-bottom:12px;margin-bottom:14px;align-items:flex-start;">' +
           '<div>' +
@@ -425,6 +470,15 @@ $custUtilityHtml = ob_get_clean();
           '</div>' +
         '</div>' +
       '</div>';
+
+    activeInvModalState = {
+      pdfUrl,
+      pdfProxyUrl: String(d.pdf_proxy_url || ''),
+      pdfAvailable,
+      summaryHtml,
+      mode: pdfAvailable ? 'pdf' : 'summary',
+    };
+    renderActiveInvoiceModalBody();
     document.getElementById('custInvModal').style.display = 'flex';
   }
 

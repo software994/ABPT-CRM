@@ -5,6 +5,10 @@ if (!defined('ABPT_BOOTSTRAPPED')) {
     define('ABPT_BOOTSTRAPPED', true);
     date_default_timezone_set('Asia/Kolkata');
 
+    if (!defined('SO_PDF_BASE_PATH')) {
+        define('SO_PDF_BASE_PATH', 'https://www.abptone.com/new3/pdf_files/trading_so/');
+    }
+
     // Load .env from project root if present
     $envPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
     if (is_file($envPath) && is_readable($envPath)) {
@@ -100,7 +104,7 @@ function fmt_date_abpt(?string $val): string
         $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         $idx = (int)$m[2] - 1;
         if ($idx >= 0 && $idx < 12) {
-            return $m[3] . '-' . $months[$idx] . '-' . $m[1];
+            return $m[3] . ' ' . $months[$idx] . ' ' . $m[1];
         }
     }
     return $raw;

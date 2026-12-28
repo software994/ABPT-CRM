@@ -264,6 +264,11 @@ try {
         }
 
         foreach ($invoices as &$i) {
+            $exRate = (float)($i['exchange_rate'] ?? 1.0);
+            if ($exRate <= 0) {
+                $exRate = 1.0;
+            }
+            $subInr = round((float)($i['invoice_subtotal'] ?? 0) * $exRate, 2);
             $gt = (float)($i['invoice_total'] ?? 0);
             $bal = (float)($i['invoice_balance'] ?? 0);
             $pd = max(0.0, $gt - $bal);
@@ -288,17 +293,17 @@ try {
             $qKey = 'FY' . substr((string)$fyStart, -2) . '-' . substr((string)($fyStart + 1), -2) . ' Q' . $fyQNum;
 
             if (isset($monthlyMap[$ym])) {
-                $monthlyMap[$ym]['billed'] += $gt;
+                $monthlyMap[$ym]['billed'] += $subInr;
                 $monthlyMap[$ym]['paid'] += $pd;
                 $monthlyMap[$ym]['balance'] += max(0.0, $bal);
             }
             if (isset($quarterlyMap[$qKey])) {
-                $quarterlyMap[$qKey]['billed'] += $gt;
+                $quarterlyMap[$qKey]['billed'] += $subInr;
                 $quarterlyMap[$qKey]['paid'] += $pd;
                 $quarterlyMap[$qKey]['balance'] += max(0.0, $bal);
             }
             if (isset($yearlyMap[$fyKey])) {
-                $yearlyMap[$fyKey]['billed'] += $gt;
+                $yearlyMap[$fyKey]['billed'] += $subInr;
                 $yearlyMap[$fyKey]['paid'] += $pd;
                 $yearlyMap[$fyKey]['balance'] += max(0.0, $bal);
             }

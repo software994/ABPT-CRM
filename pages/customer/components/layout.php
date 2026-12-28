@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__, 3) . '/includes/shell.php';
+require_once dirname(__DIR__, 3) . '/includes/header.php';
+require_once dirname(__DIR__, 3) . '/includes/footer.php';
 
 function require_customer_page(): array
 {
@@ -32,7 +33,7 @@ function render_customer_start(array $ctx, string $activeTab, string $pageTitle)
         'analytics' => ['label' => 'Analytics', 'icon' => 'trending', 'href' => '/customer?tab=analytics'],
     ];
 
-    render_html_head('ABPTOne Connect — ' . $pageTitle);
+    render_header('ABPTOne Connect — ' . $pageTitle);
 
     ob_start();
     ?>
@@ -127,7 +128,6 @@ function render_customer_start(array $ctx, string $activeTab, string $pageTitle)
     </main>
   </div>
 </div>
-<div id="abptToastContainer" class="toast-container" aria-live="polite"></div>
 <script>
   const CUST_ACCT_NAME = <?= json_encode($custName) ?>;
   const CUST_LAYOUT = <?= json_encode($customer['header_layout'] ?? 'horizontal') ?>;
@@ -147,6 +147,5 @@ function render_customer_start(array $ctx, string $activeTab, string $pageTitle)
 
 function render_customer_end(array $ctx): void
 {
-    render_help_widget((string)($ctx['customer']['user_name'] ?? 'Customer'));
-    echo "</body>\n</html>\n";
+    render_footer((string)($ctx['customer']['user_name'] ?? 'Customer'));
 }

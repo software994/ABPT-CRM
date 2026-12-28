@@ -39,12 +39,6 @@ if (!defined('ABPT_BOOTSTRAPPED')) {
         }
     }
 
-    // Optional PHP override config (ignored by git)
-    $localCfg = __DIR__ . DIRECTORY_SEPARATOR . 'config.local.php';
-    if (is_file($localCfg)) {
-        require_once $localCfg;
-    }
-
     // Subdirectory-safe APP_BASE (e.g. '/abpt_crm' when deployed in public_html/abpt_crm, or '' at root)
     $projRoot = str_replace('\\', '/', realpath(dirname(__DIR__)) ?: dirname(__DIR__));
     $docRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: '');

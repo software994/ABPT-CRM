@@ -37,14 +37,6 @@ function sessions_end_by_token(string $token): void
     exec_run('UPDATE ' . TBL_SESSIONS . ' SET is_active = 0 WHERE session_token = ?', [$token]);
 }
 
-function sessions_end_by_id(int $sessionId, int $userId): void
-{
-    exec_run(
-        'UPDATE ' . TBL_SESSIONS . ' SET is_active = 0 WHERE id = ? AND customer_id = ?',
-        [$sessionId, $userId]
-    );
-}
-
 function sessions_list_by_customer(int $userId, int $limit = 30): array
 {
     return query_all(

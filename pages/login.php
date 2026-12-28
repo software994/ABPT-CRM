@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/includes/shell.php';
+require_once dirname(__DIR__) . '/includes/header.php';
+require_once dirname(__DIR__) . '/includes/footer.php';
 
 $dbError = null;
 try {
@@ -23,7 +24,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ABPTOne Connect — Customer &amp; Vendor Portal Login</title>
   <link rel="icon" type="image/svg+xml" href="<?= e(app_url('/assets/icon.svg')) ?>" />
-  <link rel="stylesheet" href="<?= e(app_url('/assets/css/app.css')) ?>?v=20261228o" />
+  <link rel="stylesheet" href="<?= e(app_url('/assets/css/app.css')) ?>?v=20261228p" />
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">
     tailwind.config = {
@@ -86,7 +87,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet" />
   <script>window.APP_BASE = <?= json_encode(APP_BASE) ?>;</script>
-  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228o"></script>
+  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228p"></script>
 </head>
 <body class="min-h-screen bg-brand-navy font-body antialiased">
   <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
@@ -522,46 +523,6 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
 
   </div>
 
-  <!-- Floating Bottom-Right Help Button & Chat Window -->
-  <div class="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
-    <div id="helpChatWindow" class="hidden w-80 sm:w-96 rounded-md border border-light-outline-variant bg-white shadow-2xl overflow-hidden flex-col">
-      <div class="bg-brand-navy text-white px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <div>
-            <div class="font-headline text-sm font-bold leading-tight">ABPTOne Connect Help</div>
-            <div class="text-[11px] text-dark-on-surface-variant">Portal Assistance &amp; Admin Support</div>
-          </div>
-        </div>
-        <button type="button" onclick="toggleHelpChat(false)" class="text-white/80 hover:text-white text-lg leading-none px-1" aria-label="Close help">&times;</button>
-      </div>
-
-      <div id="helpChatMessages" class="p-3 bg-light-surface h-64 overflow-y-auto flex flex-col gap-2.5 text-xs">
-        <div class="self-start max-w-[85%] rounded-md rounded-tl-none bg-white border border-light-outline-variant/70 px-3 py-2 text-light-on-surface shadow-sm">
-          Hi! Need help signing in or tracking orders? Ask a quick question below or contact your System Administrator.
-        </div>
-      </div>
-
-      <div class="px-3 py-2 bg-white border-t border-light-outline-variant/50 flex flex-wrap gap-1.5">
-        <button type="button" onclick="sendQuickHelp('Forgot Password')" class="px-2.5 py-1 rounded-full bg-light-secondary-container/70 text-light-primary text-[11px] font-semibold hover:bg-light-secondary-container">Forgot Password</button>
-        <button type="button" onclick="sendQuickHelp('How to track orders & invoices?')" class="px-2.5 py-1 rounded-full bg-light-secondary-container/70 text-light-primary text-[11px] font-semibold hover:bg-light-secondary-container">Orders &amp; Invoices</button>
-        <button type="button" onclick="sendQuickHelp('Need System Admin contact')" class="px-2.5 py-1 rounded-full bg-light-secondary-container/70 text-light-primary text-[11px] font-semibold hover:bg-light-secondary-container">Contact Admin</button>
-      </div>
-
-      <form onsubmit="submitHelpChat(event)" class="p-2.5 bg-white border-t border-light-outline-variant flex items-center gap-2">
-        <input id="helpChatInput" type="text" placeholder="Type your query..." required class="flex-1 rounded border border-light-outline-variant px-3 py-1.5 text-xs text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
-        <button type="submit" class="px-3 py-1.5 rounded bg-light-primary text-white text-xs font-semibold hover:bg-light-primary-container transition-colors">Send</button>
-      </form>
-    </div>
-
-    <button type="button" onclick="toggleHelpChat()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-light-primary text-white font-label text-label-lg shadow-xl hover:bg-light-primary-container transition-all">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-      <span>Help</span>
-    </button>
-  </div>
-
-  <div id="abptToastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 flex flex-col gap-2 z-50" aria-live="polite"></div>
-
   <script>
     let activePortalMode = <?= json_encode($mode) ?>;
     const portalCopy = {
@@ -597,7 +558,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
           ? 'pb-gutter-sm border-b-2 border-light-primary text-light-primary font-label text-label-lg transition-colors'
           : 'pb-gutter-sm border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg transition-colors';
       });
-      ABPT.replaceQuery({ mode: activePortalMode }, '/login');
+      window.history.replaceState({}, '', ABPT.url('/login?mode=' + encodeURIComponent(activePortalMode)));
     }
 
     function toggleForgotBox(show) {
@@ -638,50 +599,6 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       msgEl.classList.remove('hidden');
     }
 
-    function toggleHelpChat(force) {
-      const win = document.getElementById('helpChatWindow');
-      const shouldOpen = typeof force === 'boolean' ? force : win.classList.contains('hidden');
-      win.classList.toggle('hidden', !shouldOpen);
-      win.classList.toggle('flex', shouldOpen);
-      if (shouldOpen) {
-        setTimeout(() => document.getElementById('helpChatInput').focus(), 50);
-      }
-    }
-
-    function appendHelpBubble(text, isUser) {
-      const box = document.getElementById('helpChatMessages');
-      const div = document.createElement('div');
-      div.className = isUser
-        ? 'self-end max-w-[85%] rounded-md rounded-tr-none bg-light-primary text-white px-3 py-2 shadow-sm'
-        : 'self-start max-w-[85%] rounded-md rounded-tl-none bg-white border border-light-outline-variant/70 px-3 py-2 text-light-on-surface shadow-sm';
-      div.textContent = text;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    async function sendQuickHelp(text) {
-      appendHelpBubble(text, true);
-      const d = await ABPT.api('/api/auth', {
-        method: 'POST',
-        silent: true,
-        body: {
-          action: 'help_chat',
-          message: text,
-          contact: document.getElementById('login-email').value.trim() || 'Guest',
-        },
-      });
-      appendHelpBubble(d.reply || 'Please contact your System Administrator for immediate assistance.', false);
-    }
-
-    async function submitHelpChat(e) {
-      e.preventDefault();
-      const inp = document.getElementById('helpChatInput');
-      const msg = inp.value.trim();
-      if (!msg) return;
-      inp.value = '';
-      await sendQuickHelp(msg);
-    }
-
     async function submitPortalLogin(e) {
       e.preventDefault();
       const errEl = document.getElementById('portalErr');
@@ -714,5 +631,4 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       }
     }
   </script>
-</body>
-</html>
+<?php render_footer('Guest'); ?>

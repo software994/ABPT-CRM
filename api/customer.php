@@ -244,15 +244,15 @@ try {
             $yearlyMap[$fyKey] = ['label' => $fyKey, 'month' => $fyKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
         }
 
-        // Quarterly: last 2 years (8 consecutive quarters ending at current quarter)
+        // Quarterly: last 2 Financial Years (Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar = 8 quarters)
         $quarterlyMap = [];
-        $currQIdx = ($currYr * 4) + ((int)ceil($currMon / 3) - 1);
-        for ($qOff = 7; $qOff >= 0; $qOff--) {
-            $qi = $currQIdx - $qOff;
-            $qYr = (int)floor($qi / 4);
-            $qNum = ($qi % 4) + 1;
-            $qKey = $qYr . ' Q' . $qNum;
-            $quarterlyMap[$qKey] = ['label' => $qKey, 'month' => $qKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+        for ($fyOff = 1; $fyOff >= 0; $fyOff--) {
+            $qFyS = $currFyStart - $fyOff;
+            $fyShort = 'FY' . substr((string)$qFyS, -2) . '-' . substr((string)($qFyS + 1), -2);
+            for ($qNum = 1; $qNum <= 4; $qNum++) {
+                $qKey = $fyShort . ' Q' . $qNum;
+                $quarterlyMap[$qKey] = ['label' => $qKey, 'month' => $qKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+            }
         }
 
         // Monthly: this month + last 11 months (12 months total)
@@ -281,9 +281,10 @@ try {
             $ym = substr($invDate, 0, 7);
             $yrNum = (int)substr($invDate, 0, 4);
             $monNum = max(1, min(12, (int)substr($invDate, 5, 2)));
-            $qKey = $yrNum . ' Q' . (int)ceil($monNum / 3);
             $fyStart = $monNum >= 4 ? $yrNum : ($yrNum - 1);
             $fyKey = $fyStart . '-' . ($fyStart + 1);
+            $fyQNum = $monNum >= 4 ? (int)ceil(($monNum - 3) / 3) : 4;
+            $qKey = 'FY' . substr((string)$fyStart, -2) . '-' . substr((string)($fyStart + 1), -2) . ' Q' . $fyQNum;
 
             if (isset($monthlyMap[$ym])) {
                 $monthlyMap[$ym]['billed'] += $gt;

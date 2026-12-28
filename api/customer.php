@@ -335,9 +335,26 @@ try {
         );
 
         $totalBilled = 0.0;
+        $totalSubtotalInr = 0.0;
         $totalPaid = 0.0;
-        $invStatusCounts = ['Paid' => 0, 'Partial' => 0, 'Unpaid' => 0];
-        $invStatusAmounts = ['Paid' => 0.0, 'Partial' => 0.0, 'Unpaid' => 0.0];
+        $overdueCount = 0;
+        $overdueAmount = 0.0;
+        $highestInvVal = 0.0;
+        $highestInvNo = '-';
+        $invStatusCounts = ['Paid' => 0, 'Unpaid' => 0, 'Overdue' => 0, 'Partially Paid' => 0];
+        $invStatusAmounts = ['Paid' => 0.0, 'Unpaid' => 0.0, 'Overdue' => 0.0, 'Partially Paid' => 0.0];
+        $agingBuckets = [
+            'not_due' => ['label' => 'Not Due Yet', 'count' => 0, 'amount' => 0.0],
+            '1_30' => ['label' => '1-30 Days Overdue', 'count' => 0, 'amount' => 0.0],
+            '31_60' => ['label' => '31-60 Days Overdue', 'count' => 0, 'amount' => 0.0],
+            '61_90' => ['label' => '61-90 Days Overdue', 'count' => 0, 'amount' => 0.0],
+            '90_plus' => ['label' => '90+ Days Overdue', 'count' => 0, 'amount' => 0.0],
+        ];
+        $salesPersonInvMap = [];
+        $poInvMap = [];
+        $caseInvMap = [];
+        $todayYmd = date('Y-m-d');
+        $todayTs = strtotime($todayYmd);
         $nowDt = new DateTimeImmutable('first day of this month');
         $currYr = (int)$nowDt->format('Y');
         $currMon = (int)$nowDt->format('n');
@@ -348,7 +365,7 @@ try {
         for ($yOff = 4; $yOff >= 0; $yOff--) {
             $fyS = $currFyStart - $yOff;
             $fyKey = $fyS . '-' . ($fyS + 1);
-            $yearlyMap[$fyKey] = ['label' => $fyKey, 'month' => $fyKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+            $yearlyMap[$fyKey] = ['label' => $fyKey, 'month' => $fyKey, 'billed' => 0.0, 'grand' => 0.0, 'paid' => 0.0, 'balance' => 0.0, 'count' => 0];
         }
 
         // Quarterly: last 2 Financial Years (Q1 Apr-Jun, Q2 Jul-Sep, Q3 Oct-Dec, Q4 Jan-Mar = 8 quarters)
@@ -358,7 +375,7 @@ try {
             $fyShort = 'FY' . substr((string)$qFyS, -2) . '-' . substr((string)($qFyS + 1), -2);
             for ($qNum = 1; $qNum <= 4; $qNum++) {
                 $qKey = $fyShort . ' Q' . $qNum;
-                $quarterlyMap[$qKey] = ['label' => $qKey, 'month' => $qKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+                $quarterlyMap[$qKey] = ['label' => $qKey, 'month' => $qKey, 'billed' => 0.0, 'grand' => 0.0, 'paid' => 0.0, 'balance' => 0.0, 'count' => 0];
             }
         }
 
@@ -367,7 +384,7 @@ try {
         $fyStartDt = new DateTimeImmutable(sprintf('%04d-04-01', $currFyStart));
         for ($mOff = 0; $mOff < 12; $mOff++) {
             $ym = $fyStartDt->modify("+{$mOff} months")->format('Y-m');
-            $monthlyMap[$ym] = ['label' => $ym, 'month' => $ym, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+            $monthlyMap[$ym] = ['label' => $ym, 'month' => $ym, 'billed' => 0.0, 'grand' => 0.0, 'paid' => 0.0, 'balance' => 0.0, 'count' => 0];
         }
 
         $invPoByCase = [];
@@ -390,8 +407,13 @@ try {
             $gt = (float)($i['invoice_total'] ?? 0);
             $bal = (float)($i['invoice_balance'] ?? 0);
             $pd = max(0.0, $gt - $bal);
+            $totalSubtotalInr += $subInr;
             $totalBilled += $gt;
             $totalPaid += $pd;
+            if ($gt > $highestInvVal) {
+                $highestInvVal = $gt;
+                $highestInvNo = (string)($i['invoice_no'] ?? '-');
+            }
             $st = normalize_mis_invoice_status((string)($i['invoice_status'] ?? 'Unpaid'), $gt, $bal);
             $i['invoice_status'] = $st;
             $i['status'] = $st;
@@ -401,6 +423,68 @@ try {
             }
             $invStatusCounts[$st]++;
             $invStatusAmounts[$st] += $gt;
+
+            $dueStr = trim((string)($i['due_date'] ?? ''));
+            $dueTs = ($dueStr !== '' && !str_starts_with($dueStr, '0000-00-00')) ? strtotime(substr($dueStr, 0, 10)) : false;
+            $daysLate = ($bal > 0.01 && $dueTs !== false && $todayTs !== false && $dueTs < $todayTs)
+                ? (int)floor(($todayTs - $dueTs) / 86400)
+                : 0;
+            $i['days_overdue'] = $daysLate;
+            if ($st === 'Overdue' || $daysLate > 0) {
+                if ($bal > 0.01) {
+                    $overdueCount++;
+                    $overdueAmount += $bal;
+                }
+            }
+            if ($bal > 0.01) {
+                if ($daysLate <= 0) {
+                    $bKey = 'not_due';
+                } elseif ($daysLate <= 30) {
+                    $bKey = '1_30';
+                } elseif ($daysLate <= 60) {
+                    $bKey = '31_60';
+                } elseif ($daysLate <= 90) {
+                    $bKey = '61_90';
+                } else {
+                    $bKey = '90_plus';
+                }
+                $agingBuckets[$bKey]['count']++;
+                $agingBuckets[$bKey]['amount'] += $bal;
+            }
+
+            $spClean = trim((string)preg_replace('/\s*\+?\d[\d\s\-]{7,}/', '', (string)preg_replace('/\s*\([^)]*\d+[^)]*\)/', '', (string)($i['sales_person'] ?? ''))));
+            if ($spClean === '') {
+                $spClean = 'Direct / Unassigned';
+            }
+            if (!isset($salesPersonInvMap[$spClean])) {
+                $salesPersonInvMap[$spClean] = ['label' => $spClean, 'count' => 0, 'subtotal' => 0.0, 'total' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+            }
+            $salesPersonInvMap[$spClean]['count']++;
+            $salesPersonInvMap[$spClean]['subtotal'] += $subInr;
+            $salesPersonInvMap[$spClean]['total'] += $gt;
+            $salesPersonInvMap[$spClean]['paid'] += $pd;
+            $salesPersonInvMap[$spClean]['balance'] += max(0.0, $bal);
+
+            $poKey = $iPo !== '' ? $iPo : 'Without PO';
+            if (!isset($poInvMap[$poKey])) {
+                $poInvMap[$poKey] = ['label' => $poKey, 'count' => 0, 'subtotal' => 0.0, 'total' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+            }
+            $poInvMap[$poKey]['count']++;
+            $poInvMap[$poKey]['subtotal'] += $subInr;
+            $poInvMap[$poKey]['total'] += $gt;
+            $poInvMap[$poKey]['paid'] += $pd;
+            $poInvMap[$poKey]['balance'] += max(0.0, $bal);
+
+            $caseKey = $iCase !== '' ? $iCase : 'General Case';
+            if (!isset($caseInvMap[$caseKey])) {
+                $caseInvMap[$caseKey] = ['label' => $caseKey, 'count' => 0, 'subtotal' => 0.0, 'total' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+            }
+            $caseInvMap[$caseKey]['count']++;
+            $caseInvMap[$caseKey]['subtotal'] += $subInr;
+            $caseInvMap[$caseKey]['total'] += $gt;
+            $caseInvMap[$caseKey]['paid'] += $pd;
+            $caseInvMap[$caseKey]['balance'] += max(0.0, $bal);
+
             $invDate = (string)($i['invoice_date'] ?? date('Y-m-d'));
             $ym = substr($invDate, 0, 7);
             $yrNum = (int)substr($invDate, 0, 4);
@@ -412,21 +496,45 @@ try {
 
             if (isset($monthlyMap[$ym])) {
                 $monthlyMap[$ym]['billed'] += $subInr;
+                $monthlyMap[$ym]['grand'] += $gt;
                 $monthlyMap[$ym]['paid'] += $pd;
                 $monthlyMap[$ym]['balance'] += max(0.0, $bal);
+                $monthlyMap[$ym]['count']++;
             }
             if (isset($quarterlyMap[$qKey])) {
                 $quarterlyMap[$qKey]['billed'] += $subInr;
+                $quarterlyMap[$qKey]['grand'] += $gt;
                 $quarterlyMap[$qKey]['paid'] += $pd;
                 $quarterlyMap[$qKey]['balance'] += max(0.0, $bal);
+                $quarterlyMap[$qKey]['count']++;
             }
             if (isset($yearlyMap[$fyKey])) {
                 $yearlyMap[$fyKey]['billed'] += $subInr;
+                $yearlyMap[$fyKey]['grand'] += $gt;
                 $yearlyMap[$fyKey]['paid'] += $pd;
                 $yearlyMap[$fyKey]['balance'] += max(0.0, $bal);
+                $yearlyMap[$fyKey]['count']++;
             }
         }
         unset($i);
+        $salesPersonInvoices = array_values($salesPersonInvMap);
+        usort($salesPersonInvoices, fn($a, $b) => $b['total'] <=> $a['total']);
+        $poInvoices = array_values($poInvMap);
+        usort($poInvoices, fn($a, $b) => $b['total'] <=> $a['total']);
+        $caseInvoices = array_values($caseInvMap);
+        usort($caseInvoices, fn($a, $b) => $b['total'] <=> $a['total']);
+        $invCount = count($invoices);
+        $invKpis = [
+            'totalCount' => $invCount,
+            'totalSubtotalInr' => round($totalSubtotalInr, 2),
+            'totalGrandTotal' => round($totalBilled, 2),
+            'totalGstAmount' => round(max(0.0, $totalBilled - $totalSubtotalInr), 2),
+            'avgInvoiceValue' => $invCount > 0 ? round($totalBilled / $invCount, 2) : 0.0,
+            'highestInvoiceValue' => round($highestInvVal, 2),
+            'highestInvoiceNo' => $highestInvNo,
+            'overdueCount' => $overdueCount,
+            'overdueAmount' => round($overdueAmount, 2),
+        ];
         $yearlyList = array_values($yearlyMap);
         $yoyGrowthPct = 0.0;
         if (count($yearlyList) >= 2) {
@@ -610,6 +718,11 @@ try {
                 'stageBreakdown' => array_values($stageMap),
                 'invoiceStatus' => $invStatusCounts,
                 'invoiceStatusAmounts' => $invStatusAmounts,
+                'invKpis' => $invKpis,
+                'agingBuckets' => array_values($agingBuckets),
+                'salesPersonInvoices' => $salesPersonInvoices,
+                'poInvoices' => array_slice($poInvoices, 0, 12),
+                'caseInvoices' => array_slice($caseInvoices, 0, 12),
                 'orderByItem' => $itemOrderList,
                 'orderByRecipient' => $recipientOrderList,
                 'orderByBrand' => $billedItems,

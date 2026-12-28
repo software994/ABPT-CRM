@@ -141,6 +141,18 @@ try {
             $whereParts[] = 'ao.`' . $colMap['org_id'] . '` = ?';
             $whereParams[] = $oid;
         }
+        if ($has('acct_id')) {
+            $whereParts[] = 'ao.`' . $colMap['acct_id'] . '` = ?';
+            $whereParams[] = $oid;
+        }
+        if ($has('customer_code')) {
+            $whereParts[] = 'LOWER(TRIM(ao.`' . $colMap['customer_code'] . '`)) = LOWER(TRIM(?))';
+            $whereParams[] = $custUser;
+        }
+        if (!$has('customer_name') && $has('caseno')) {
+            $whereParts[] = "ao.`" . $colMap['caseno'] . "` IN (SELECT caseno FROM all_invoices WHERE LOWER(TRIM(customer_name)) = LOWER(TRIM(?)) AND caseno != '')";
+            $whereParams[] = $custName;
+        }
         $whereSql = $whereParts ? ('(' . implode(' OR ', $whereParts) . ')') : '1=1';
 
         $subParts = [];
@@ -151,6 +163,10 @@ try {
         }
         if ($has('org_id')) {
             $subParts[] = '`' . $colMap['org_id'] . '` = ?';
+            $subParams[] = $oid;
+        }
+        if ($has('acct_id')) {
+            $subParts[] = '`' . $colMap['acct_id'] . '` = ?';
             $subParams[] = $oid;
         }
         $casenoCol = $has('caseno') ? ('`' . $colMap['caseno'] . '`') : '';
@@ -167,6 +183,8 @@ try {
             $expDateExpr = 'ao.`' . $colMap['scheduled_shipping_date'] . '`';
         } elseif ($has('ack_delivery_date')) {
             $expDateExpr = 'ao.`' . $colMap['ack_delivery_date'] . '`';
+        } elseif ($has('delivery_date')) {
+            $expDateExpr = 'ao.`' . $colMap['delivery_date'] . '`';
         } elseif ($has('expected_date')) {
             $expDateExpr = 'ao.`' . $colMap['expected_date'] . '`';
         }

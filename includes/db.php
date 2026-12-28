@@ -119,6 +119,17 @@ function ensure_db(): PDO
         init_schema($pdo);
     }
 
+    // Ensure account_name column exists on all_users for existing live DBs
+    $colStmt = $pdo->query(
+        "SELECT COUNT(*) AS cnt FROM information_schema.columns
+         WHERE table_schema = DATABASE()
+           AND table_name = 'all_users'
+           AND column_name = 'account_name'"
+    );
+    if ((int)($colStmt->fetch()['cnt'] ?? 0) === 0) {
+        $pdo->exec("ALTER TABLE all_users ADD COLUMN account_name VARCHAR(255) NOT NULL DEFAULT '' AFTER user_name");
+    }
+
     seed_customer_portal_if_empty($pdo);
     $ready = true;
     return $pdo;
@@ -183,6 +194,7 @@ function init_schema(PDO $pdo): void
         "CREATE TABLE IF NOT EXISTS all_users (
             user_id INT AUTO_INCREMENT PRIMARY KEY,
             user_name VARCHAR(190) NOT NULL UNIQUE,
+            account_name VARCHAR(255) NOT NULL DEFAULT '',
             user_pwd VARCHAR(255) NOT NULL,
             role VARCHAR(64) NOT NULL DEFAULT 'customer',
             org_id INT NOT NULL DEFAULT 1,
@@ -297,34 +309,63 @@ function seed_customer_portal_if_empty(PDO $pdo): void
         return;
     }
 
-    $oid = 1;
-    $pdo->prepare("INSERT IGNORE INTO all_users (user_name, user_pwd, role, org_id, user_status, created_by, updated_by) VALUES ('customer@abpt.in', ?, 'customer', ?, 'active', 'Apex Process Industries', 'system')")
-        ->execute([hash_password_abpt('Customer@123'), $oid]);
-    $cuId = (int)($pdo->query("SELECT user_id FROM all_users WHERE user_name = 'customer@abpt.in' LIMIT 1")->fetch()['user_id'] ?? 0);
+    $oid = 347; // all_accts.acct_id = 347
+    $acctCode = 'C10331';
+    $acctName = 'Flowserve India Controls Pvt. Ltd_Whitefield';
+
+    $pdo->prepare("INSERT IGNORE INTO all_users (user_name, account_name, user_pwd, role, org_id, user_status, created_by, updated_by) VALUES (?, ?, ?, 'customer', ?, 'active', 'Harsh', 'Ajith')")
+        ->execute([$acctCode, $acctName, hash_password_abpt('flow123'), $oid]);
+    $cuId = (int)($pdo->query("SELECT user_id FROM all_users WHERE user_name = 'C10331' LIMIT 1")->fetch()['user_id'] ?? 0);
     if (!$cuId) {
         return;
     }
 
-    $pdo->prepare("INSERT IGNORE INTO all_invoices (invoice_no, invoice_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by) VALUES ('INV-26-101', '2026-11-18', 'Paid', 'Apex Process Industries', 1.0000, 'SO-26-4102', 100000, 118000, 0, 'Aarav Mehta', 'PO/APEX/26-740', 'CASE-2589', 'system', 'system')")->execute();
-    $pdo->prepare("INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES ('INV-26-101', 'VLV-SS-12', 'SS316L Diaphragm Valve 1/2\"', '84818030', 10, 10000, 18, 100000)")->execute();
+    $invoicesSeed = [
+        // FY 2025-2026 Closed POs from abptone_new_mis.all_leads (acct_id = 347)
+        ['INV-25-247569', '2025-07-02', 'Paid', 'SO-247569', 88000.00, 103840.00, 0.00, 'Sandesh', '1365391', '247569', 'FTK-316-VLV', 'Purchase Order Received No 1365391', '84818030', 10, 8800.00],
+        ['INV-25-247648', '2025-07-15', 'Paid', 'SO-247648', 58785.00, 69366.30, 0.00, 'Sandesh', '1366681', '247648', 'FTK-FIT-01', 'Purchase Order No received 1366681', '73072900', 15, 3919.00],
+        ['INV-25-247746', '2025-07-29', 'Paid', 'SO-247746', 124000.00, 146320.00, 0.00, 'Sandesh', '1368107', '247746', 'FTK-TUB-10', 'Purchase Order Received 1368107', '73044100', 20, 6200.00],
+        ['INV-25-247857', '2025-08-18', 'Paid', 'SO-247857', 250000.00, 295000.00, 0.00, 'Sandesh', '1369811', '247857', 'FTK-MNF-25', 'Purchase Order received 1369811', '84818030', 25, 10000.00],
+        ['INV-25-247915', '2025-08-29', 'Paid', 'SO-247915', 500000.00, 590000.00, 0.00, 'Sandesh', '1370350', '247915', 'FTK-ASSY-50', 'PO Recd 1370350', '84818030', 50, 10000.00],
+        ['INV-25-248201', '2025-11-01', 'Paid', 'SO-248201', 261896.00, 309037.28, 0.00, 'Sandesh', '1374992', '248201', 'FTK-TUB-22', 'Purchase Order 1374992', '73044100', 32, 8184.25],
+        ['INV-25-248412', '2025-12-10', 'Paid', 'SO-248412', 100000.00, 118000.00, 0.00, 'Sandesh', '1377451', '248412', 'FTK-FIT-12', 'Purchase Order Recd 1377451', '73072900', 20, 5000.00],
+        ['INV-26-248891', '2026-03-28', 'Paid', 'SO-248891', 225000.00, 265500.00, 0.00, 'Basveshwar', 'RFQ-248891', '248891', 'FTK-TUB-38', 'FITOK Make Tube', '73044100', 45, 5000.00],
+        // FY 2026-2027 Orders from abptone_new_mis.all_leads (acct_id = 347)
+        ['INV-26-249152', '2026-05-12', 'Paid', 'SO-249152', 150000.00, 177000.00, 0.00, 'Ajith', 'PO-249152', '249152', 'FTK-TUB-3812', '3/8 & 1/2 Tubing', '73044100', 30, 5000.00],
+        ['INV-26-249353', '2026-06-18', 'Paid', 'SO-249353', 7000.00, 8260.00, 0.00, 'Ajith', '1390996', '249353', 'FTK-FIT-06', 'Flowserve Bangalore PO# 1390996', '73072900', 10, 700.00],
+        ['INV-26-249486', '2026-07-04', 'Paid', 'SO-249486', 7000.00, 8260.00, 0.00, 'Ajith', '1392071', '249486', 'FTK-FIT-08', 'Flowserve PO # 1392071', '73072900', 10, 700.00],
+        ['INV-26-249660', '2026-08-05', 'Partial', 'SO-249660', 100000.00, 118000.00, 59000.00, 'Ajith', '1394709', '249660', 'FTK-VLV-394', 'Flowserve PO. No. 1394709', '84818030', 20, 5000.00],
+        ['INV-26-249750', '2026-08-18', 'Unpaid', 'SO-249750', 125000.00, 147500.00, 147500.00, 'Ajith', '1396251', '249750', 'FTK-PKG-625', 'Flowserve PO #1396251', '84818030', 10, 12500.00],
+    ];
 
-    $pdo->prepare("INSERT IGNORE INTO all_invoices (invoice_no, invoice_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by) VALUES ('INV-26-102', '2026-12-05', 'Partial', 'Apex Process Industries', 1.0000, 'SO-26-5210', 160000, 188800, 94400, 'Aarav Mehta', 'PO/APEX/26-881', 'CASE-2601', 'system', 'system')")->execute();
-    $pdo->prepare("INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES ('INV-26-102', 'REG-PR-04', 'Sanitary Back Pressure Regulator', '84811000', 4, 40000, 18, 160000)")->execute();
-
-    $pdo->prepare("INSERT IGNORE INTO all_invoices (invoice_no, invoice_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by) VALUES ('INV-26-103', '2026-12-16', 'Unpaid', 'Apex Process Industries', 1.0000, 'SO-26-5488', 150000, 177000, 177000, 'Aarav Mehta', 'PO/APEX/26-919', 'CASE-2603', 'system', 'system')")->execute();
-    $pdo->prepare("INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total) VALUES ('INV-26-103', 'PTX-316-08', 'Digital Pressure Transmitter 0-10 Bar', '90262000', 10, 15000, 18, 150000)")->execute();
+    $invStmt = $pdo->prepare(
+        "INSERT IGNORE INTO all_invoices (invoice_no, invoice_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by)
+         VALUES (?, ?, ?, ?, 1.0000, ?, ?, ?, ?, ?, ?, ?, ?, 'system')"
+    );
+    $detStmt = $pdo->prepare(
+        "INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total)
+         VALUES (?, ?, ?, ?, ?, ?, 18.00, ?)"
+    );
+    foreach ($invoicesSeed as $iv) {
+        $invStmt->execute([$iv[0], $iv[1], $iv[2], $acctName, $iv[3], $iv[4], $iv[5], $iv[6], $iv[7], $iv[8], $iv[9], $acctCode]);
+        $detStmt->execute([$iv[0], $iv[10], $iv[11], $iv[12], $iv[13], $iv[14], $iv[4]]);
+    }
 
     $ordersSeed = [
-        ['SO-26-5210', '2026-12-01', 'SS316L Diaphragm Valve 1/2"', '316L Electropolished Pneumatic Diaphragm Valve', 20, 12, 12250, 245000, 'Aarav Mehta', '2026-11-28', 'PO/APEX/26-881', 'CASE-2601', 147000, 98000, '2027-01-05', 'Dispatched'],
-        ['SO-26-5312', '2026-12-08', 'Coriolis Mass Flow Meter DN25', 'High Accuracy SS316L Mass Flow Meter with HART', 4, 0, 45000, 180000, 'Aarav Mehta', '2026-12-06', 'PO/APEX/26-904', 'CASE-2602', 0, 180000, '2027-01-14', 'PO Recd / SO Confirmation'],
-        ['SO-26-5488', '2026-12-12', 'Digital Pressure Transmitter 0-10 Bar', 'Tri-Clamp Sanitary 4-20mA Transmitter', 12, 6, 8000, 96000, 'Aarav Mehta', '2026-12-10', 'PO/APEX/26-919', 'CASE-2603', 48000, 48000, '2027-01-02', 'In Manufacturing'],
+        ['SO-249816', '2026-08-24', 'FITOK Tubing', 'FITOK tubing (Enquiry / Execution Lot)', 20, 0, 5000.00, 100000.00, 'Ajith', '2026-08-24', 'PO-249816', '249816', 0.00, 100000.00, '2026-09-25', 'PO Recd / SO Confirmation'],
+        ['SO-249750', '2026-08-12', 'Flowserve PO #1396251', 'Flowserve PO #1396251 — FOR ORDER PROCESS', 25, 10, 10000.00, 250000.00, 'Ajith', '2026-08-12', '1396251', '249750', 100000.00, 150000.00, '2026-09-15', 'In Manufacturing'],
+        ['SO-249660', '2026-07-30', 'Flowserve PO. No. 1394709', 'Flowserve PO. No. 1394709 — Tube Fittings & Valves', 40, 20, 5000.00, 200000.00, 'Ajith', '2026-07-30', '1394709', '249660', 100000.00, 100000.00, '2026-09-05', 'Dispatched'],
+        ['SO-249600', '2026-07-20', '12mm FITOK Tubing', '12mm FITOK Tubing (Indiamart / Standard Lot)', 100, 0, 500.00, 50000.00, 'Ajith', '2026-07-20', 'PO-249600', '249600', 0.00, 50000.00, '2026-09-10', 'PO Recd / SO Confirmation'],
+        ['SO-249531', '2026-07-04', 'FITOK Tubing - Germany & China COO', 'FITOK Tubing - germany & china COO', 40, 10, 5000.00, 200000.00, 'Ajith', '2026-07-04', 'PO-249531', '249531', 50000.00, 150000.00, '2026-09-20', 'InProcess'],
+        ['SO-249486', '2026-06-29', 'Flowserve PO # 1392071', 'Flowserve PO # 1392071', 10, 10, 700.00, 7000.00, 'Ajith', '2026-06-29', '1392071', '249486', 7000.00, 0.00, '2026-07-04', 'Delivered'],
+        ['SO-249353', '2026-06-11', 'Flowserve Bangalore PO# 1390996', 'Flowserve Bangalore PO# 1390996', 10, 10, 700.00, 7000.00, 'Ajith', '2026-06-11', '1390996', '249353', 7000.00, 0.00, '2026-06-18', 'Delivered'],
     ];
     $ordStmt = $pdo->prepare(
         "INSERT INTO all_orders (order_no, org_id, order_date, item_name, item_desc, qty_ordered, qty_invoiced, item_rate, item_total, exchange_rate, order_subtotal, order_total, sales_person, customer_po_date, customer_po_no, caseno, invoiced_amt, balance_amt, approx_delivery_date, order_status, created_by, updated_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0000, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'customer@abpt.in', 'system')"
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0000, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'system')"
     );
     foreach ($ordersSeed as $o) {
-        $ordStmt->execute([$o[0], $oid, $o[1], $o[2], $o[3], $o[4], $o[5], $o[6], $o[7], $o[7], round($o[7] * 1.18, 2), $o[8], $o[9], $o[10], $o[11], $o[12], $o[13], $o[14], $o[15]]);
+        $ordStmt->execute([$o[0], $oid, $o[1], $o[2], $o[3], $o[4], $o[5], $o[6], $o[7], $o[7], round($o[7] * 1.18, 2), $o[8], $o[9], $o[10], $o[11], $o[12], $o[13], $o[14], $o[15], $acctCode]);
     }
 }
 

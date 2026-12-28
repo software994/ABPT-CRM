@@ -291,9 +291,9 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
         <form id="portalLoginForm" class="flex flex-col gap-gutter-md" onsubmit="submitPortalLogin(event)">
           <div class="flex flex-col gap-gutter-xs">
             <label for="login-email" id="login-email-label" class="font-label text-label-sm text-light-primary">
-              <?= $mode === 'vendor' ? 'Vendor Username / Email' : 'Customer Username / Email' ?>
+              <?= $mode === 'vendor' ? 'Vendor Code / Username' : 'Customer Code / Username' ?>
             </label>
-            <input id="login-email" type="text" placeholder="you@company.com" required class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
+            <input id="login-email" type="text" placeholder="<?= $mode === 'vendor' ? 'e.g. V10240' : 'e.g. C10331' ?>" required class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-light-primary" />
           </div>
 
           <div class="flex flex-col gap-gutter-xs">
@@ -396,14 +396,14 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       customer: {
         heading: 'Customer Portal',
         subtitle: 'Sign in to access your business dashboard, ongoing cases & invoices',
-        emailLabel: 'Customer Username / Email',
-        emailPlaceholder: 'you@company.com'
+        emailLabel: 'Customer Code / Username',
+        emailPlaceholder: 'e.g. C10331'
       },
       vendor: {
         heading: 'Vendor Portal',
         subtitle: 'Sign in to view purchase orders, delivery schedules & payment status',
-        emailLabel: 'Vendor Username / Email',
-        emailPlaceholder: 'vendor@partner.com'
+        emailLabel: 'Vendor Code / Username',
+        emailPlaceholder: 'e.g. V10240'
       }
     };
 
@@ -533,7 +533,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       }
 
       if (d.customer) {
-        ABPT.toast('Welcome, ' + d.customer.full_name + ' (' + d.customer.acct_name + ')');
+        ABPT.toast('Welcome, ' + (d.customer.account_name || d.customer.acct_name) + ' (' + (d.customer.acct_code || d.customer.user_name) + ')');
         window.location.href = ABPT.url('/customer');
       } else {
         ABPT.toast('Welcome back, ' + d.user.full_name);

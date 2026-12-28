@@ -31,6 +31,10 @@ function write_ui_prefs_cookie(array $prefs): void
 function resolve_customer_company_name(array $auRow): string
 {
     $userName = (string)$auRow['user_name'];
+    $accountName = trim((string)($auRow['account_name'] ?? ''));
+    if ($accountName !== '') {
+        return $accountName;
+    }
     $createdBy = trim((string)($auRow['created_by'] ?? ''));
 
     // If created_by holds a company name (anything other than system/admin/migration) and matches invoices, prefer it
@@ -66,6 +70,10 @@ function build_customer_profile(array $auRow): array
     $acctName = resolve_customer_company_name($auRow);
     $prefs = read_ui_prefs_cookie();
 
+    $acctCode = str_contains($userName, '@')
+        ? ('ORG-' . str_pad((string)$orgId, 3, '0', STR_PAD_LEFT))
+        : $userName;
+
     return [
         'id' => $userId,
         'user_id' => $userId,
@@ -73,11 +81,12 @@ function build_customer_profile(array $auRow): array
         'account_id' => $orgId,
         'full_name' => $acctName,
         'user_name' => $userName,
+        'account_name' => $acctName,
         'email' => $userName,
         'phone' => '',
         'role' => (string)$auRow['role'],
         'user_status' => (string)$auRow['user_status'],
-        'acct_code' => 'ORG-' . str_pad((string)$orgId, 3, '0', STR_PAD_LEFT),
+        'acct_code' => $acctCode,
         'acct_name' => $acctName,
         'gstin' => '',
         'city' => '',

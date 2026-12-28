@@ -114,6 +114,113 @@ try {
     $custName = (string)($customer['acct_name'] ?: $customer['user_name']);
     $custUser = (string)$customer['user_name'];
 
+    $buildOrdersMeta = static function () use ($oid, $custName): array {
+        $pdo = ensure_db();
+        $colsRaw = $pdo->query("SHOW COLUMNS FROM all_orders")->fetchAll();
+        $colMap = [];
+        foreach ($colsRaw as $cr) {
+            $colMap[strtolower((string)$cr['Field'])] = (string)$cr['Field'];
+        }
+        $pick = static function (array $candidates, string $fallbackSql = "''") use ($colMap): string {
+            foreach ($candidates as $c) {
+                if (isset($colMap[strtolower($c)])) {
+                    return 'ao.`' . $colMap[strtolower($c)] . '`';
+                }
+            }
+            return $fallbackSql;
+        };
+        $has = static fn(string $c): bool => isset($colMap[strtolower($c)]);
+
+        $whereParts = [];
+        $whereParams = [];
+        if ($has('customer_name')) {
+            $whereParts[] = 'LOWER(TRIM(ao.`' . $colMap['customer_name'] . '`)) = LOWER(TRIM(?))';
+            $whereParams[] = $custName;
+        }
+        if ($has('org_id')) {
+            $whereParts[] = 'ao.`' . $colMap['org_id'] . '` = ?';
+            $whereParams[] = $oid;
+        }
+        $whereSql = $whereParts ? ('(' . implode(' OR ', $whereParts) . ')') : '1=1';
+
+        $subParts = [];
+        $subParams = [];
+        if ($has('customer_name')) {
+            $subParts[] = 'LOWER(TRIM(`' . $colMap['customer_name'] . '`)) = LOWER(TRIM(?))';
+            $subParams[] = $custName;
+        }
+        if ($has('org_id')) {
+            $subParts[] = '`' . $colMap['org_id'] . '` = ?';
+            $subParams[] = $oid;
+        }
+        $casenoCol = $has('caseno') ? ('`' . $colMap['caseno'] . '`') : '';
+        $casenoSubSql = ($casenoCol !== '' && $subParts)
+            ? ("(ai.caseno != '' AND ai.caseno IN (SELECT $casenoCol FROM all_orders WHERE (" . implode(' OR ', $subParts) . ") AND $casenoCol != ''))")
+            : '0=1';
+
+        $expDateExpr = "''";
+        if ($has('approx_delivery_date')) {
+            $expDateExpr = 'ao.`' . $colMap['approx_delivery_date'] . '`';
+        } elseif ($has('scheduled_shipping_date') && $has('ack_delivery_date')) {
+            $expDateExpr = "COALESCE(NULLIF(ao.`" . $colMap['scheduled_shipping_date'] . "`, ''), NULLIF(ao.`" . $colMap['ack_delivery_date'] . "`, ''), '')";
+        } elseif ($has('scheduled_shipping_date')) {
+            $expDateExpr = 'ao.`' . $colMap['scheduled_shipping_date'] . '`';
+        } elseif ($has('ack_delivery_date')) {
+            $expDateExpr = 'ao.`' . $colMap['ack_delivery_date'] . '`';
+        } elseif ($has('expected_date')) {
+            $expDateExpr = 'ao.`' . $colMap['expected_date'] . '`';
+        }
+
+        $orderByParts = [];
+        $dateCol = $pick(['order_date', 'so_date'], '');
+        if ($dateCol !== '') {
+            $orderByParts[] = "$dateCol DESC";
+        }
+        $idCol = $pick(['order_id', 'id'], '');
+        if ($idCol !== '') {
+            $orderByParts[] = "$idCol DESC";
+        }
+        $orderBySql = $orderByParts ? ('ORDER BY ' . implode(', ', $orderByParts)) : '';
+
+        $selectSql = implode(",\n                    ", [
+            $pick(['order_id', 'id'], '0') . ' AS id',
+            $pick(['order_no', 'so_no'], "''") . ' AS order_no',
+            $pick(['order_date', 'so_date'], "''") . ' AS order_date',
+            $pick(['caseno'], "''") . ' AS caseno',
+            $pick(['item_name', 'order_no', 'so_no'], "''") . ' AS title',
+            $pick(['customer_po_no', 'po_no'], "''") . ' AS po_no',
+            $pick(['customer_po_date'], "''") . ' AS customer_po_date',
+            $pick(['item_name', 'order_no', 'so_no'], "''") . ' AS item_name',
+            $pick(['item_desc'], "''") . ' AS item_desc',
+            $pick(['qty_ordered', 'order_qty'], '0') . ' AS order_qty',
+            $pick(['qty_invoiced', 'delivery_qty'], '0') . ' AS delivery_qty',
+            $pick(['item_rate', 'item_price'], '0') . ' AS item_rate',
+            $pick(['item_total', 'order_subtotal', 'so_subtotal'], '0') . ' AS item_total',
+            $pick(['order_subtotal', 'so_subtotal'], '0') . ' AS order_subtotal',
+            $pick(['order_total', 'so_total', 'item_total'], '0') . ' AS expected_value',
+            $pick(['exchange_rate'], '1') . ' AS exchange_rate',
+            $pick(['invoiced_amt'], '0') . ' AS invoiced_amt',
+            $pick(['balance_amt'], '0') . ' AS balance_amt',
+            $expDateExpr . ' AS expected_date',
+            $pick(['order_status', 'so_status'], "'Open'") . ' AS order_status',
+            $pick(['order_status', 'so_status'], "'Open'") . ' AS stage',
+            $pick(['order_status', 'so_status'], "'Open'") . ' AS milestone_stage',
+            $pick(['sales_person'], "''") . ' AS assigned_sales_name',
+            $pick(['updated_at', 'order_date', 'so_date'], "''") . ' AS updated_at',
+        ]);
+
+        return [
+            'selectSql' => $selectSql,
+            'whereSql' => $whereSql,
+            'whereParams' => $whereParams,
+            'orderBySql' => $orderBySql,
+            'casenoSubSql' => $casenoSubSql,
+            'casenoSubParams' => $casenoSubSql === '0=1' ? [] : $subParams,
+        ];
+    };
+
+    $ordersMeta = $buildOrdersMeta();
+
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET['pdf'])) {
         $invNo = trim((string)($_GET['invoice_no'] ?? ''));
         if ($invNo === '') {
@@ -124,8 +231,8 @@ try {
             "SELECT ai.*
              FROM all_invoices ai
              WHERE ai.invoice_no = ?
-               AND (LOWER(ai.customer_name) = LOWER(?) OR (ai.caseno != '' AND ai.caseno IN (SELECT caseno FROM all_orders WHERE org_id = ?)))",
-            [$invNo, $custName, $oid]
+               AND (LOWER(ai.customer_name) = LOWER(?) OR " . $ordersMeta['casenoSubSql'] . ")",
+            array_merge([$invNo, $custName], $ordersMeta['casenoSubParams'])
         );
         if (!$invoice) {
             http_response_code(404);
@@ -165,33 +272,12 @@ try {
             }
         }
 
-        $ongoingCases = query_all(
-            "SELECT ao.order_id AS id,
-                    ao.order_no,
-                    ao.order_date,
-                    ao.caseno,
-                    ao.item_name AS title,
-                    ao.customer_po_no AS po_no,
-                    ao.customer_po_date,
-                    ao.item_name,
-                    ao.item_desc,
-                    ao.qty_ordered AS order_qty,
-                    ao.qty_invoiced AS delivery_qty,
-                    ao.item_rate,
-                    ao.item_total,
-                    ao.order_subtotal,
-                    ao.order_total AS expected_value,
-                    ao.invoiced_amt,
-                    ao.balance_amt,
-                    ao.approx_delivery_date AS expected_date,
-                    ao.order_status AS stage,
-                    ao.order_status AS milestone_stage,
-                    ao.sales_person AS assigned_sales_name,
-                    ao.updated_at
+        $allOrders = query_all(
+            "SELECT " . $ordersMeta['selectSql'] . "
              FROM all_orders ao
-             WHERE ao.org_id = ?
-             ORDER BY ao.order_id DESC",
-            [$oid]
+             WHERE " . $ordersMeta['whereSql'] . "
+             " . $ordersMeta['orderBySql'],
+            $ordersMeta['whereParams']
         );
 
         $invoices = query_all(
@@ -206,9 +292,9 @@ try {
                     COALESCE(NULLIF(ai.due_date, ''), DATE_FORMAT(DATE_ADD(STR_TO_DATE(ai.invoice_date, '%Y-%m-%d'), INTERVAL 15 DAY), '%Y-%m-%d')) AS due_date
              FROM all_invoices ai
              WHERE LOWER(ai.customer_name) = LOWER(?)
-                OR (ai.caseno != '' AND ai.caseno IN (SELECT caseno FROM all_orders WHERE org_id = ? AND caseno != ''))
+                OR " . $ordersMeta['casenoSubSql'] . "
              ORDER BY ai.invoice_date DESC, ai.created_at DESC",
-            [$custName, $oid]
+            array_merge([$custName], $ordersMeta['casenoSubParams'])
         );
 
         $sessions = query_all(
@@ -322,18 +408,48 @@ try {
         $stageMap = [];
         $itemOrderMap = [];
         $recipientOrderMap = [];
+        $ongoingCases = [];
+        $completedCasesCount = 0;
 
-        foreach ($ongoingCases as &$c) {
+        foreach ($allOrders as $c) {
+            $rawMs = trim((string)($c['order_status'] ?? $c['stage'] ?? 'Open'));
+            $stLow = strtolower(str_replace('_', ' ', $rawMs));
+            if (in_array($stLow, ['void', 'cancelled', 'canceled', 'draft'], true)) {
+                continue;
+            }
+
             $oq = (float)($c['order_qty'] ?? 0);
             $dq = (float)($c['delivery_qty'] ?? 0);
-            $ev = (float)($c['expected_value'] ?? 0);
+            $exOrd = (float)($c['exchange_rate'] ?? 1.0);
+            if ($exOrd <= 0) {
+                $exOrd = 1.0;
+            }
+            $ev = round((float)($c['expected_value'] ?? 0) * $exOrd, 2);
+            $c['expected_value'] = $ev;
             $totalOrderQty += $oq;
             $totalDeliveredQty += $dq;
 
-            $ms = (string)($c['order_status'] ?? $c['stage'] ?? 'PO Recd / SO Confirmation');
-            if ($dq > 0 && $oq > 0 && $dq >= $oq) {
+            if ($stLow === 'open') {
+                $ms = 'Open';
+            } elseif ($stLow === 'confirmed' || $stLow === 'order confirmed') {
+                $ms = 'Confirmed';
+            } elseif ($stLow === 'partially invoiced') {
+                $ms = 'Partially Invoiced';
+            } elseif ($stLow === 'invoiced') {
+                $ms = 'Invoiced';
+            } elseif ($stLow === 'closed') {
+                $ms = 'Closed';
+            } else {
+                $ms = $rawMs !== '' ? $rawMs : 'Open';
+            }
+
+            $isCompleted = in_array($stLow, ['delivered', 'closed', 'invoiced', 'fulfilled', 'completed'], true)
+                || ($oq > 0 && $dq >= $oq);
+            if ($oq > 0 && $dq >= $oq && !in_array($stLow, ['closed', 'invoiced'], true)) {
                 $ms = 'Delivered';
             }
+
+            $c['stage'] = $ms;
             $c['milestone_stage'] = $ms;
             if (!isset($stageMap[$ms])) {
                 $stageMap[$ms] = ['stage' => $ms, 'count' => 0, 'value' => 0.0];
@@ -341,7 +457,7 @@ try {
             $stageMap[$ms]['count']++;
             $stageMap[$ms]['value'] += $ev;
 
-            $itemKey = trim((string)($c['item_name'] ?: $c['title'] ?: 'General Order'));
+            $itemKey = trim((string)($c['item_name'] ?: $c['title'] ?: $c['order_no'] ?: 'General Order'));
             if (!isset($itemOrderMap[$itemKey])) {
                 $itemOrderMap[$itemKey] = ['label' => $itemKey, 'orders_count' => 0, 'order_qty' => 0.0, 'delivery_qty' => 0.0, 'order_value' => 0.0, 'pos' => []];
             }
@@ -361,8 +477,13 @@ try {
             $recipientOrderMap[$recKey]['order_qty'] += $oq;
             $recipientOrderMap[$recKey]['delivery_qty'] += $dq;
             $recipientOrderMap[$recKey]['order_value'] += $ev;
+
+            if ($isCompleted) {
+                $completedCasesCount++;
+            } else {
+                $ongoingCases[] = $c;
+            }
         }
-        unset($c);
 
         $billedItems = query_all(
             "SELECT COALESCE(NULLIF(id.item_name, ''), id.item_code, 'ABPTOne Supply') AS label,
@@ -385,8 +506,7 @@ try {
         $balanceDue = max(0.0, $totalBilled - $totalPaid);
         $collectionPct = $totalBilled > 0 ? (int)round(($totalPaid / $totalBilled) * 100) : 100;
         $fulfillmentPct = $totalOrderQty > 0 ? (int)round(($totalDeliveredQty / $totalOrderQty) * 100) : 0;
-        $activeCasesCount = count(array_filter($ongoingCases, fn($c) => ($c['milestone_stage'] ?? '') !== 'Delivered'));
-        $completedCasesCount = count(array_filter($ongoingCases, fn($c) => ($c['milestone_stage'] ?? '') === 'Delivered'));
+        $activeCasesCount = count($ongoingCases);
 
         $pickValidTime = static function (?string $ts, ?string $fallbackDate): string {
             $t = trim((string)$ts);
@@ -468,8 +588,8 @@ try {
                     COALESCE(NULLIF(ai.due_date, ''), DATE_FORMAT(DATE_ADD(STR_TO_DATE(ai.invoice_date, '%Y-%m-%d'), INTERVAL 15 DAY), '%Y-%m-%d')) AS due_date
              FROM all_invoices ai
              WHERE ai.invoice_no = ?
-               AND (LOWER(ai.customer_name) = LOWER(?) OR (ai.caseno != '' AND ai.caseno IN (SELECT caseno FROM all_orders WHERE org_id = ?)))",
-            [$invNo, $custName, $oid]
+               AND (LOWER(ai.customer_name) = LOWER(?) OR " . $ordersMeta['casenoSubSql'] . ")",
+            array_merge([$invNo, $custName], $ordersMeta['casenoSubParams'])
         );
         if (!$invoice) {
             json_err('Invoice not found.', 404);

@@ -371,9 +371,10 @@ $custUtilityHtml = ob_get_clean();
   }
 
   const stagePill = (ms) => {
-    if (ms === 'Delivered') return 'pill-cyan';
-    if (ms === 'Dispatched' || ms === 'In Transit') return 'pill-info';
-    if (ms === 'Ready for Dispatch') return 'pill-amber';
+    const s = String(ms || '').toLowerCase();
+    if (s === 'delivered' || s === 'closed' || s === 'invoiced') return 'pill-cyan';
+    if (s === 'dispatched' || s === 'in transit' || s === 'partially invoiced' || s === 'confirmed') return 'pill-info';
+    if (s === 'ready for dispatch' || s === 'open') return 'pill-amber';
     return 'pill-navy';
   };
 
@@ -582,10 +583,10 @@ $custUtilityHtml = ob_get_clean();
         const dq = Number(c.delivery_qty || 0);
         const ms = c.milestone_stage || c.stage || 'PO Recd / SO Confirmation';
         return '<tr>' +
-          '<td><code>' + ABPT.esc(c.caseno) + '</code></td>' +
+          '<td><code>' + ABPT.esc(c.caseno || c.order_no || '-') + '</code></td>' +
           '<td><code>' + ABPT.esc(c.po_no || '-') + '</code></td>' +
-          '<td><div>' + ABPT.esc(c.item_name || c.title) + '</div><div class="fs-11"><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></div></td>' +
-          '<td class="text-right">' + fmtQty(dq) + '/' + fmtQty(oq) + '</td>' +
+          '<td><div>' + ABPT.esc(c.item_name || c.title || c.order_no || '-') + '</div><div class="fs-11"><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></div></td>' +
+          '<td class="text-right">' + (oq > 0 ? (fmtQty(dq) + '/' + fmtQty(oq)) : '-') + '</td>' +
           '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(c.expected_date || c.next_followup_date)) + '</td>' +
         '</tr>';
       }).join('');
@@ -719,7 +720,7 @@ $custUtilityHtml = ob_get_clean();
           const oq = Number(c.order_qty || 0);
           const dq = Number(c.delivery_qty || 0);
           const ms = c.milestone_stage || c.stage || 'PO Recd / SO Confirmation';
-          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td>' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right">' + fmtQty(dq) + '/' + fmtQty(oq) + '</td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(c.expected_date || c.next_followup_date)) + '</td><td><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></td></tr>';
+          return '<tr><td><code>' + ABPT.esc(c.caseno || c.order_no || '-') + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td>' + ABPT.esc(c.item_name || c.title || c.order_no || '-') + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right">' + (oq > 0 ? (fmtQty(dq) + '/' + fmtQty(oq)) : '-') + '</td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(c.expected_date || c.next_followup_date)) + '</td><td><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></td></tr>';
         }).join('') : '<tr><td colspan="7" class="text-muted" style="text-align:center;padding:28px;">No orders match your search.</td></tr>') +
         '</tbody></table></div>';
 

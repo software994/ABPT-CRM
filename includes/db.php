@@ -371,12 +371,18 @@ function seed_customer_portal_if_empty(PDO $pdo): void
         ['SO-249486', '2026-06-29', 'Flowserve PO # 1392071', 'Flowserve PO # 1392071', 10, 10, 700.00, 7000.00, 'Ajith', '2026-06-29', '1392071', '249486', 7000.00, 0.00, '2026-07-04', 'Delivered'],
         ['SO-249353', '2026-06-11', 'Flowserve Bangalore PO# 1390996', 'Flowserve Bangalore PO# 1390996', 10, 10, 700.00, 7000.00, 'Ajith', '2026-06-11', '1390996', '249353', 7000.00, 0.00, '2026-06-18', 'Delivered'],
     ];
-    $ordStmt = $pdo->prepare(
-        "INSERT INTO all_orders (order_no, org_id, order_date, item_name, item_desc, qty_ordered, qty_invoiced, item_rate, item_total, exchange_rate, order_subtotal, order_total, sales_person, customer_po_date, customer_po_no, caseno, invoiced_amt, balance_amt, approx_delivery_date, order_status, created_by, updated_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0000, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'system')"
+    $ordCols = array_map(
+        static fn($r) => strtolower((string)$r['Field']),
+        $pdo->query("SHOW COLUMNS FROM all_orders")->fetchAll()
     );
-    foreach ($ordersSeed as $o) {
-        $ordStmt->execute([$o[0], $oid, $o[1], $o[2], $o[3], $o[4], $o[5], $o[6], $o[7], $o[7], round($o[7] * 1.18, 2), $o[8], $o[9], $o[10], $o[11], $o[12], $o[13], $o[14], $o[15], $acctCode]);
+    if (in_array('org_id', $ordCols, true) && in_array('order_no', $ordCols, true)) {
+        $ordStmt = $pdo->prepare(
+            "INSERT INTO all_orders (order_no, org_id, order_date, item_name, item_desc, qty_ordered, qty_invoiced, item_rate, item_total, exchange_rate, order_subtotal, order_total, sales_person, customer_po_date, customer_po_no, caseno, invoiced_amt, balance_amt, approx_delivery_date, order_status, created_by, updated_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1.0000, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'system')"
+        );
+        foreach ($ordersSeed as $o) {
+            $ordStmt->execute([$o[0], $oid, $o[1], $o[2], $o[3], $o[4], $o[5], $o[6], $o[7], $o[7], round($o[7] * 1.18, 2), $o[8], $o[9], $o[10], $o[11], $o[12], $o[13], $o[14], $o[15], $acctCode]);
+        }
     }
 }
 

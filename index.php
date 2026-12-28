@@ -21,48 +21,25 @@ if (php_sapi_name() === 'cli-server') {
     }
 }
 
-// API routes
+// Customer Portal API routes
+$allowedApis = ['auth', 'customer', 'preferences', 'health'];
 if (str_starts_with($relPath, '/api/')) {
     $apiName = preg_replace('/[^a-zA-Z0-9_-]/', '', substr($relPath, 5));
     $apiFile = __DIR__ . '/api/' . $apiName . '.php';
-    if ($apiName !== '' && is_file($apiFile)) {
+    if (in_array($apiName, $allowedApis, true) && is_file($apiFile)) {
         require $apiFile;
         exit;
     }
     json_out(['ok' => false, 'error' => 'API endpoint not found'], 404);
 }
 
-// Page routes
-$pages = [
-    '/' => 'home',
-    '/login' => 'login',
-    '/onboarding' => 'onboarding',
-    '/dashboard' => 'dashboard',
-    '/leads' => 'leads',
-    '/accounts' => 'accounts',
-    '/contacts' => 'contacts',
-    '/followups' => 'followups',
-    '/quotes' => 'quotes',
-    '/invoices' => 'invoices',
-    '/items' => 'items',
-    '/team' => 'team',
-    '/audit-logs' => 'audit-logs',
-    '/settings' => 'settings',
-    '/customer' => 'customer',
-];
-
-$target = $pages[$relPath] ?? null;
-
-if ($target === 'home') {
+// Customer Portal Page routes
+if ($relPath === '/' || $relPath === '/dashboard') {
     require_once __DIR__ . '/includes/auth.php';
     try {
         $ctx = get_auth_context();
         if ($ctx['customer']) {
             header('Location: ' . app_url('/customer'));
-            exit;
-        }
-        if ($ctx['user']) {
-            header('Location: ' . app_url(!empty($ctx['user']['onboarding_done']) ? '/dashboard' : '/onboarding'));
             exit;
         }
     } catch (Throwable $e) {
@@ -72,8 +49,13 @@ if ($target === 'home') {
     exit;
 }
 
-if ($target !== null && is_file(__DIR__ . '/pages/' . $target . '.php')) {
-    require __DIR__ . '/pages/' . $target . '.php';
+if ($relPath === '/login' && is_file(__DIR__ . '/pages/login.php')) {
+    require __DIR__ . '/pages/login.php';
+    exit;
+}
+
+if ($relPath === '/customer' && is_file(__DIR__ . '/pages/customer.php')) {
+    require __DIR__ . '/pages/customer.php';
     exit;
 }
 

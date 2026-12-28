@@ -741,23 +741,23 @@ $custUtilityHtml = ob_get_clean();
       });
     } else if (tab === 'profile') {
       const cust = custData.customer || {};
+      const sessions = custData.sessions || [];
+      const auditLogs = custData.auditLogs || [];
       el.innerHTML =
-        '<div class="grid-2">' +
+        '<div class="grid-2 mb-12">' +
           '<div class="card">' +
             '<div class="card-header"><h3 class="card-title">Organization Profile</h3><span class="jstatus-pill pill-cyan">' + ABPT.esc(cust.user_status || 'active') + '</span></div>' +
             '<div class="card-body">' +
               '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Company Name</span><strong>' + ABPT.esc(cust.acct_name || CUST_ACCT_NAME) + '</strong></div>' +
-              '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Account Code</span><code>' + ABPT.esc(cust.acct_code || '-') + '</code></div>' +
-              '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">GSTIN</span><strong>' + ABPT.esc(cust.gstin || '-') + '</strong></div>' +
-              '<div class="flex-between py-6"><span class="text-muted">City</span><strong>' + ABPT.esc(cust.city || '-') + '</strong></div>' +
+              '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Customer Code</span><code>' + ABPT.esc(cust.acct_code || '-') + '</code></div>' +
+              '<div class="flex-between py-6"><span class="text-muted">Member Since</span><strong>' + ABPT.esc(String(cust.created_at || '-').slice(0, 10)) + '</strong></div>' +
             '</div>' +
           '</div>' +
           '<div class="card">' +
             '<div class="card-header"><h3 class="card-title">User Login &amp; Preferences</h3></div>' +
             '<div class="card-body">' +
-              '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Contact Person</span><strong>' + ABPT.esc(cust.full_name || '-') + '</strong></div>' +
               '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Username / Email</span><code>' + ABPT.esc(cust.user_name || cust.email || '-') + '</code></div>' +
-              '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Phone</span><strong>' + ABPT.esc(cust.phone || '-') + '</strong></div>' +
+              '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Role</span><span class="jstatus-pill pill-info">' + ABPT.esc(cust.role || 'customer') + '</span></div>' +
               '<div class="flex-between py-6 mb-12" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Navigation Layout</span><strong>' + (CUST_HEADER_LAYOUT === 'vertical' ? 'Vertical Sidebar' : 'Horizontal Header') + '</strong></div>' +
               '<div class="flex gap-8 flex-wrap">' +
                 '<button type="button" class="jblue-outline-button" onclick="toggleCustHeaderLayout()">Switch to ' + (CUST_HEADER_LAYOUT === 'vertical' ? 'Horizontal Header' : 'Vertical Sidebar') + '</button>' +
@@ -765,11 +765,25 @@ $custUtilityHtml = ob_get_clean();
               '</div>' +
             '</div>' +
           '</div>' +
+        '</div>' +
+        '<div class="grid-2">' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Customer Sessions</h3><span class="jstatus-pill pill-info">' + sessions.length + ' Recorded</span></div>' +
+            '<div class="table-wrap" style="box-shadow:none;max-height:300px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Login Time</th><th>Last Seen</th><th>IP Address</th><th>Status</th></tr></thead><tbody>' +
+            (sessions.length ? sessions.map((s) => (
+              '<tr><td class="fs-11">' + ABPT.esc(s.login_at) + '</td><td class="fs-11">' + ABPT.esc(s.last_seen_at) + '</td><td><code>' + ABPT.esc(s.ip_address) + '</code></td><td><span class="jstatus-pill ' + (Number(s.is_active) ? 'pill-cyan' : 'pill-gray') + '">' + (Number(s.is_active) ? 'Active' : 'Ended') + '</span></td></tr>'
+            )).join('') : '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No sessions logged yet.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>' +
+          '<div class="card">' +
+            '<div class="card-header"><h3 class="card-title">Customer Audit Log</h3><span class="jstatus-pill pill-navy">' + auditLogs.length + ' Events</span></div>' +
+            '<div class="table-wrap" style="box-shadow:none;max-height:300px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Date &amp; Time</th><th>Module</th><th>Action</th><th>Details</th><th>IP</th></tr></thead><tbody>' +
+            (auditLogs.length ? auditLogs.map((l) => (
+              '<tr><td class="fs-11 text-muted">' + ABPT.esc(l.created_at) + '</td><td><span class="jstatus-pill pill-info">' + ABPT.esc(l.module) + '</span></td><td class="fw-600">' + ABPT.esc(l.action) + '</td><td class="text-muted fs-11">' + ABPT.esc(l.desc || '-') + '</td><td><code>' + ABPT.esc(l.ip_address) + '</code></td></tr>'
+            )).join('') : '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No audit events recorded yet.</td></tr>') +
+            '</tbody></table></div>' +
+          '</div>' +
         '</div>';
-    } else {
-      el.innerHTML = '<div class="table-wrap"><table class="crm-table"><thead><tr><th>Ticket #</th><th>Subject</th><th>Category</th><th>Case / Inv</th><th>Priority</th><th>Status</th><th>SLA</th><th>Replies</th><th class="text-right">Thread</th></tr></thead><tbody>' +
-        (tickets.length ? tickets.map((t) => '<tr><td><code>' + ABPT.esc(t.ticket_no) + '</code></td><td class="fw-700">' + ABPT.esc(t.subject) + '</td><td>' + ABPT.esc(t.category) + '</td><td class="fs-11">' + ABPT.esc(t.caseno || '-') + (t.invoice_no ? ' / ' + ABPT.esc(t.invoice_no) : '') + '</td><td><span class="jstatus-pill ' + ((t.priority === 'High' || t.priority === 'Urgent') ? 'pill-danger' : 'pill-info') + '">' + ABPT.esc(t.priority) + '</span></td><td><span class="jstatus-pill ' + tktPill(t.status) + '">' + ABPT.esc(t.status) + '</span></td><td class="fs-11">' + ABPT.esc(t.sla_due) + '</td><td>' + (t.reply_count || 0) + '</td><td class="text-right"><button type="button" class="jblue-outline-button btn-sm" onclick="openTicketThread(' + t.id + ')">Open &amp; Reply</button></td></tr>').join('') : '<tr><td colspan="9" class="text-muted" style="text-align:center;padding:28px;">No support tickets raised yet.</td></tr>') +
-        '</tbody></table></div>';
     }
   }
 
@@ -777,8 +791,6 @@ $custUtilityHtml = ob_get_clean();
     const d = await ABPT.api('/api/customer');
     if (!d.ok) return;
     custData = d;
-    document.getElementById('ntCase').innerHTML = '<option value="">-- Optional --</option>' + (d.ongoingCases || []).map((c) => '<option value="' + ABPT.esc(c.caseno) + '">' + ABPT.esc(c.caseno) + ' — ' + ABPT.esc(c.title) + '</option>').join('');
-    document.getElementById('ntInv').innerHTML = '<option value="">-- Optional --</option>' + (d.invoices || []).map((i) => '<option value="' + ABPT.esc(i.invoice_no) + '">' + ABPT.esc(i.invoice_no) + '</option>').join('');
     renderCustPortal();
   }
 

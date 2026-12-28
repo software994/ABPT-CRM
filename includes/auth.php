@@ -28,58 +28,78 @@ function write_ui_prefs_cookie(array $prefs): void
     $_COOKIE[UI_PREFS_COOKIE] = json_encode($prefs);
 }
 
-function build_customer_profile(array $auRow): ?array
+function resolve_customer_company_name(array $auRow): string
 {
-    $userId = (int)$auRow['user_id'];
-    $orgId = (int)$auRow['org_id'];
     $userName = (string)$auRow['user_name'];
+    $createdBy = trim((string)($auRow['created_by'] ?? ''));
 
-    $contact = query_one(
-        'SELECT c.full_name, c.phone, c.account_id, a.acct_code, a.acct_name, a.gstin, a.city, a.credit_limit
-         FROM contacts c
-         JOIN accounts a ON a.id = c.account_id
-         WHERE c.org_id = ? AND LOWER(c.email) = LOWER(?)
-         LIMIT 1',
-        [$orgId, $userName]
-    );
-
-    if (!$contact) {
-        $acct = query_one('SELECT id AS account_id, acct_code, acct_name, gstin, city, credit_limit, phone FROM accounts WHERE org_id = ? ORDER BY id ASC LIMIT 1', [$orgId]);
-        $contact = [
-            'full_name' => $userName,
-            'phone' => $acct['phone'] ?? '',
-            'account_id' => $acct['account_id'] ?? 0,
-            'acct_code' => $acct['acct_code'] ?? 'CUST',
-            'acct_name' => $acct['acct_name'] ?? $userName,
-            'gstin' => $acct['gstin'] ?? '',
-            'city' => $acct['city'] ?? '',
-            'credit_limit' => $acct['credit_limit'] ?? 0,
-        ];
+    // If created_by holds a company name (anything other than system/admin/migration) and matches invoices, prefer it
+    if ($createdBy !== '' && !in_array(strtolower($createdBy), ['system', 'admin', 'migration', 'seed'], true)) {
+        $chk = query_one('SELECT customer_name FROM all_invoices WHERE LOWER(customer_name) = LOWER(?) LIMIT 1', [$createdBy]);
+        if ($chk && !empty($chk['customer_name'])) {
+            return (string)$chk['customer_name'];
+        }
     }
 
+    // Check direct email/username match in invoices
+    $directInv = query_one('SELECT customer_name FROM all_invoices WHERE LOWER(customer_name) = LOWER(?) OR LOWER(created_by) = LOWER(?) LIMIT 1', [$userName, $userName]);
+    if ($directInv && !empty($directInv['customer_name'])) {
+        return (string)$directInv['customer_name'];
+    }
+
+    // Single-customer live portal fallback: primary customer in all_invoices
+    $anyInv = query_one('SELECT customer_name FROM all_invoices ORDER BY invoice_date DESC LIMIT 1');
+    if ($anyInv && !empty($anyInv['customer_name'])) {
+        return (string)$anyInv['customer_name'];
+    }
+
+    return ($createdBy !== '' && !in_array(strtolower($createdBy), ['system', 'admin', 'migration'], true))
+        ? $createdBy
+        : $userName;
+}
+
+function build_customer_profile(array $auRow): array
+{
+    $userId = (int)$auRow['user_id'];
+    $orgId = (int)($auRow['org_id'] ?: 1);
+    $userName = (string)$auRow['user_name'];
+    $acctName = resolve_customer_company_name($auRow);
     $prefs = read_ui_prefs_cookie();
+
     return [
         'id' => $userId,
         'user_id' => $userId,
         'org_id' => $orgId,
-        'account_id' => (int)($contact['account_id'] ?? 0),
-        'full_name' => (string)($contact['full_name'] ?: $userName),
+        'account_id' => $orgId,
+        'full_name' => $acctName,
         'user_name' => $userName,
         'email' => $userName,
-        'phone' => (string)($contact['phone'] ?? ''),
+        'phone' => '',
         'role' => (string)$auRow['role'],
         'user_status' => (string)$auRow['user_status'],
-        'acct_code' => (string)($contact['acct_code'] ?? 'CUST'),
-        'acct_name' => (string)($contact['acct_name'] ?? $userName),
-        'gstin' => (string)($contact['gstin'] ?? ''),
-        'city' => (string)($contact['city'] ?? ''),
-        'credit_limit' => $contact['credit_limit'] ?? 0,
+        'acct_code' => 'ORG-' . str_pad((string)$orgId, 3, '0', STR_PAD_LEFT),
+        'acct_name' => $acctName,
+        'gstin' => '',
+        'city' => '',
+        'created_at' => (string)($auRow['created_at'] ?? ''),
         'theme_key' => $prefs['theme_key'] ?? 'cobalt',
         'custom_primary' => $prefs['custom_primary'] ?? '#044c9d',
         'custom_accent' => $prefs['custom_accent'] ?? '#0ca1f6',
-        'custom_sidebar' => $prefs['custom_sidebar'] ?? '#02264e',
+        'custom_sidebar' => $prefs['custom_sidebar'] ?? '#062B5B',
         'header_layout' => $prefs['header_layout'] ?? 'horizontal',
         'font_scale' => $prefs['font_scale'] ?? 'small',
+    ];
+}
+
+function get_seller_org(): array
+{
+    return [
+        'id' => 1,
+        'org_code' => 'ABPTOne',
+        'company_name' => 'A B Process Technologies',
+        'gstin' => '',
+        'financial_year' => '2026-2027',
+        'currency' => 'INR',
     ];
 }
 
@@ -87,27 +107,7 @@ function get_auth_context(): array
 {
     $token = (string)($_COOKIE[SESSION_COOKIE] ?? '');
     if ($token === '') {
-        return ['user' => null, 'customer' => null, 'org' => null, 'perms' => [], 'token' => ''];
-    }
-
-    $user = query_one(
-        "SELECT s.id, s.org_id, s.emp_code, s.full_name, s.email, s.phone, s.role_id, s.branch,
-                s.is_active, s.onboarding_done, s.tutorial_done, s.theme_key, s.custom_primary,
-                s.custom_accent, s.custom_sidebar, s.header_layout, s.font_scale, s.leads_view_pref,
-                s.dismissed_welcome, r.role_key, r.role_name
-         FROM staff_sessions ss
-         JOIN staff s ON s.id = ss.staff_id
-         JOIN roles r ON r.id = s.role_id
-         WHERE ss.session_token = ? AND ss.is_active = 1 AND s.is_active = 1
-         LIMIT 1",
-        [$token]
-    );
-
-    if ($user) {
-        exec_run('UPDATE staff_sessions SET last_seen_at = NOW() WHERE session_token = ?', [$token]);
-        $org = query_one('SELECT * FROM organizations WHERE id = ?', [$user['org_id']]);
-        $perms = query_all('SELECT * FROM role_permissions WHERE role_id = ?', [$user['role_id']]);
-        return ['user' => $user, 'customer' => null, 'org' => $org, 'perms' => $perms, 'token' => $token];
+        return ['user' => null, 'customer' => null, 'org' => get_seller_org(), 'perms' => [], 'token' => ''];
     }
 
     $auRow = query_one(
@@ -123,23 +123,10 @@ function get_auth_context(): array
     if ($auRow) {
         exec_run('UPDATE customer_sessions SET last_seen_at = NOW() WHERE session_token = ?', [$token]);
         $customer = build_customer_profile($auRow);
-        $org = query_one('SELECT * FROM organizations WHERE id = ?', [$auRow['org_id']]);
-        return ['user' => null, 'customer' => $customer, 'org' => $org, 'perms' => [], 'token' => $token];
+        return ['user' => null, 'customer' => $customer, 'org' => get_seller_org(), 'perms' => [], 'token' => $token];
     }
 
-    return ['user' => null, 'customer' => null, 'org' => null, 'perms' => [], 'token' => ''];
-}
-
-function create_session_token(int $orgId, int $staffId): string
-{
-    $token = bin2hex(random_bytes(24));
-    $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
-    $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? 'Browser'), 0, 200);
-    exec_run(
-        'INSERT INTO staff_sessions (org_id, session_token, staff_id, ip_address, user_agent, is_active) VALUES (?, ?, ?, ?, ?, 1)',
-        [$orgId, $token, $staffId, $ip, $ua]
-    );
-    return $token;
+    return ['user' => null, 'customer' => null, 'org' => get_seller_org(), 'perms' => [], 'token' => ''];
 }
 
 function create_customer_session_token(int $orgId, int $userId): string

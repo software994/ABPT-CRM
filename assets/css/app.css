@@ -348,8 +348,9 @@ code {
 
 .table-wrap { background: #fff; box-shadow: var(--shadow-card); border-radius: 3px; overflow-x: auto; }
 .crm-table { width: 100%; border-collapse: collapse; text-align: left; font-size: var(--font-table); }
-.crm-table th { position: sticky; top: 0; background: #f8fafd; color: var(--ev-blue-700); font-size: 11.5px; font-weight: 700; padding: 7px 11px; border-bottom: 1px solid var(--ev-border); white-space: nowrap; }
-.crm-table td { padding: 6px 11px; border-bottom: 1px solid rgba(4, 76, 157, 0.1); vertical-align: middle; color: var(--ev-ink-700); }
+.crm-table th { position: sticky; top: 0; background: #f8fafd; color: var(--ev-blue-700); font-size: 11.5px; font-weight: 700; padding: 7px 11px; border-bottom: 1px solid var(--ev-border); border-right: 1px solid rgba(4, 76, 157, 0.1); white-space: nowrap; }
+.crm-table td { padding: 6px 11px; border-bottom: 1px solid rgba(4, 76, 157, 0.1); border-right: 1px solid rgba(4, 76, 157, 0.1); vertical-align: middle; color: var(--ev-ink-700); font-size: 11px; }
+.crm-table th:last-child, .crm-table td:last-child { border-right: none; }
 .crm-table tbody tr:hover { background: rgba(12, 161, 246, 0.08); }
 .record-link { color: var(--ev-blue-700); font-weight: 600; cursor: pointer; background: none; border: none; padding: 0; text-align: left; }
 .record-link:hover { text-decoration: underline; }

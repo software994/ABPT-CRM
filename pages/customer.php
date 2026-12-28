@@ -171,9 +171,13 @@ $custUtilityHtml = ob_get_clean();
   }
   .abpt-bar-group:hover .abpt-bar-rect { filter: brightness(1.12); }
   .abpt-bar-val { animation: abptLabelFade 420ms ease-out both; }
+  .crm-table th,
+  .crm-table td { border-right: 1px solid rgba(4, 76, 157, 0.1); }
+  .crm-table th:last-child,
+  .crm-table td:last-child { border-right: none; }
   .crm-table tbody td,
-  .crm-table tbody td * { font-weight: 400 !important; }
-  .crm-table tbody .jstatus-pill { font-weight: 500 !important; }
+  .crm-table tbody td * { font-size: 11px !important; font-weight: 400 !important; }
+  .crm-table tbody .jstatus-pill { font-size: 11px !important; font-weight: 500 !important; }
 </style>
 <div id="custInvModal" class="modal-backdrop" style="display:none;">
   <div class="modal-card wide" style="width:860px;">

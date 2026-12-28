@@ -17,6 +17,38 @@
       .replace(/'/g, '&#39;');
   }
 
+  const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function fmtDate(val) {
+    const raw = String(val ?? '').trim();
+    if (!raw || raw === '-' || raw === '0000-00-00') return '-';
+    const ym = raw.match(/^(\d{4})-(\d{2})$/);
+    if (ym) {
+      const mIdx = parseInt(ym[2], 10) - 1;
+      if (mIdx >= 0 && mIdx < 12) return MONTHS_SHORT[mIdx] + '-' + ym[1];
+    }
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) {
+      const mIdx = parseInt(m[2], 10) - 1;
+      if (mIdx >= 0 && mIdx < 12) return m[3] + '-' + MONTHS_SHORT[mIdx] + '-' + m[1];
+    }
+    return raw;
+  }
+
+  function fmtDateTime(val) {
+    const raw = String(val ?? '').trim();
+    if (!raw || raw === '-') return '-';
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2}))?/);
+    if (m) {
+      const mIdx = parseInt(m[2], 10) - 1;
+      if (mIdx >= 0 && mIdx < 12) {
+        const dStr = m[3] + '-' + MONTHS_SHORT[mIdx] + '-' + m[1];
+        return m[4] ? (dStr + ' ' + m[4]) : dStr;
+      }
+    }
+    return raw;
+  }
+
   function inr(n) {
     return '₹' + Math.round(Number(n || 0)).toLocaleString('en-IN');
   }
@@ -121,6 +153,8 @@
     BASE,
     url,
     esc,
+    fmtDate,
+    fmtDateTime,
     inr,
     toast,
     api,

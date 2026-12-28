@@ -215,7 +215,7 @@ try {
         foreach (array_slice($invoices, 0, 3) as $inv) {
             $msg = $inv['invoice_status'] === 'Paid'
                 ? 'Invoice ' . $inv['invoice_no'] . ' has been marked as Paid.'
-                : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $inv['invoice_status'] . ' (Due: ' . ($inv['due_date'] ?: '-') . ').';
+                : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $inv['invoice_status'] . ' (Due: ' . (!empty($inv['due_date']) ? fmt_date_abpt((string)$inv['due_date']) : '-') . ').';
             $latestUpdates[] = [
                 'time' => substr((string)($inv['created_at'] ?: $inv['invoice_date']), 0, 16),
                 'message' => $msg,

@@ -292,13 +292,14 @@ $custUtilityHtml = ob_get_clean();
       const bVal = Number(m.billed || 0);
       const bH = bVal > 0 ? Math.max(5, Math.round((bVal / maxVal) * chartH)) : 0;
       const lblText = monthly.length <= 4 ? ABPT.inr(bVal) : fmtK(bVal);
+      const xLabel = /^\d{4}-\d{2}$/.test(String(m.month || '')) ? ABPT.fmtDate(m.month) : String(m.month || '');
       return (
         '<g>' +
           (bH > 0
-            ? '<rect x="' + x + '" y="' + (baseY - bH) + '" width="' + barW + '" height="' + bH + '" rx="4" fill="url(#abptBizGrad)"><title>' + ABPT.esc(m.month) + ' Business: ' + ABPT.inr(bVal) + '</title></rect>'
-            : '<rect x="' + x + '" y="' + (baseY - 3) + '" width="' + barW + '" height="3" rx="1.5" fill="#cbd5e1"><title>' + ABPT.esc(m.month) + ' Business: ₹0</title></rect>') +
+            ? '<rect x="' + x + '" y="' + (baseY - bH) + '" width="' + barW + '" height="' + bH + '" rx="4" fill="url(#abptBizGrad)"><title>' + ABPT.esc(xLabel) + ' Business: ' + ABPT.inr(bVal) + '</title></rect>'
+            : '<rect x="' + x + '" y="' + (baseY - 3) + '" width="' + barW + '" height="3" rx="1.5" fill="#cbd5e1"><title>' + ABPT.esc(xLabel) + ' Business: ₹0</title></rect>') +
           '<text x="' + centerX + '" y="' + (bH > 0 ? (baseY - bH - 6) : (baseY - 8)) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (bH > 0 ? '#062B5B' : '#64748b') + '">' + ABPT.esc(lblText) + '</text>' +
-          '<text x="' + centerX + '" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">' + ABPT.esc(m.month) + '</text>' +
+          '<text x="' + centerX + '" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">' + ABPT.esc(xLabel) + '</text>' +
         '</g>'
       );
     }).join('');
@@ -312,7 +313,7 @@ $custUtilityHtml = ob_get_clean();
     }).join('');
 
     const defs = '<defs><linearGradient id="abptBizGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ca1f6"/><stop offset="100%" stop-color="#00478F"/></linearGradient></defs>';
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:195px;display:block;">' + defs + gridLines + bars + '</svg>';
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:215px;display:block;">' + defs + gridLines + bars + '</svg>';
   }
 
   function setOrderPieMode(m) {
@@ -396,8 +397,8 @@ $custUtilityHtml = ob_get_clean();
           '</div>' +
           '<div style="border:1px solid #e2e8f0;border-radius:4px;padding:10px 12px;background:#f8fafc;">' +
             '<div class="fs-11 fw-700 text-muted" style="text-transform:uppercase;margin-bottom:4px;">Invoice Details</div>' +
-            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Invoice Date:</span><strong>' + ABPT.esc(inv.invoice_date || '-') + '</strong></div>' +
-            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Due Date:</span><strong>' + ABPT.esc(inv.due_date || '-') + '</strong></div>' +
+            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Invoice Date:</span><strong>' + ABPT.esc(ABPT.fmtDate(inv.invoice_date)) + '</strong></div>' +
+            '<div class="flex-between fs-11 mb-4"><span class="text-muted">Due Date:</span><strong>' + ABPT.esc(ABPT.fmtDate(inv.due_date)) + '</strong></div>' +
             '<div class="flex-between fs-11 mb-4"><span class="text-muted">Customer PO No:</span><code>' + ABPT.esc(inv.customer_po_no || inv.po_no || '-') + '</code></div>' +
             '<div class="flex-between fs-11 mb-4"><span class="text-muted">Case No / SO No:</span><strong>' + ABPT.esc(inv.caseno || '-') + (inv.so_no ? ' / ' + ABPT.esc(inv.so_no) : '') + '</strong></div>' +
             (inv.sales_person ? '<div class="flex-between fs-11"><span class="text-muted">Sales Desk:</span><strong>' + ABPT.esc(inv.sales_person) + '</strong></div>' : '') +
@@ -523,14 +524,14 @@ $custUtilityHtml = ob_get_clean();
           '</div>' +
         '</div>';
 
-      const recentInvRows = invoices.map((inv) => {
+      const recentInvRows = invoices.slice(0, 5).map((inv) => {
         const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
         return '<tr>' +
+          '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.invoice_date)) + '</td>' +
           '<td><code>' + ABPT.esc(inv.invoice_no) + '</code></td>' +
-          '<td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td>' +
           '<td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td>' +
           '<td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + (bal > 0 ? '<div class="fs-11 text-red">Due: ' + ABPT.inr(bal) + '</div>' : '') + '</td>' +
-          '<td class="fs-11">' + ABPT.esc(inv.due_date || '-') + '</td>' +
+          '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.due_date)) + '</td>' +
           '<td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td>' +
         '</tr>';
       }).join('');
@@ -549,7 +550,7 @@ $custUtilityHtml = ob_get_clean();
           '<td><code>' + ABPT.esc(c.po_no || '-') + '</code></td>' +
           '<td><div class="fw-600">' + ABPT.esc(c.item_name || c.title) + '</div><div class="fs-11"><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></div></td>' +
           '<td class="text-right fw-700">' + fmtQty(dq) + '/' + fmtQty(oq) + '</td>' +
-          '<td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td>' +
+          '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(c.expected_date || c.next_followup_date)) + '</td>' +
         '</tr>';
       }).join('');
 
@@ -558,7 +559,7 @@ $custUtilityHtml = ob_get_clean();
           '<td><button type="button" class="record-link" onclick="openTicketThread(' + t.id + ')">' + ABPT.esc(t.ticket_no) + '</button></td>' +
           '<td class="fw-600">' + ABPT.esc(t.subject) + '</td>' +
           '<td><span class="jstatus-pill ' + tktPill(t.status) + '">' + ABPT.esc(t.status) + '</span></td>' +
-          '<td class="fs-11">' + ABPT.esc(String(t.created_at || '').slice(0, 10)) + '</td>' +
+          '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(t.created_at)) + '</td>' +
         '</tr>'
       )).join('');
 
@@ -566,7 +567,7 @@ $custUtilityHtml = ob_get_clean();
         ? updates.map((u) => (
             '<div style="display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid rgba(4,76,157,0.08);">' +
               '<span style="width:8px;height:8px;border-radius:50%;background:var(--ev-sky-500);margin-top:5px;flex-shrink:0;"></span>' +
-              '<div><div class="fs-11 text-muted">' + ABPT.esc(u.time) + '</div><div class="fw-600 fs-12">' + ABPT.esc(u.message) + '</div></div>' +
+              '<div><div class="fs-11 text-muted">' + ABPT.esc(ABPT.fmtDateTime(u.time)) + '</div><div class="fw-600 fs-12">' + ABPT.esc(u.message) + '</div></div>' +
             '</div>'
           )).join('')
         : '<div class="text-muted fs-12">No recent updates yet.</div>';
@@ -581,11 +582,11 @@ $custUtilityHtml = ob_get_clean();
         '</div>' +
 
         '<!-- BILLING ANALYTICS (YOY / QUARTERLY / MONTHLY) + RECENT INVOICES -->' +
-        '<div class="grid-2 mb-12">' +
+        '<div class="grid-2 mb-12" style="align-items:start;">' +
           billingAnalyticsCardHtml +
           '<div class="card">' +
             '<div class="card-header"><h3 class="card-title">Recent Invoices</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View All &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Invoice No.</th><th>Invoice Date</th><th>Case No.</th><th class="text-right">Amount (₹)</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Invoice Date</th><th>Invoice No.</th><th>Case No.</th><th class="text-right">Amount (₹)</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
             (recentInvRows || '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:18px;">No invoices yet.</td></tr>') +
             '</tbody></table></div>' +
           '</div>' +
@@ -662,7 +663,7 @@ $custUtilityHtml = ob_get_clean();
         const qtyStr = fmtQty(dq) + '/' + fmtQty(oq);
         const hay = [
           c.caseno, c.po_no, c.item_name, c.item_desc, c.title, c.notes,
-          qtyStr, c.expected_date, c.next_followup_date, ms
+          qtyStr, c.expected_date, ABPT.fmtDate(c.expected_date), c.next_followup_date, ABPT.fmtDate(c.next_followup_date), ms
         ].map((v) => String(v || '')).join(' ').toLowerCase();
         return hay.includes(cq);
       });
@@ -682,7 +683,7 @@ $custUtilityHtml = ob_get_clean();
           const oq = Number(c.order_qty || 0);
           const dq = Number(c.delivery_qty || 0);
           const ms = c.milestone_stage || c.stage || 'PO Recd / SO Confirmation';
-          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-700">' + fmtQty(dq) + '/' + fmtQty(oq) + '</td><td class="fs-11">' + ABPT.esc(c.expected_date || c.next_followup_date || '-') + '</td><td><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></td></tr>';
+          return '<tr><td><code>' + ABPT.esc(c.caseno) + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td class="fw-700">' + ABPT.esc(c.item_name || c.title) + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right fw-700">' + fmtQty(dq) + '/' + fmtQty(oq) + '</td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(c.expected_date || c.next_followup_date)) + '</td><td><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></td></tr>';
         }).join('') : '<tr><td colspan="7" class="text-muted" style="text-align:center;padding:28px;">No orders match your search.</td></tr>') +
         '</tbody></table></div>';
 
@@ -704,7 +705,7 @@ $custUtilityHtml = ob_get_clean();
         if (!iq) return true;
         const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
         const hay = [
-          inv.po_no, inv.customer_po_no, inv.invoice_date, inv.invoice_no,
+          inv.po_no, inv.customer_po_no, inv.invoice_date, ABPT.fmtDate(inv.invoice_date), inv.invoice_no,
           inv.caseno, inv.customer_name, CUST_ACCT_NAME, inv.so_no,
           inv.sales_person, inv.status, inv.subtotal, inv.grand_total, bal
         ].map((v) => String(v || '')).join(' ').toLowerCase();
@@ -724,7 +725,7 @@ $custUtilityHtml = ob_get_clean();
         '<div class="table-wrap"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th class="text-right">Sub Total (Excl. GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th>Status</th><th class="text-right">Action</th></tr></thead><tbody>' +
         (filteredInv.length ? filteredInv.map((inv) => {
           const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11">' + ABPT.esc(inv.invoice_date) + '</td><td><code>' + ABPT.esc(inv.invoice_no) + '</code></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right">' + pdfIconBtnHtml(inv.invoice_no || inv.id) + '</td></tr>';
+          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.invoice_date)) + '</td><td><code>' + ABPT.esc(inv.invoice_no) + '</code></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right">' + pdfIconBtnHtml(inv.invoice_no || inv.id) + '</td></tr>';
         }).join('') : '<tr><td colspan="10" class="text-muted" style="text-align:center;padding:28px;">No invoices match your search.</td></tr>') +
         '</tbody></table></div>';
 
@@ -750,7 +751,7 @@ $custUtilityHtml = ob_get_clean();
             '<div class="card-body">' +
               '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Company Name</span><strong>' + ABPT.esc(cust.acct_name || CUST_ACCT_NAME) + '</strong></div>' +
               '<div class="flex-between py-6 mb-8" style="border-bottom:1px solid #edf2f7;"><span class="text-muted">Customer Code</span><code>' + ABPT.esc(cust.acct_code || '-') + '</code></div>' +
-              '<div class="flex-between py-6"><span class="text-muted">Member Since</span><strong>' + ABPT.esc(String(cust.created_at || '-').slice(0, 10)) + '</strong></div>' +
+              '<div class="flex-between py-6"><span class="text-muted">Member Since</span><strong>' + ABPT.esc(ABPT.fmtDate(cust.created_at)) + '</strong></div>' +
             '</div>' +
           '</div>' +
           '<div class="card">' +
@@ -771,7 +772,7 @@ $custUtilityHtml = ob_get_clean();
             '<div class="card-header"><h3 class="card-title">Customer Sessions</h3><span class="jstatus-pill pill-info">' + sessions.length + ' Recorded</span></div>' +
             '<div class="table-wrap" style="box-shadow:none;max-height:300px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Login Time</th><th>Last Seen</th><th>IP Address</th><th>Status</th></tr></thead><tbody>' +
             (sessions.length ? sessions.map((s) => (
-              '<tr><td class="fs-11">' + ABPT.esc(s.login_at) + '</td><td class="fs-11">' + ABPT.esc(s.last_seen_at) + '</td><td><code>' + ABPT.esc(s.ip_address) + '</code></td><td><span class="jstatus-pill ' + (Number(s.is_active) ? 'pill-cyan' : 'pill-gray') + '">' + (Number(s.is_active) ? 'Active' : 'Ended') + '</span></td></tr>'
+              '<tr><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDateTime(s.login_at)) + '</td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDateTime(s.last_seen_at)) + '</td><td><code>' + ABPT.esc(s.ip_address) + '</code></td><td><span class="jstatus-pill ' + (Number(s.is_active) ? 'pill-cyan' : 'pill-gray') + '">' + (Number(s.is_active) ? 'Active' : 'Ended') + '</span></td></tr>'
             )).join('') : '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No sessions logged yet.</td></tr>') +
             '</tbody></table></div>' +
           '</div>' +
@@ -779,7 +780,7 @@ $custUtilityHtml = ob_get_clean();
             '<div class="card-header"><h3 class="card-title">Customer Audit Log</h3><span class="jstatus-pill pill-navy">' + auditLogs.length + ' Events</span></div>' +
             '<div class="table-wrap" style="box-shadow:none;max-height:300px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Date &amp; Time</th><th>Module</th><th>Action</th><th>Details</th><th>IP</th></tr></thead><tbody>' +
             (auditLogs.length ? auditLogs.map((l) => (
-              '<tr><td class="fs-11 text-muted">' + ABPT.esc(l.created_at) + '</td><td><span class="jstatus-pill pill-info">' + ABPT.esc(l.module) + '</span></td><td class="fw-600">' + ABPT.esc(l.action) + '</td><td class="text-muted fs-11">' + ABPT.esc(l.desc || '-') + '</td><td><code>' + ABPT.esc(l.ip_address) + '</code></td></tr>'
+              '<tr><td class="fs-11 text-muted" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDateTime(l.created_at)) + '</td><td><span class="jstatus-pill pill-info">' + ABPT.esc(l.module) + '</span></td><td class="fw-600">' + ABPT.esc(l.action) + '</td><td class="text-muted fs-11">' + ABPT.esc(l.desc || '-') + '</td><td><code>' + ABPT.esc(l.ip_address) + '</code></td></tr>'
             )).join('') : '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No audit events recorded yet.</td></tr>') +
             '</tbody></table></div>' +
           '</div>' +
@@ -824,7 +825,7 @@ $custUtilityHtml = ob_get_clean();
     document.getElementById('ctMeta').innerHTML = '<span class="fs-11 text-muted">Priority: ' + ABPT.esc(d.ticket.priority) + ' &bull; SLA: ' + ABPT.esc(d.ticket.sla_due) + '</span><span class="jstatus-pill ' + tktPill(d.ticket.status) + '">' + ABPT.esc(d.ticket.status) + '</span>';
     document.getElementById('ctReplies').innerHTML = (d.replies || []).map((r) => (
       '<div style="padding:9px;border-radius:4px;background:' + (r.sender_type === 'customer' ? '#eef6ff' : '#f4f7f9') + ';border-left:3px solid ' + (r.sender_type === 'customer' ? 'var(--ev-sky-500)' : 'var(--ev-teal-paid)') + ';">' +
-        '<div class="flex-between fs-11 mb-4"><strong>' + ABPT.esc(r.sender_name) + ' (' + ABPT.esc(r.sender_type) + ')</strong><span class="text-muted">' + ABPT.esc(r.created_at) + '</span></div>' +
+        '<div class="flex-between fs-11 mb-4"><strong>' + ABPT.esc(r.sender_name) + ' (' + ABPT.esc(r.sender_type) + ')</strong><span class="text-muted">' + ABPT.esc(ABPT.fmtDateTime(r.created_at)) + '</span></div>' +
         '<div>' + ABPT.esc(r.message) + '</div>' +
       '</div>'
     )).join('');

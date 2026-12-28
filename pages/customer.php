@@ -51,22 +51,23 @@ ob_start();
     </button>
     <div id="custProfileMega" class="ev-profile-mega" style="display:none;" onclick="event.stopPropagation()">
       <div class="ev-profile-left">
-        <div class="flex-center mb-12">
-          <span class="avatar-circle md" style="background:var(--ev-sky-500);"><?= e($custInitials) ?></span>
-          <div>
-            <div class="fw-700" style="font-size:13px;"><?= e($custDisplayName) ?></div>
-            <div class="fs-11" style="opacity:0.75;"><?= e($customer['user_name'] ?? $customer['email'] ?? '') ?></div>
+        <div class="flex-center mb-12" style="align-items:flex-start;">
+          <span class="avatar-circle md" style="background:var(--ev-sky-500);flex-shrink:0;"><?= e($custInitials) ?></span>
+          <div style="min-width:0;">
+            <div class="fw-700" style="font-size:12.5px;line-height:1.3;word-break:break-word;"><?= e($custDisplayName) ?></div>
+            <div class="fs-11 mt-4" style="opacity:0.75;"><?= e($customer['user_name'] ?? $customer['email'] ?? '') ?></div>
           </div>
         </div>
-        <div class="ev-profile-meta-row"><span>Account</span><strong><?= e($customer['acct_name'] ?? '-') ?></strong></div>
         <div class="ev-profile-meta-row"><span>Code</span><strong><?= e($customer['acct_code'] ?? '-') ?></strong></div>
-        <div class="ev-profile-meta-row"><span>GSTIN</span><strong><?= e($customer['gstin'] ?? '-') ?></strong></div>
+        <?php if (!empty($customer['gstin'])): ?>
+          <div class="ev-profile-meta-row"><span>GSTIN</span><strong><?= e($customer['gstin']) ?></strong></div>
+        <?php endif; ?>
         <div class="ev-profile-meta-row"><span>Layout</span><strong><?= $isVertical ? 'Vertical' : 'Horizontal' ?></strong></div>
       </div>
       <div class="ev-profile-right">
         <button type="button" class="dropdown-item" onclick="setCustTab('profile'); toggleCustProfileMega(false);"><span>My Profile</span><?= icon_svg('contact', 13) ?></button>
         <button type="button" class="dropdown-item" onclick="toggleCustHeaderLayout()"><span><?= $isVertical ? 'Switch to Top Header' : 'Switch to Left Sidebar' ?></span><?= icon_svg($isVertical ? 'columns' : 'rows', 13) ?></button>
-        <button type="button" class="dropdown-item text-red fw-700" onclick="ABPT.logout()"><span>Sign Out</span><span>&rarr;</span></button>
+        <button type="button" class="dropdown-item text-red fw-700" style="margin-top:auto;border-top:1px solid #eef2f7;" onclick="ABPT.logout()"><span>Sign Out</span><span>&rarr;</span></button>
       </div>
     </div>
   </div>

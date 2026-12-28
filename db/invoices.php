@@ -46,6 +46,12 @@ function invoices_list_for_customer(int $orgId, string $custName, string $custUs
     return $rows;
 }
 
+function invoices_latest_customer_name(): string
+{
+    $row = query_one('SELECT customer_name FROM ' . TBL_INVOICES . ' ORDER BY invoice_date DESC LIMIT 1');
+    return (string)($row['customer_name'] ?? '');
+}
+
 function invoices_find_for_customer(string $invoiceNo, int $orgId, string $custName): ?array
 {
     $sub = orders_caseno_subquery($orgId, $custName);

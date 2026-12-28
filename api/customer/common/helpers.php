@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__, 2) . '/includes/auth.php';
-require_once dirname(__DIR__, 2) . '/db/invoices.php';
-require_once dirname(__DIR__, 2) . '/db/invoice_details.php';
-require_once dirname(__DIR__, 2) . '/db/orders.php';
+require_once dirname(__DIR__, 3) . '/includes/auth.php';
+require_once dirname(__DIR__, 3) . '/db/invoices.php';
+require_once dirname(__DIR__, 3) . '/db/invoice_details.php';
+require_once dirname(__DIR__, 3) . '/db/orders.php';
 
 function require_customer_api(): array
 {

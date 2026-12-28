@@ -35,8 +35,7 @@ function build_customer_profile(array $row): array
     $acctName = trim((string)($row['account_name'] ?? ''));
 
     if ($acctName === '') {
-        $latestInv = query_one('SELECT customer_name FROM ' . TBL_INVOICES . ' ORDER BY invoice_date DESC LIMIT 1');
-        $acctName = (string)($latestInv['customer_name'] ?? $userName);
+        $acctName = invoices_latest_customer_name() ?: $userName;
     }
 
     $prefs = read_ui_prefs_cookie();

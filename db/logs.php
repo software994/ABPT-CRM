@@ -22,7 +22,7 @@ function logs_list_by_customer(int $orgId, int $userId, string $userName, int $l
         'SELECT id, user_id, org_id, module, action, `desc`, ip_address, created_at, created_by
          FROM ' . TBL_LOGS . '
          WHERE org_id = ? AND (user_id = ? OR LOWER(created_by) = LOWER(?))
-         ORDER BY id DESC LIMIT ' . (int)$limit,
-        [$orgId, $userId, $userName]
+         ORDER BY id DESC LIMIT ?',
+        [$orgId, $userId, $userName, max(1, $limit)]
     );
 }

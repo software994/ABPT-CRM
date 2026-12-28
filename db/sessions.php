@@ -49,7 +49,7 @@ function sessions_list_by_customer(int $userId, int $limit = 30): array
 {
     return query_all(
         'SELECT id, org_id, customer_id, ip_address, user_agent, is_active, login_at, last_seen_at
-         FROM ' . TBL_SESSIONS . ' WHERE customer_id = ? ORDER BY id DESC LIMIT ' . (int)$limit,
-        [$userId]
+         FROM ' . TBL_SESSIONS . ' WHERE customer_id = ? ORDER BY id DESC LIMIT ?',
+        [$userId, max(1, $limit)]
     );
 }

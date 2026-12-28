@@ -50,15 +50,19 @@ function get_pdo(): PDO
     return $pdo;
 }
 
-function db_params(array $params): array
+function db_bind_execute(PDOStatement $stmt, array $params): void
 {
-    return array_map(static fn($v) => is_bool($v) ? ($v ? 1 : 0) : $v, array_values($params));
+    foreach (array_values($params) as $i => $v) {
+        $type = is_int($v) || is_bool($v) ? PDO::PARAM_INT : ($v === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $stmt->bindValue($i + 1, is_bool($v) ? ($v ? 1 : 0) : $v, $type);
+    }
+    $stmt->execute();
 }
 
 function query_all(string $sql, array $params = []): array
 {
     $stmt = ensure_db()->prepare($sql);
-    $stmt->execute(db_params($params));
+    db_bind_execute($stmt, $params);
     return $stmt->fetchAll();
 }
 
@@ -71,7 +75,7 @@ function exec_run(string $sql, array $params = []): array
 {
     $pdo = ensure_db();
     $stmt = $pdo->prepare($sql);
-    $stmt->execute(db_params($params));
+    db_bind_execute($stmt, $params);
     return ['insertId' => (int)$pdo->lastInsertId(), 'affectedRows' => (int)$stmt->rowCount()];
 }
 

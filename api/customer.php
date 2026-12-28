@@ -548,7 +548,15 @@ try {
         $balanceDue = max(0.0, $totalBilled - $totalPaid);
         $collectionPct = $totalBilled > 0 ? (int)round(($totalPaid / $totalBilled) * 100) : 100;
         $fulfillmentPct = $totalOrderQty > 0 ? (int)round(($totalDeliveredQty / $totalOrderQty) * 100) : 0;
-        $activeCasesCount = count($ongoingCases);
+        $distinctOngoingCases = [];
+        foreach ($ongoingCases as $idx => $oc) {
+            $ck = trim((string)($oc['caseno'] ?? ''));
+            if ($ck === '') {
+                $ck = trim((string)($oc['order_no'] ?? '')) ?: ('row_' . $idx);
+            }
+            $distinctOngoingCases[strtolower($ck)] = true;
+        }
+        $activeCasesCount = count($distinctOngoingCases);
 
         $pickValidTime = static function (?string $ts, ?string $fallbackDate): string {
             $t = trim((string)$ts);

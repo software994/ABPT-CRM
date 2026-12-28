@@ -666,13 +666,13 @@ try {
                     }
                     return '';
                 };
-                $nameCol = $idPick(['item_name', 'item_desc', 'item_code']);
-                $codeCol = $idPick(['item_code', 'item_hsn', 'hsn_code']);
+                $nameCol = $idPick(['item_name', 'item_desc']);
+                $descCol = $idPick(['item_desc']);
                 $qtyCol = $idPick(['qty', 'item_qty']);
                 $totCol = $idPick(['line_total', 'item_total']);
                 $invCol = $idPick(['invoice_no']);
                 if ($nameCol !== '' && $invCol !== '') {
-                    $labelParts = array_values(array_filter(["NULLIF(TRIM($nameCol), '')", $codeCol !== '' ? "NULLIF(TRIM($codeCol), '')" : '']));
+                    $labelParts = array_values(array_filter(["NULLIF(TRIM($nameCol), '')", ($descCol !== '' && $descCol !== $nameCol) ? "NULLIF(TRIM($descCol), '')" : '']));
                     $labelExpr = 'COALESCE(' . implode(', ', $labelParts) . ", 'ABPTOne Supply')";
                     $qtyExpr = $qtyCol !== '' ? "COALESCE($qtyCol, 0)" : '1';
                     $totExpr = $totCol !== '' ? "COALESCE($totCol, 0)" : '0';

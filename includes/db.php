@@ -150,6 +150,18 @@ function ensure_db(): PDO
         $pdo->exec("ALTER TABLE invoice_details ADD COLUMN item_desc TEXT AFTER item_name");
     }
 
+    foreach (['item_code', 'hsn_code', 'gst_rate'] as $dropDetCol) {
+        $dropDetStmt = $pdo->query(
+            "SELECT COUNT(*) AS cnt FROM information_schema.columns
+             WHERE table_schema = DATABASE()
+               AND table_name = 'invoice_details'
+               AND column_name = " . $pdo->quote($dropDetCol)
+        );
+        if ((int)($dropDetStmt->fetch()['cnt'] ?? 0) > 0) {
+            $pdo->exec("ALTER TABLE invoice_details DROP COLUMN `$dropDetCol`");
+        }
+    }
+
     foreach (['transporter_name' => "VARCHAR(200) DEFAULT '' AFTER caseno", 'tracking_no' => "VARCHAR(120) DEFAULT '' AFTER transporter_name"] as $invCol => $invColDef) {
         $invColStmt = $pdo->query(
             "SELECT COUNT(*) AS cnt FROM information_schema.columns
@@ -278,13 +290,10 @@ function init_schema(PDO $pdo): void
         "CREATE TABLE IF NOT EXISTS invoice_details (
             id INT AUTO_INCREMENT PRIMARY KEY,
             invoice_no VARCHAR(64) NOT NULL,
-            item_code VARCHAR(80) DEFAULT '',
             item_name VARCHAR(255) NOT NULL,
             item_desc TEXT,
-            hsn_code VARCHAR(32) DEFAULT '',
             qty DECIMAL(12,2) NOT NULL DEFAULT 0.00,
             unit_price DECIMAL(14,2) NOT NULL DEFAULT 0.00,
-            gst_rate DECIMAL(6,2) DEFAULT 18.00,
             line_total DECIMAL(14,2) NOT NULL DEFAULT 0.00,
             KEY idx_id_invno (invoice_no),
             KEY idx_id_item (item_name)
@@ -380,12 +389,12 @@ function seed_customer_portal_if_empty(PDO $pdo): void
          VALUES (?, ?, ?, ?, 1.0000, ?, ?, ?, ?, ?, ?, ?, ?, 'system')"
     );
     $detStmt = $pdo->prepare(
-        "INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total)
-         VALUES (?, ?, ?, ?, ?, ?, 18.00, ?)"
+        "INSERT INTO invoice_details (invoice_no, item_name, item_desc, qty, unit_price, line_total)
+         VALUES (?, ?, ?, ?, ?, ?)"
     );
     foreach ($invoicesSeed as $iv) {
         $invStmt->execute([$iv[0], $iv[1], $iv[2], $acctName, $iv[3], $iv[4], $iv[5], $iv[6], $iv[7], $iv[8], $iv[9], $acctCode]);
-        $detStmt->execute([$iv[0], $iv[10], $iv[11], $iv[12], $iv[13], $iv[14], $iv[4]]);
+        $detStmt->execute([$iv[0], $iv[11], $iv[10], $iv[13], $iv[14], $iv[4]]);
     }
 
     $ordersSeed = [
@@ -534,17 +543,16 @@ function sync_customer_from_mis(PDO $localPdo, int $acctId = 347): array
             ];
         }
         $itemName = trim((string)($r['item_name'] ?? ''));
+        $itemDesc = trim((string)($r['item_desc'] ?? ''));
         $lineQty = (float)($r['item_qty'] ?? 0);
         $linePrice = round((float)($r['item_price'] ?? 0) * $ex, 2);
         $lineTotal = round((float)($r['item_total'] ?? 0) * $ex, 2);
-        if ($itemName !== '' || $lineTotal > 0) {
+        if ($itemName !== '' || $itemDesc !== '' || $lineTotal > 0) {
             $grouped[$invNo]['lines'][] = [
-                'item_code' => trim((string)($r['item_hsn'] ?: 'TRD-ITEM')),
-                'item_name' => $itemName ?: trim((string)($r['item_desc'] ?: 'Trading Supply')),
-                'hsn_code' => trim((string)($r['item_hsn'] ?? '')),
+                'item_name' => $itemName ?: ($itemDesc ?: 'Trading Supply'),
+                'item_desc' => $itemDesc,
                 'qty' => $lineQty > 0 ? $lineQty : 1,
                 'unit_price' => $linePrice,
-                'gst_rate' => (float)($r['item_tax_percent'] ?: 18.0),
                 'line_total' => $lineTotal,
             ];
         }
@@ -603,8 +611,8 @@ function sync_customer_from_mis(PDO $localPdo, int $acctId = 347): array
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'mis_sync', 'mis_sync')"
         );
         $insDet = $localPdo->prepare(
-            "INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO invoice_details (invoice_no, item_name, item_desc, qty, unit_price, line_total)
+             VALUES (?, ?, ?, ?, ?, ?)"
         );
         foreach ($grouped as $inv) {
             $sh = $shipMap[$inv['invoice_no']] ?? ['transporter_name' => '', 'tracking_no' => ''];
@@ -618,8 +626,8 @@ function sync_customer_from_mis(PDO $localPdo, int $acctId = 347): array
             ]);
             foreach ($inv['lines'] as $ln) {
                 $insDet->execute([
-                    $inv['invoice_no'], $ln['item_code'], $ln['item_name'], $ln['hsn_code'],
-                    $ln['qty'], $ln['unit_price'], $ln['gst_rate'], $ln['line_total'],
+                    $inv['invoice_no'], $ln['item_name'], $ln['item_desc'],
+                    $ln['qty'], $ln['unit_price'], $ln['line_total'],
                 ]);
             }
         }
@@ -647,7 +655,7 @@ function sync_invoice_details_from_mis(PDO $localPdo, int $acctId = 347): array
     if ($invNos) {
         $placeholders = implode(',', array_fill(0, count($invNos), '?'));
         $stmt = $misPdo->prepare(
-            "SELECT invoice_no, item_name, item_desc, item_hsn, item_qty, item_price, item_tax_percent, item_total, exchange_rate
+            "SELECT invoice_no, item_name, item_desc, item_qty, item_price, item_total, exchange_rate
              FROM trading_invoices
              WHERE LOWER(COALESCE(invoice_status, '')) NOT IN ('void', 'draft', 'cancelled')
                AND TRIM(invoice_no) IN ($placeholders)
@@ -661,7 +669,7 @@ function sync_invoice_details_from_mis(PDO $localPdo, int $acctId = 347): array
         $acctName = trim((string)($acctStmt->fetch()['acct_name'] ?? ''));
         if ($acctName !== '') {
             $stmt = $misPdo->prepare(
-                "SELECT invoice_no, item_name, item_desc, item_hsn, item_qty, item_price, item_tax_percent, item_total, exchange_rate
+                "SELECT invoice_no, item_name, item_desc, item_qty, item_price, item_total, exchange_rate
                  FROM trading_invoices
                  WHERE LOWER(COALESCE(invoice_status, '')) NOT IN ('void', 'draft', 'cancelled')
                    AND (LOWER(TRIM(customer_name)) = LOWER(TRIM(?)) OR caseno IN (SELECT CAST(lead_no AS CHAR) FROM all_leads WHERE acct_id = ?))
@@ -678,8 +686,8 @@ function sync_invoice_details_from_mis(PDO $localPdo, int $acctId = 347): array
 
     $localPdo->exec("TRUNCATE TABLE invoice_details");
     $insDet = $localPdo->prepare(
-        "INSERT INTO invoice_details (invoice_no, item_code, item_name, item_desc, hsn_code, qty, unit_price, gst_rate, line_total)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO invoice_details (invoice_no, item_name, item_desc, qty, unit_price, line_total)
+         VALUES (?, ?, ?, ?, ?, ?)"
     );
     $inserted = 0;
     foreach ($rawRows as $r) {
@@ -701,13 +709,10 @@ function sync_invoice_details_from_mis(PDO $localPdo, int $acctId = 347): array
         }
         $insDet->execute([
             $invNo,
-            trim((string)($r['item_hsn'] ?: 'TRD-ITEM')),
             $itemName !== '' ? $itemName : ($itemDesc !== '' ? $itemDesc : 'Trading Supply'),
             $itemDesc,
-            trim((string)($r['item_hsn'] ?? '')),
             $lineQty > 0 ? $lineQty : 1,
             $linePrice,
-            (float)($r['item_tax_percent'] ?: 18.0),
             $lineTotal,
         ]);
         $inserted++;

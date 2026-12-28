@@ -41,7 +41,7 @@ ob_start();
   <button type="button" class="ev-head-icon" title="<?= $isVertical ? 'Switch to Horizontal Header' : 'Switch to Vertical Sidebar' ?>" onclick="toggleCustHeaderLayout()">
     <?= icon_svg($isVertical ? 'columns' : 'rows', 15) ?>
   </button>
-  <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(); ABPT.toast('Refreshed');">
+  <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(true).then(() => ABPT.toast('Refreshed'));">
     <?= icon_svg('refresh', 14) ?>
   </button>
   <div class="account-wrap">
@@ -133,7 +133,7 @@ $custUtilityHtml = ob_get_clean();
       </div>
 
       <div id="custMainBody" class="page-body">
-        <div class="card card-body text-muted">Loading Customer Portal...</div>
+        <?= abpt_gauge_loader_html('Loading ABPTOne Connect...', 108) ?>
       </div>
     </main>
   </div>
@@ -421,7 +421,10 @@ $custUtilityHtml = ob_get_clean();
       extBtn.href = activeInvModalState.pdfUrl;
       extBtn.style.display = 'inline-flex';
       bodyEl.innerHTML =
-        '<iframe src="' + ABPT.esc(activeInvModalState.pdfProxyUrl || activeInvModalState.pdfUrl) + '" title="Invoice PDF Document" style="width:100%;height:72vh;border:1px solid #cbd5e1;border-radius:4px;background:#fff;display:block;"></iframe>';
+        '<div style="position:relative;min-height:72vh;">' +
+          '<div id="ciPdfFrameLoader" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#f8fafc;z-index:1;">' + ABPT.loaderHtml('Loading Invoice PDF...', 96) + '</div>' +
+          '<iframe src="' + ABPT.esc(activeInvModalState.pdfProxyUrl || activeInvModalState.pdfUrl) + '" title="Invoice PDF Document" onload="var l=document.getElementById(\'ciPdfFrameLoader\');if(l)l.style.display=\'none\';" style="position:relative;z-index:2;width:100%;height:72vh;border:1px solid #cbd5e1;border-radius:4px;background:transparent;display:block;"></iframe>' +
+        '</div>';
       return;
     }
 
@@ -820,8 +823,9 @@ $custUtilityHtml = ob_get_clean();
     }
   }
 
-  async function loadCustomerPortal() {
-    const d = await ABPT.api('/api/customer');
+  async function loadCustomerPortal(showOverlay) {
+    const isInitial = !custData && !showOverlay;
+    const d = await ABPT.api('/api/customer', isInitial ? { silent: true } : { loader: 'Refreshing Portal...' });
     if (!d.ok) return;
     custData = d;
     renderCustPortal();

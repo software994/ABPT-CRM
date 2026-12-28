@@ -437,3 +437,24 @@ code {
   .ev-vsidebar { display: none; }
   .ev-head-nav { display: none; }
 }
+
+/* ABPTOne Industrial Gauge Loader */
+.abpt-gauge-loader { width: 120px; height: 120px; display: block; }
+.abpt-outer-spinner { transform-origin: 60px 60px; animation: abptSpinRing 1.4s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite; }
+.abpt-gauge-needle { transform-origin: 60px 60px; animation: abptNeedleSweep 1.6s ease-in-out infinite; }
+.abpt-core-pulse { transform-origin: 60px 60px; animation: abptCapPulse 1.6s ease-in-out infinite; }
+@keyframes abptSpinRing { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+@keyframes abptNeedleSweep { 0% { transform: rotate(-115deg); } 50% { transform: rotate(95deg); } 100% { transform: rotate(-115deg); } }
+@keyframes abptCapPulse { 0%, 100% { opacity: 0.85; transform: scale(1); } 50% { opacity: 1; transform: scale(1.18); } }
+.abpt-inline-loader {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; min-height: 240px; padding: 32px 16px; background: transparent;
+}
+.abpt-loader-label { font-size: 12px; font-weight: 600; color: #062B5B; letter-spacing: 0.01em; }
+.abpt-loader-overlay {
+  position: fixed; inset: 0; z-index: 2500;
+  background: rgba(244, 247, 251, 0.72);
+  backdrop-filter: blur(2px);
+  display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+}
+.abpt-loader-overlay.open { display: flex; }

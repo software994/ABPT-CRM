@@ -89,10 +89,25 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet" />
   <script>window.APP_BASE = <?= json_encode(APP_BASE) ?>;</script>
-  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228b"></script>
+  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228d"></script>
   <style>
     .flex-center { display: flex; align-items: center; gap: 10px; }
     .toast { background: #062B5B; color: #fff; padding: 8px 16px; border-radius: 6px; border-left: 4px solid #0ca1f6; font-size: 12px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
+    .abpt-gauge-loader { width: 120px; height: 120px; display: block; }
+    .abpt-outer-spinner { transform-origin: 60px 60px; animation: abptSpinRing 1.4s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite; }
+    .abpt-gauge-needle { transform-origin: 60px 60px; animation: abptNeedleSweep 1.6s ease-in-out infinite; }
+    .abpt-core-pulse { transform-origin: 60px 60px; animation: abptCapPulse 1.6s ease-in-out infinite; }
+    @keyframes abptSpinRing { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    @keyframes abptNeedleSweep { 0% { transform: rotate(-115deg); } 50% { transform: rotate(95deg); } 100% { transform: rotate(-115deg); } }
+    @keyframes abptCapPulse { 0%, 100% { opacity: 0.85; transform: scale(1); } 50% { opacity: 1; transform: scale(1.18); } }
+    .abpt-loader-label { font-size: 12px; font-weight: 600; color: #062B5B; letter-spacing: 0.01em; }
+    .abpt-loader-overlay {
+      position: fixed; inset: 0; z-index: 2500;
+      background: rgba(244, 247, 251, 0.72);
+      backdrop-filter: blur(2px);
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+    }
+    .abpt-loader-overlay.open { display: flex; }
     @keyframes abptHubPulse {
       0%, 100% { opacity: 0.35; transform: scale(0.95); }
       50% { opacity: 0.85; transform: scale(1.12); }
@@ -452,6 +467,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       msgEl.classList.add('hidden');
       const d = await ABPT.api('/api/auth', {
         method: 'POST',
+        loader: 'Submitting request...',
         body: {
           action: 'forgot_password',
           email: document.getElementById('fp-email').value.trim(),
@@ -490,6 +506,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       appendHelpBubble(text, true);
       const d = await ABPT.api('/api/auth', {
         method: 'POST',
+        silent: true,
         body: {
           action: 'help_chat',
           message: text,
@@ -518,6 +535,8 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
 
       const d = await ABPT.api('/api/auth', {
         method: 'POST',
+        loader: 'Signing in to ABPTOne Connect...',
+        keepLoaderOnSuccess: true,
         body: {
           action: 'login',
           portal_type: activePortalMode,

@@ -649,7 +649,13 @@ try {
         );
 
         $itemOrderList = array_values($itemOrderMap);
-        usort($itemOrderList, fn($a, $b) => $b['order_value'] <=> $a['order_value']);
+        usort($itemOrderList, static function ($a, $b) {
+            $qtyCmp = ($b['order_qty'] ?? 0) <=> ($a['order_qty'] ?? 0);
+            if ($qtyCmp !== 0) {
+                return $qtyCmp;
+            }
+            return ($b['orders_count'] ?? 0) <=> ($a['orders_count'] ?? 0);
+        });
         $recipientOrderList = array_values($recipientOrderMap);
         usort($recipientOrderList, fn($a, $b) => $b['order_value'] <=> $a['order_value']);
 

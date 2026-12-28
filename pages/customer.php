@@ -247,8 +247,6 @@ $custUtilityHtml = ob_get_clean();
   const CHART_COLORS = ['#044c9d', '#0ca1f6', '#2ca189', '#ffb822', '#706fd3', '#dd4e5a', '#00c5dc'];
   let custData = null;
   let activeCustTktId = null;
-  let invDimMode = 'sales'; // 'sales' | 'po' | 'case'
-  let invTableMode = 'sales'; // 'sales' | 'po' | 'overdue'
   let billingPeriodMode = 'yoy'; // 'yoy' | 'quarterly' | 'monthly'
   const CASE_MILESTONES = [
     'PO Recd / SO Confirmation',
@@ -366,125 +364,9 @@ $custUtilityHtml = ob_get_clean();
     return '<div style="width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;min-width:' + (monthly.length > 8 ? (monthly.length * 46) + 'px' : '100%') + ';height:auto;max-height:220px;display:block;">' + defs + gridLines + bars + '</svg></div>';
   }
 
-  function setInvDimMode(m) {
-    invDimMode = m;
-    renderCustPortal();
-  }
-
-  function setInvTableMode(m) {
-    invTableMode = m;
-    renderCustPortal();
-  }
-
   function setBillingPeriod(m) {
     billingPeriodMode = m;
     renderCustPortal();
-  }
-
-  function buildGroupedCollectionChartSvg(rows) {
-    if (!rows.length) {
-      return '<div class="text-muted fs-12" style="padding:28px;text-align:center;">No collection data yet.</div>';
-    }
-    const maxVal = Math.max(1, ...rows.map((r) => Math.max(Number(r.grand || r.billed || 0), Number(r.paid || 0), Number(r.balance || 0))));
-    const manyCols = rows.length > 6;
-    const leftPad = 52;
-    const rightPad = 16;
-    const w = Math.max(620, leftPad + rightPad + rows.length * 46);
-    const h = manyCols ? 192 : 178;
-    const usableW = w - leftPad - rightPad;
-    const baseY = manyCols ? 148 : 142;
-    const chartH = manyCols ? 114 : 110;
-    const slotW = usableW / rows.length;
-    const barW = Math.min(20, Math.max(7, Math.floor(slotW * 0.24)));
-    const fmtK = (v) => {
-      const n = Number(v || 0);
-      if (n <= 0) return '₹0';
-      if (n >= 100000) return '₹' + (n / 100000).toFixed(1).replace(/\.0$/, '') + 'L';
-      if (n >= 1000) return '₹' + Math.round(n / 1000) + 'k';
-      return '₹' + Math.round(n);
-    };
-    const gridLines = [0, 0.25, 0.5, 0.75, 1].map((t) => {
-      const y = Math.round(baseY - t * chartH);
-      return '<line x1="' + leftPad + '" y1="' + y + '" x2="' + (w - rightPad) + '" y2="' + y + '" stroke="' + (t === 0 ? '#cbd5e1' : '#edf2f7') + '" stroke-width="1" />' +
-             '<text x="' + (leftPad - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="9.5" fill="#64748b">' + (t === 0 ? '₹0' : fmtK(maxVal * t)) + '</text>';
-    }).join('');
-    const groups = rows.map((r, idx) => {
-      const cx = leftPad + idx * slotW + slotW / 2;
-      const gVal = Number(r.grand || r.billed || 0);
-      const pVal = Number(r.paid || 0);
-      const bVal = Number(r.balance || 0);
-      const gH = gVal > 0 ? Math.max(4, Math.round((gVal / maxVal) * chartH)) : 0;
-      const pH = pVal > 0 ? Math.max(4, Math.round((pVal / maxVal) * chartH)) : 0;
-      const bH = bVal > 0 ? Math.max(4, Math.round((bVal / maxVal) * chartH)) : 0;
-      const xLabel = /^\d{4}-\d{2}$/.test(String(r.month || '')) ? ABPT.fmtDate(r.month) : String(r.month || '');
-      const parts = xLabel.split(/\s+/);
-      let xAxisHtml = '<text x="' + cx + '" y="' + (baseY + 20) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">' + ABPT.esc(xLabel) + '</text>';
-      if (manyCols && parts.length >= 2) {
-        xAxisHtml =
-          '<text x="' + cx + '" y="' + (baseY + 15) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#1e293b">' + ABPT.esc(parts[0]) + '</text>' +
-          '<text x="' + cx + '" y="' + (baseY + 27) + '" text-anchor="middle" font-size="8.5" font-weight="600" fill="#64748b">' + ABPT.esc(parts.slice(1).join(' ')) + '</text>';
-      } else if (manyCols) {
-        xAxisHtml = '<text x="' + cx + '" y="' + (baseY + 18) + '" text-anchor="middle" font-size="9" font-weight="700" fill="#1e293b">' + ABPT.esc(xLabel) + '</text>';
-      }
-      const x1 = Math.round(cx - barW * 1.5 - 2);
-      const x2 = Math.round(cx - barW * 0.5);
-      const x3 = Math.round(cx + barW * 0.5 + 2);
-      const delayMs = Math.min(idx * 25, 360);
-      return '<g class="abpt-bar-group">' +
-        (gH > 0 ? '<rect class="abpt-bar-rect" style="animation-delay:' + delayMs + 'ms;" x="' + x1 + '" y="' + (baseY - gH) + '" width="' + barW + '" height="' + gH + '" rx="2.5" fill="#044c9d"><title>' + ABPT.esc(xLabel) + ' Grand Total: ' + ABPT.inr(gVal) + '</title></rect>' : '') +
-        (pH > 0 ? '<rect class="abpt-bar-rect" style="animation-delay:' + (delayMs + 40) + 'ms;" x="' + x2 + '" y="' + (baseY - pH) + '" width="' + barW + '" height="' + pH + '" rx="2.5" fill="#2ca189"><title>' + ABPT.esc(xLabel) + ' Paid: ' + ABPT.inr(pVal) + '</title></rect>' : '') +
-        (bH > 0 ? '<rect class="abpt-bar-rect" style="animation-delay:' + (delayMs + 80) + 'ms;" x="' + x3 + '" y="' + (baseY - bH) + '" width="' + barW + '" height="' + bH + '" rx="2.5" fill="#dd4e5a"><title>' + ABPT.esc(xLabel) + ' Balance: ' + ABPT.inr(bVal) + '</title></rect>' : '') +
-        xAxisHtml +
-      '</g>';
-    }).join('');
-    return '<div style="width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;min-width:' + (rows.length > 8 ? (rows.length * 48) + 'px' : '100%') + ';height:auto;max-height:220px;display:block;">' + gridLines + groups + '</svg></div>';
-  }
-
-  function buildInvCountBarChartSvg(rows) {
-    if (!rows.length) {
-      return '<div class="text-muted fs-12" style="padding:28px;text-align:center;">No invoice volume data yet.</div>';
-    }
-    const maxCnt = Math.max(1, ...rows.map((r) => Number(r.count || 0)));
-    const manyCols = rows.length > 6;
-    const leftPad = 38;
-    const rightPad = 16;
-    const w = Math.max(620, leftPad + rightPad + rows.length * 42);
-    const h = manyCols ? 192 : 178;
-    const usableW = w - leftPad - rightPad;
-    const baseY = manyCols ? 148 : 142;
-    const chartH = manyCols ? 114 : 110;
-    const slotW = usableW / rows.length;
-    const barW = Math.min(68, Math.max(18, Math.floor(slotW * 0.46)));
-    const gridLines = [0, 0.5, 1].map((t) => {
-      const y = Math.round(baseY - t * chartH);
-      return '<line x1="' + leftPad + '" y1="' + y + '" x2="' + (w - rightPad) + '" y2="' + y + '" stroke="' + (t === 0 ? '#cbd5e1' : '#edf2f7') + '" stroke-width="1" />' +
-             '<text x="' + (leftPad - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="9.5" fill="#64748b">' + Math.round(maxCnt * t) + '</text>';
-    }).join('');
-    const bars = rows.map((r, idx) => {
-      const cx = leftPad + idx * slotW + slotW / 2;
-      const x = Math.round(cx - barW / 2);
-      const cnt = Number(r.count || 0);
-      const bH = cnt > 0 ? Math.max(6, Math.round((cnt / maxCnt) * chartH)) : 0;
-      const xLabel = /^\d{4}-\d{2}$/.test(String(r.month || '')) ? ABPT.fmtDate(r.month) : String(r.month || '');
-      const parts = xLabel.split(/\s+/);
-      let xAxisHtml = '<text x="' + cx + '" y="' + (baseY + 20) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">' + ABPT.esc(xLabel) + '</text>';
-      if (manyCols && parts.length >= 2) {
-        xAxisHtml =
-          '<text x="' + cx + '" y="' + (baseY + 15) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e293b">' + ABPT.esc(parts[0]) + '</text>' +
-          '<text x="' + cx + '" y="' + (baseY + 27) + '" text-anchor="middle" font-size="8.5" font-weight="600" fill="#64748b">' + ABPT.esc(parts.slice(1).join(' ')) + '</text>';
-      } else if (manyCols) {
-        xAxisHtml = '<text x="' + cx + '" y="' + (baseY + 18) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e293b">' + ABPT.esc(xLabel) + '</text>';
-      }
-      const delayMs = Math.min(idx * 28, 420);
-      return '<g class="abpt-bar-group">' +
-        (bH > 0
-          ? '<rect class="abpt-bar-rect" style="animation-delay:' + delayMs + 'ms;" x="' + x + '" y="' + (baseY - bH) + '" width="' + barW + '" height="' + bH + '" rx="4" fill="#706fd3"><title>' + ABPT.esc(xLabel) + ': ' + cnt + ' Invoices</title></rect>'
-          : '<rect class="abpt-bar-rect" style="animation-delay:' + delayMs + 'ms;" x="' + x + '" y="' + (baseY - 3) + '" width="' + barW + '" height="3" rx="1.5" fill="#cbd5e1"><title>' + ABPT.esc(xLabel) + ': 0 Invoices</title></rect>') +
-        '<text class="abpt-bar-val" style="animation-delay:' + delayMs + 'ms;" x="' + cx + '" y="' + (bH > 0 ? (baseY - bH - 6) : (baseY - 8)) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="' + (cnt > 0 ? '#4c1d95' : '#64748b') + '">' + cnt + '</text>' +
-        xAxisHtml +
-      '</g>';
-    }).join('');
-    return '<div style="width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;min-width:' + (rows.length > 8 ? (rows.length * 46) + 'px' : '100%') + ';height:auto;max-height:220px;display:block;">' + gridLines + bars + '</svg></div>';
   }
 
   const stagePill = (ms) => {
@@ -633,22 +515,10 @@ $custUtilityHtml = ob_get_clean();
       ? ((yoyGrowthPct >= 0 ? '+' : '') + yoyGrowthPct + '% YoY')
       : (periodBars.length + ' ' + (billingPeriodMode === 'quarterly' ? 'Quarters' : 'Months'));
 
-    const invK = a.invKpis || {};
-    const statusCounts = a.invoiceStatus || {};
-    const statusAmounts = a.invoiceStatusAmounts || {};
-    const agingList = a.agingBuckets || [];
-    const salesInvList = a.salesPersonInvoices || [];
-    const poInvList = a.poInvoices || [];
-    const caseInvList = a.caseInvoices || [];
-    const invDimList = invDimMode === 'po' ? poInvList : (invDimMode === 'case' ? caseInvList : salesInvList);
-    const invDimTotal = Math.max(1, invDimList.reduce((acc, x) => acc + Number(x.total || 0), 0));
-    const invDimSegments = invDimList.slice(0, 8).map((row, i) => ({
-      label: row.label,
-      value: Number(row.total || 0),
-      cnt: Number(row.count || 0),
-      color: CHART_COLORS[i % CHART_COLORS.length],
-    }));
-    const invDimSvg = buildDonutSvg(invDimSegments, String(invDimList.length), invDimMode === 'po' ? 'POs' : (invDimMode === 'case' ? 'Cases' : 'Sales'));
+    const itemCountList = ((a.orderByItem && a.orderByItem.length) ? a.orderByItem : (a.orderByBrand || [])).slice().sort((x, y) => {
+      const qDiff = Number(y.order_qty || 0) - Number(x.order_qty || 0);
+      return qDiff !== 0 ? qDiff : (Number(y.orders_count || 0) - Number(x.orders_count || 0));
+    });
 
     const billingAnalyticsCardHtml =
       '<div class="card">' +
@@ -762,198 +632,27 @@ $custUtilityHtml = ob_get_clean();
           '</div>' +
         '</div>';
     } else if (tab === 'analytics') {
-      const statusDefs = [
-        { key: 'Paid', color: '#2ca189', pill: 'pill-cyan' },
-        { key: 'Unpaid', color: '#ffb822', pill: 'pill-amber' },
-        { key: 'Overdue', color: '#dd4e5a', pill: 'pill-danger' },
-        { key: 'Partially Paid', color: '#0ca1f6', pill: 'pill-info' },
-      ];
-      const invStatusSegments = statusDefs.map((d) => ({
-        label: d.key,
-        value: Number(statusAmounts[d.key] || 0),
-        cnt: Number(statusCounts[d.key] || 0),
-        color: d.color,
-        pill: d.pill,
-      })).filter((s) => s.cnt > 0 || s.value > 0);
-      const statusTotalAmt = Math.max(1, invStatusSegments.reduce((acc, s) => acc + s.value, 0));
-      const invStatusDonut = buildDonutSvg(invStatusSegments, String(invK.totalCount || invoices.length), 'Invoices');
-
-      const totalOpenAging = Math.max(1, agingList.reduce((acc, x) => acc + Number(x.amount || 0), 0));
-      const agingColors = ['#0ca1f6', '#ffb822', '#f97316', '#ef4444', '#b91c1c'];
-
-      const openInvRows = invoices.filter((inv) => Math.max(0, Number(inv.grand_total || 0) - Number(inv.paid_amount || 0)) > 0.01);
-      const detailTableHtml = invTableMode === 'overdue'
-        ? (openInvRows.length
-            ? '<table class="crm-table"><thead><tr><th>Invoice No.</th><th>Due Date</th><th>Overdue</th><th class="text-right">Balance</th><th>Status</th><th class="text-right">PDF</th></tr></thead><tbody>' +
-              openInvRows.slice(0, 12).map((inv) => {
-                const bal = Math.max(0, Number(inv.grand_total || 0) - Number(inv.paid_amount || 0));
-                const dLate = Number(inv.days_overdue || 0);
-                return '<tr><td><code>' + ABPT.esc(inv.invoice_no) + '</code></td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.due_date)) + '</td><td>' + (dLate > 0 ? '<span class="text-red">' + dLate + 'd</span>' : '<span class="text-muted">Current</span>') + '</td><td class="text-right text-red">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right">' + pdfIconBtnHtml(inv.invoice_no || inv.id) + '</td></tr>';
-              }).join('') +
-              '</tbody></table>'
-            : '<div class="text-muted fs-12" style="padding:20px;text-align:center;">No pending or overdue invoices.</div>')
-        : (() => {
-            const list = invTableMode === 'po' ? poInvList : salesInvList;
-            const colLbl = invTableMode === 'po' ? 'Customer PO No.' : 'Sales Person';
-            return list.length
-              ? '<table class="crm-table"><thead><tr><th>' + colLbl + '</th><th class="text-right">Invoices</th><th class="text-right">Grand Total</th><th class="text-right">Paid</th><th class="text-right">Balance</th></tr></thead><tbody>' +
-                list.map((r) => '<tr><td>' + ABPT.esc(r.label) + '</td><td class="text-right">' + (r.count || 0) + '</td><td class="text-right">' + ABPT.inr(r.total) + '</td><td class="text-right text-green">' + ABPT.inr(r.paid) + '</td><td class="text-right ' + (Number(r.balance) > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(r.balance) + '</td></tr>').join('') +
-                '</tbody></table>'
-              : '<div class="text-muted fs-12" style="padding:20px;text-align:center;">No invoice records yet.</div>';
-          })();
+      const fmtQty = (v) => {
+        const n = Number(v || 0);
+        return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+      };
 
       el.innerHTML =
-        '<!-- INVOICE ANALYTICS KPI ROW -->' +
-        '<div class="kpi-grid-4">' +
-          '<div class="kpi-tile" style="background:#f3f8ff;border-left:4px solid #044c9d;">' +
-            '<div class="kpi-tile-lbl">Total Invoiced Value (' + (invK.totalCount || invoices.length) + ' Invoices)</div>' +
-            '<div class="kpi-tile-val">' + ABPT.inr(invK.totalSubtotalInr ?? k.totalBilled) + ' <span class="fs-11 fw-600 text-muted">Excl. GST</span></div>' +
-            '<div class="fs-11 text-muted">Grand Total: ' + ABPT.inr(invK.totalGrandTotal ?? k.totalBilled) + ' &bull; GST: ' + ABPT.inr(invK.totalGstAmount || 0) + '</div>' +
-          '</div>' +
-          '<div class="kpi-tile" style="background:#effaf5;border-left:4px solid #2ca189;">' +
-            '<div class="kpi-tile-lbl">Paid &amp; Collection Rate</div>' +
-            '<div class="kpi-tile-val text-green">' + ABPT.inr(k.totalPaid) + '</div>' +
-            '<div class="fs-11 text-muted">Collection Rate: <strong>' + k.collectionPct + '%</strong> &bull; Paid Invoices: ' + (statusCounts['Paid'] || 0) + '</div>' +
-          '</div>' +
-          '<div class="kpi-tile" style="background:#fff5f6;border-left:4px solid #dd4e5a;">' +
-            '<div class="kpi-tile-lbl">Pending &amp; Overdue Balance</div>' +
-            '<div class="kpi-tile-val text-red">' + ABPT.inr(k.balanceDue) + '</div>' +
-            '<div class="fs-11 text-muted">Overdue: <strong class="text-red">' + (invK.overdueCount || 0) + ' (' + ABPT.inr(invK.overdueAmount || 0) + ')</strong></div>' +
-          '</div>' +
-          '<div class="kpi-tile" style="background:#f8f7ff;border-left:4px solid #706fd3;">' +
-            '<div class="kpi-tile-lbl">Invoice Size Insights</div>' +
-            '<div class="kpi-tile-val" style="color:#4c1d95;">' + ABPT.inr(invK.avgInvoiceValue || 0) + ' <span class="fs-11 fw-600 text-muted">Avg</span></div>' +
-            '<div class="fs-11 text-muted">Highest: <strong>' + ABPT.inr(invK.highestInvoiceValue || 0) + '</strong> (' + ABPT.esc(invK.highestInvoiceNo || '-') + ')</div>' +
-          '</div>' +
-        '</div>' +
-
-        '<!-- ROW 2: BILLING ANALYTICS (EXCL. GST) + BILLED VS PAID VS BALANCE COMPARISON -->' +
-        '<div class="grid-2 mb-12">' +
+        '<div class="mb-12">' +
           billingAnalyticsCardHtml +
-          '<div class="card">' +
-            '<div class="card-header">' +
-              '<h3 class="card-title">Billed vs Paid vs Balance</h3>' +
-              '<div class="ev-period-tabs">' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'yoy' ? 'active' : '') + '" onclick="setBillingPeriod(\'yoy\')">YoY</button>' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'quarterly' ? 'active' : '') + '" onclick="setBillingPeriod(\'quarterly\')">Quarterly</button>' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'monthly' ? 'active' : '') + '" onclick="setBillingPeriod(\'monthly\')">Monthly</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="card-body" style="padding:8px 12px;">' +
-              '<div class="flex-between fs-11 mb-4 flex-wrap" style="gap:8px;">' +
-                '<div class="flex-center flex-wrap" style="gap:10px;">' +
-                  '<span class="flex-center"><span style="width:9px;height:9px;border-radius:2px;background:#044c9d;display:inline-block;"></span> Grand Total</span>' +
-                  '<span class="flex-center"><span style="width:9px;height:9px;border-radius:2px;background:#2ca189;display:inline-block;"></span> Paid</span>' +
-                  '<span class="flex-center"><span style="width:9px;height:9px;border-radius:2px;background:#dd4e5a;display:inline-block;"></span> Balance</span>' +
-                '</div>' +
-                '<span class="jstatus-pill pill-cyan">' + k.collectionPct + '% Collected</span>' +
-              '</div>' +
-              buildGroupedCollectionChartSvg(periodBars) +
-            '</div>' +
-          '</div>' +
         '</div>' +
-
-        '<!-- ROW 3: PAYMENT STATUS DONUT + DUE & OVERDUE AGING BUCKETS -->' +
-        '<div class="grid-2 mb-12">' +
-          '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Invoice Status Breakdown</h3><span class="jstatus-pill pill-navy">' + (invK.totalCount || invoices.length) + ' Invoices</span></div>' +
-            '<div class="card-body">' +
-              '<div class="abpt-donut-wrap">' +
-                invStatusDonut +
-                '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;">' +
-                  (invStatusSegments.length ? invStatusSegments.map((s) => (
-                    '<div class="flex-between fs-11" style="gap:8px;padding:4px 0;border-bottom:1px solid #f1f5f9;">' +
-                      '<span class="flex-center"><span style="width:9px;height:9px;border-radius:50%;background:' + s.color + ';display:inline-block;flex-shrink:0;"></span><span class="jstatus-pill ' + s.pill + '">' + ABPT.esc(s.label) + '</span><span class="text-muted">(' + s.cnt + ')</span></span>' +
-                      '<strong>' + ABPT.inr(s.value) + ' <span class="text-muted">(' + Math.round((s.value / statusTotalAmt) * 100) + '%)</span></strong>' +
-                    '</div>'
-                  )).join('') : '<div class="text-muted fs-11">No invoices yet.</div>') +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Due &amp; Overdue Aging Analysis</h3><span class="jstatus-pill ' + (k.balanceDue > 0 ? 'pill-danger' : 'pill-cyan') + '">Open: ' + ABPT.inr(k.balanceDue) + '</span></div>' +
-            '<div class="card-body" style="display:flex;flex-direction:column;gap:10px;">' +
-              (agingList.length ? agingList.map((b, idx) => {
-                const amt = Number(b.amount || 0);
-                const pct = k.balanceDue > 0 ? Math.round((amt / totalOpenAging) * 100) : 0;
-                const barCol = agingColors[idx % agingColors.length];
-                return '<div>' +
-                  '<div class="flex-between fs-11 mb-4">' +
-                    '<span><strong>' + ABPT.esc(b.label) + '</strong> <span class="text-muted">(' + (b.count || 0) + ' inv)</span></span>' +
-                    '<span><strong>' + ABPT.inr(amt) + '</strong> <span class="text-muted">(' + pct + '%)</span></span>' +
-                  '</div>' +
-                  '<div style="height:7px;background:#edf2f7;border-radius:999px;overflow:hidden;">' +
-                    '<div style="height:100%;width:' + (amt > 0 ? Math.max(3, pct) : 0) + '%;background:' + barCol + ';border-radius:999px;transition:width 320ms ease;"></div>' +
-                  '</div>' +
-                '</div>';
-              }).join('') : '<div class="text-muted fs-11">No open receivables.</div>') +
-            '</div>' +
-          '</div>' +
+        '<div class="card mb-12">' +
+          '<div class="card-header"><h3 class="card-title">FY Billing Summary (YoY Comparison)</h3><span class="jstatus-pill pill-info">' + yearly.length + ' Financial Years</span></div>' +
+          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Financial Year</th><th class="text-right">Invoices</th><th class="text-right">Excl. GST</th><th class="text-right">Grand Total</th><th class="text-right">Paid</th><th class="text-right">Balance</th></tr></thead><tbody>' +
+          yearly.map((y) => '<tr><td>' + ABPT.esc(y.month) + '</td><td class="text-right">' + (y.count || 0) + '</td><td class="text-right">' + ABPT.inr(y.billed) + '</td><td class="text-right">' + ABPT.inr(y.grand || y.billed) + '</td><td class="text-right text-green">' + ABPT.inr(y.paid) + '</td><td class="text-right ' + (Number(y.balance) > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(y.balance) + '</td></tr>').join('') +
+          '</tbody></table></div>' +
         '</div>' +
-
-        '<!-- ROW 4: INVOICE VOLUME COUNT CHART + SALES PERSON / PO / CASE DONUT -->' +
-        '<div class="grid-2 mb-12">' +
-          '<div class="card">' +
-            '<div class="card-header">' +
-              '<h3 class="card-title">Invoice Volume Trend (Count)</h3>' +
-              '<div class="ev-period-tabs">' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'yoy' ? 'active' : '') + '" onclick="setBillingPeriod(\'yoy\')">YoY</button>' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'quarterly' ? 'active' : '') + '" onclick="setBillingPeriod(\'quarterly\')">Quarterly</button>' +
-                '<button type="button" class="ev-period-tab ' + (billingPeriodMode === 'monthly' ? 'active' : '') + '" onclick="setBillingPeriod(\'monthly\')">Monthly</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="card-body" style="padding:8px 12px;">' +
-              '<div class="flex-between fs-11 mb-4">' +
-                '<span class="flex-center"><span style="width:9px;height:9px;border-radius:2px;background:#706fd3;display:inline-block;"></span> Invoices Issued (Count)</span>' +
-                '<span class="jstatus-pill pill-purple">' + periodBars.reduce((acc, x) => acc + Number(x.count || 0), 0) + ' In Period</span>' +
-              '</div>' +
-              buildInvCountBarChartSvg(periodBars) +
-            '</div>' +
-          '</div>' +
-          '<div class="card">' +
-            '<div class="card-header">' +
-              '<h3 class="card-title">Invoicing Split</h3>' +
-              '<div class="ev-period-tabs">' +
-                '<button type="button" class="ev-period-tab ' + (invDimMode === 'sales' ? 'active' : '') + '" onclick="setInvDimMode(\'sales\')">Sales Person</button>' +
-                '<button type="button" class="ev-period-tab ' + (invDimMode === 'po' ? 'active' : '') + '" onclick="setInvDimMode(\'po\')">Top POs</button>' +
-                '<button type="button" class="ev-period-tab ' + (invDimMode === 'case' ? 'active' : '') + '" onclick="setInvDimMode(\'case\')">Top Cases</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="card-body">' +
-              '<div class="abpt-donut-wrap">' +
-                invDimSvg +
-                '<div style="flex:1;min-width:0;max-height:155px;overflow-y:auto;">' +
-                  (invDimSegments.length ? invDimSegments.map((s) => (
-                    '<div class="flex-between fs-11 mb-4" style="gap:6px;">' +
-                      '<span class="flex-center" style="min-width:0;"><span style="width:9px;height:9px;border-radius:50%;background:' + s.color + ';display:inline-block;flex-shrink:0;"></span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + ABPT.esc(s.label) + '">' + ABPT.esc(s.label) + ' (' + s.cnt + ')</span></span>' +
-                      '<strong style="white-space:nowrap;">' + ABPT.inr(s.value) + ' (' + Math.round((s.value / invDimTotal) * 100) + '%)</strong>' +
-                    '</div>'
-                  )).join('') : '<div class="text-muted fs-11">No invoice records yet.</div>') +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-
-        '<!-- ROW 5: FY BILLING SUMMARY TABLE + SALES PERSON / TOP PO / OVERDUE DETAIL TABLE -->' +
         '<div class="grid-2">' +
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">FY Billing Summary (YoY Comparison)</h3><span class="jstatus-pill pill-info">' + yearly.length + ' Financial Years</span></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Financial Year</th><th class="text-right">Invoices</th><th class="text-right">Excl. GST</th><th class="text-right">Grand Total</th><th class="text-right">Paid</th><th class="text-right">Balance</th></tr></thead><tbody>' +
-            yearly.map((y) => '<tr><td>' + ABPT.esc(y.month) + '</td><td class="text-right">' + (y.count || 0) + '</td><td class="text-right">' + ABPT.inr(y.billed) + '</td><td class="text-right">' + ABPT.inr(y.grand || y.billed) + '</td><td class="text-right text-green">' + ABPT.inr(y.paid) + '</td><td class="text-right ' + (Number(y.balance) > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(y.balance) + '</td></tr>').join('') +
+            '<div class="card-header"><h3 class="card-title">Most Ordered Items (Item Wise Count)</h3><span class="jstatus-pill pill-navy">' + itemCountList.length + ' Items</span></div>' +
+            '<div class="table-wrap" style="box-shadow:none;max-height:340px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Item Name</th><th class="text-right">Orders</th><th class="text-right">Total Qty</th></tr></thead><tbody>' +
+            (itemCountList.length ? itemCountList.map((r) => '<tr><td>' + ABPT.esc(r.label) + '</td><td class="text-right">' + (r.orders_count || 0) + '</td><td class="text-right">' + fmtQty(r.order_qty) + '</td></tr>').join('') : '<tr><td colspan="3" class="text-muted" style="text-align:center;padding:18px;">No item records yet.</td></tr>') +
             '</tbody></table></div>' +
-          '</div>' +
-          '<div class="card">' +
-            '<div class="card-header">' +
-              '<h3 class="card-title">Invoice Breakdown Detail</h3>' +
-              '<div class="ev-period-tabs">' +
-                '<button type="button" class="ev-period-tab ' + (invTableMode === 'sales' ? 'active' : '') + '" onclick="setInvTableMode(\'sales\')">Sales Person</button>' +
-                '<button type="button" class="ev-period-tab ' + (invTableMode === 'po' ? 'active' : '') + '" onclick="setInvTableMode(\'po\')">Top POs</button>' +
-                '<button type="button" class="ev-period-tab ' + (invTableMode === 'overdue' ? 'active' : '') + '" onclick="setInvTableMode(\'overdue\')">Open / Overdue</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="table-wrap" style="box-shadow:none;max-height:280px;overflow-y:auto;">' + detailTableHtml + '</div>' +
           '</div>' +
         '</div>';
     } else if (tab === 'cases') {

@@ -140,6 +140,16 @@ function ensure_db(): PDO
         $pdo->exec("ALTER TABLE all_invoices ADD COLUMN due_date VARCHAR(20) DEFAULT '' AFTER invoice_date");
     }
 
+    $descColStmt = $pdo->query(
+        "SELECT COUNT(*) AS cnt FROM information_schema.columns
+         WHERE table_schema = DATABASE()
+           AND table_name = 'invoice_details'
+           AND column_name = 'item_desc'"
+    );
+    if ((int)($descColStmt->fetch()['cnt'] ?? 0) === 0) {
+        $pdo->exec("ALTER TABLE invoice_details ADD COLUMN item_desc TEXT AFTER item_name");
+    }
+
     seed_customer_portal_if_empty($pdo);
     $ready = true;
     return $pdo;
@@ -565,6 +575,88 @@ function sync_customer_from_mis(PDO $localPdo, int $acctId = 347): array
         'account_name' => $acctName,
         'invoices_synced' => count($grouped),
     ];
+}
+
+function sync_invoice_details_from_mis(PDO $localPdo, int $acctId = 347): array
+{
+    if (!is_mis_db_configured()) {
+        return ['synced' => false, 'reason' => 'MIS DB not configured in .env'];
+    }
+
+    $misPdo = get_mis_pdo();
+    $invNos = $localPdo->query("SELECT DISTINCT invoice_no FROM all_invoices WHERE TRIM(invoice_no) != ''")->fetchAll(PDO::FETCH_COLUMN);
+    $rawRows = [];
+
+    if ($invNos) {
+        $placeholders = implode(',', array_fill(0, count($invNos), '?'));
+        $stmt = $misPdo->prepare(
+            "SELECT invoice_no, item_name, item_desc, item_hsn, item_qty, item_price, item_tax_percent, item_total, exchange_rate
+             FROM trading_invoices
+             WHERE LOWER(COALESCE(invoice_status, '')) NOT IN ('void', 'draft', 'cancelled')
+               AND TRIM(invoice_no) IN ($placeholders)
+             ORDER BY invoice_date DESC, invoice_no DESC"
+        );
+        $stmt->execute(array_values(array_map('trim', $invNos)));
+        $rawRows = $stmt->fetchAll();
+    } else {
+        $acctStmt = $misPdo->prepare("SELECT acct_name FROM all_accts WHERE acct_id = ? LIMIT 1");
+        $acctStmt->execute([$acctId]);
+        $acctName = trim((string)($acctStmt->fetch()['acct_name'] ?? ''));
+        if ($acctName !== '') {
+            $stmt = $misPdo->prepare(
+                "SELECT invoice_no, item_name, item_desc, item_hsn, item_qty, item_price, item_tax_percent, item_total, exchange_rate
+                 FROM trading_invoices
+                 WHERE LOWER(COALESCE(invoice_status, '')) NOT IN ('void', 'draft', 'cancelled')
+                   AND (LOWER(TRIM(customer_name)) = LOWER(TRIM(?)) OR caseno IN (SELECT CAST(lead_no AS CHAR) FROM all_leads WHERE acct_id = ?))
+                 ORDER BY invoice_date DESC, invoice_no DESC"
+            );
+            $stmt->execute([$acctName, $acctId]);
+            $rawRows = $stmt->fetchAll();
+        }
+    }
+
+    if (!$rawRows) {
+        return ['synced' => false, 'reason' => 'No matching line items found in trading_invoices'];
+    }
+
+    $localPdo->exec("TRUNCATE TABLE invoice_details");
+    $insDet = $localPdo->prepare(
+        "INSERT INTO invoice_details (invoice_no, item_code, item_name, item_desc, hsn_code, qty, unit_price, gst_rate, line_total)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    );
+    $inserted = 0;
+    foreach ($rawRows as $r) {
+        $invNo = trim((string)($r['invoice_no'] ?? ''));
+        if ($invNo === '') {
+            continue;
+        }
+        $ex = (float)($r['exchange_rate'] ?: 1.0);
+        if ($ex <= 0) {
+            $ex = 1.0;
+        }
+        $itemName = trim((string)($r['item_name'] ?? ''));
+        $itemDesc = trim((string)($r['item_desc'] ?? ''));
+        $lineQty = (float)($r['item_qty'] ?? 0);
+        $linePrice = round((float)($r['item_price'] ?? 0) * $ex, 2);
+        $lineTotal = round((float)($r['item_total'] ?? 0) * $ex, 2);
+        if ($itemName === '' && $itemDesc === '' && $lineTotal <= 0) {
+            continue;
+        }
+        $insDet->execute([
+            $invNo,
+            trim((string)($r['item_hsn'] ?: 'TRD-ITEM')),
+            $itemName !== '' ? $itemName : ($itemDesc !== '' ? $itemDesc : 'Trading Supply'),
+            $itemDesc,
+            trim((string)($r['item_hsn'] ?? '')),
+            $lineQty > 0 ? $lineQty : 1,
+            $linePrice,
+            (float)($r['item_tax_percent'] ?: 18.0),
+            $lineTotal,
+        ]);
+        $inserted++;
+    }
+
+    return ['synced' => true, 'rows_inserted' => $inserted];
 }
 
 function log_audit(int $orgId, ?int $userId, string $actorName, string $module, string $action, string $entityType = '', string $entityId = '', string $details = '', ?string $ip = null): void

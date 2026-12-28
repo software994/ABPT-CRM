@@ -291,6 +291,17 @@ try {
                     // Keep portal available even if remote MIS DB is temporarily unreachable
                 }
             }
+            $detChk = query_one("SELECT COUNT(*) AS total_cnt, SUM(CASE WHEN invoice_no LIKE 'INV-%' THEN 1 ELSE 0 END) AS dummy_cnt FROM invoice_details");
+            $needDetailsSync = !empty($_GET['sync_items'])
+                || ((int)($detChk['dummy_cnt'] ?? 0) > 0)
+                || ((int)($detChk['total_cnt'] ?? 0) === 0);
+            if ($needDetailsSync) {
+                try {
+                    sync_invoice_details_from_mis(ensure_db(), $oid);
+                } catch (Throwable $ignored) {
+                    // Keep portal available even if remote MIS DB is temporarily unreachable
+                }
+            }
         }
 
         $allOrders = query_all(

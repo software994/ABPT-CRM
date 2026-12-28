@@ -255,10 +255,11 @@ try {
             }
         }
 
-        // Monthly: this month + last 11 months (12 months total)
+        // Monthly: all 12 months of current Financial Year (Apr -> Mar)
         $monthlyMap = [];
-        for ($mOff = 11; $mOff >= 0; $mOff--) {
-            $ym = $nowDt->modify("-{$mOff} months")->format('Y-m');
+        $fyStartDt = new DateTimeImmutable(sprintf('%04d-04-01', $currFyStart));
+        for ($mOff = 0; $mOff < 12; $mOff++) {
+            $ym = $fyStartDt->modify("+{$mOff} months")->format('Y-m');
             $monthlyMap[$ym] = ['label' => $ym, 'month' => $ym, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
         }
 

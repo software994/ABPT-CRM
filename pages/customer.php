@@ -578,17 +578,16 @@ $custUtilityHtml = ob_get_clean();
           '</div>' +
         '</div>';
 
-      const recentInvRows = invoices.slice(0, 5).map((inv) => {
-        const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-        return '<tr>' +
+      const recentInvRows = invoices.slice(0, 5).map((inv) => (
+        '<tr>' +
           '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.invoice_date)) + '</td>' +
           '<td><code>' + ABPT.esc(inv.invoice_no) + '</code></td>' +
           '<td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td>' +
-          '<td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + (bal > 0 ? '<div class="fs-11 text-red">Due: ' + ABPT.inr(bal) + '</div>' : '') + '</td>' +
+          '<td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td>' +
           '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.due_date)) + '</td>' +
           '<td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td>' +
-        '</tr>';
-      }).join('');
+        '</tr>'
+      )).join('');
 
       const fmtQty = (v) => {
         const n = Number(v || 0);

@@ -443,8 +443,10 @@ code {
 .abpt-welcome-title { font-size: 22px; font-weight: 800; color: var(--ev-navy-950); letter-spacing: -0.01em; margin-bottom: 5px; line-height: 1.25; }
 .abpt-welcome-sub { font-size: 12px; color: var(--ev-ink-700); }
 .abpt-donut-wrap { display: flex; align-items: center; gap: 16px; }
-.ev-filter-search-box { flex: 1 1 240px; max-width: 360px; min-width: 0; }
+.ev-filter-search-box { flex: 0 1 340px; width: 340px; max-width: 100%; min-width: 0; }
 .ev-filter-search-input { width: 100% !important; padding-left: 10px !important; }
+.toolbar > .flex-center { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+.toolbar .btn-ghost { flex-shrink: 0; white-space: nowrap; }
 .ev-mobile-nav {
   display: none; align-items: center; gap: 6px; padding: 6px 10px;
   background: var(--ev-navy-950); border-top: 1px solid rgba(255,255,255,0.12);
@@ -486,8 +488,8 @@ code {
   .ev-mobile-tab { padding: 4px 9px; font-size: 11px; }
   .ev-period-tab { padding: 3px 7px; font-size: 11px; }
   .toolbar { padding: 8px 10px; }
-  .toolbar > .flex-center { width: 100%; }
-  .ev-filter-search-box { flex: 1 1 180px; max-width: 100%; }
+  .toolbar > .flex-center { width: 100%; flex-wrap: nowrap; }
+  .ev-filter-search-box { flex: 1 1 auto; width: auto; max-width: 100%; }
   .abpt-welcome-banner { min-height: 98px; }
   .abpt-welcome-fade { background: linear-gradient(90deg, rgba(237,245,253,0.95) 0%, rgba(237,245,253,0.85) 62%, rgba(237,245,253,0.35) 100%); }
   .abpt-welcome-content { padding: 15px 16px; }

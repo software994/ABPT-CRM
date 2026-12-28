@@ -335,7 +335,12 @@ $custUtilityHtml = ob_get_clean();
     return 'pill-navy';
   };
 
-  const invPill = (st) => (st === 'Paid' ? 'pill-cyan' : (st === 'Partial' ? 'pill-amber' : 'pill-danger'));
+  const invPill = (st) => {
+    const s = String(st || '').toLowerCase();
+    if (s === 'paid' || s === 'closed') return 'pill-cyan';
+    if (s === 'partial' || s === 'partially_paid') return 'pill-amber';
+    return 'pill-danger';
+  };
   const tktPill = (st) => (st === 'Closed' || st === 'Resolved' ? 'pill-cyan' : (st === 'In Progress' ? 'pill-info' : 'pill-amber'));
 
   function setCustTab(t) {
@@ -415,7 +420,7 @@ $custUtilityHtml = ob_get_clean();
     const summaryHtml =
       (pdfUrl && !pdfAvailable
         ? '<div class="flex-between fs-11 mb-8" style="padding:7px 10px;border-radius:4px;background:#eef6ff;border:1px solid #bfdbfe;">' +
-            '<span class="text-muted">SO PDF Path: <code>' + ABPT.esc(pdfUrl) + '</code></span>' +
+            '<span class="text-muted">Invoice PDF Path: <code>' + ABPT.esc(pdfUrl) + '</code></span>' +
             '<a href="' + ABPT.esc(pdfUrl) + '" target="_blank" rel="noopener" class="record-link">Check PDF &nearr;</a>' +
           '</div>'
         : '') +

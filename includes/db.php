@@ -130,6 +130,16 @@ function ensure_db(): PDO
         $pdo->exec("ALTER TABLE all_users ADD COLUMN account_name VARCHAR(255) NOT NULL DEFAULT '' AFTER user_name");
     }
 
+    $dueColStmt = $pdo->query(
+        "SELECT COUNT(*) AS cnt FROM information_schema.columns
+         WHERE table_schema = DATABASE()
+           AND table_name = 'all_invoices'
+           AND column_name = 'due_date'"
+    );
+    if ((int)($dueColStmt->fetch()['cnt'] ?? 0) === 0) {
+        $pdo->exec("ALTER TABLE all_invoices ADD COLUMN due_date VARCHAR(20) DEFAULT '' AFTER invoice_date");
+    }
+
     seed_customer_portal_if_empty($pdo);
     $ready = true;
     return $pdo;
@@ -222,6 +232,7 @@ function init_schema(PDO $pdo): void
         "CREATE TABLE IF NOT EXISTS all_invoices (
             invoice_no VARCHAR(64) NOT NULL PRIMARY KEY,
             invoice_date VARCHAR(20) NOT NULL,
+            due_date VARCHAR(20) DEFAULT '',
             invoice_status VARCHAR(32) DEFAULT 'Unpaid',
             customer_name VARCHAR(255) NOT NULL,
             exchange_rate DECIMAL(12,4) DEFAULT 1.0000,
@@ -367,6 +378,185 @@ function seed_customer_portal_if_empty(PDO $pdo): void
     foreach ($ordersSeed as $o) {
         $ordStmt->execute([$o[0], $oid, $o[1], $o[2], $o[3], $o[4], $o[5], $o[6], $o[7], $o[7], round($o[7] * 1.18, 2), $o[8], $o[9], $o[10], $o[11], $o[12], $o[13], $o[14], $o[15], $acctCode]);
     }
+}
+
+function resolve_mis_db_config(): array
+{
+    return [
+        'host' => app_env('MIS_DB_HOST', 'localhost'),
+        'port' => (int)app_env('MIS_DB_PORT', '3306'),
+        'database' => app_env('MIS_DB_NAME', ''),
+        'user' => app_env('MIS_DB_USER', ''),
+        'password' => app_env('MIS_DB_PASS', ''),
+    ];
+}
+
+function is_mis_db_configured(): bool
+{
+    $c = resolve_mis_db_config();
+    return $c['database'] !== '' && $c['user'] !== '';
+}
+
+function get_mis_pdo(): PDO
+{
+    $c = resolve_mis_db_config();
+    if ($c['database'] === '' || $c['user'] === '') {
+        throw new RuntimeException('MIS DB credentials are not configured (MIS_DB_NAME / MIS_DB_USER).');
+    }
+    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $c['host'], $c['port'], $c['database']);
+    return new PDO($dsn, $c['user'], $c['password'], [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_TIMEOUT => 6,
+    ]);
+}
+
+function normalize_mis_invoice_status(string $rawStatus, float $total, float $balance): string
+{
+    $s = strtolower(trim($rawStatus));
+    if ($balance <= 0.01 || $s === 'paid' || $s === 'closed') {
+        return 'Paid';
+    }
+    if ($s === 'partially_paid' || $s === 'partial' || ($total > 0 && $balance > 0.01 && $balance < ($total - 0.01))) {
+        return 'Partial';
+    }
+    if ($s === 'overdue') {
+        return 'Overdue';
+    }
+    return 'Unpaid';
+}
+
+function sync_customer_from_mis(PDO $localPdo, int $acctId = 347): array
+{
+    if (!is_mis_db_configured()) {
+        return ['synced' => false, 'reason' => 'MIS DB not configured in .env'];
+    }
+
+    $misPdo = get_mis_pdo();
+    $acctStmt = $misPdo->prepare("SELECT acct_id, acct_name, acct_code, created_by, sales_person FROM all_accts WHERE acct_id = ? LIMIT 1");
+    $acctStmt->execute([$acctId]);
+    $acct = $acctStmt->fetch();
+    if (!$acct) {
+        return ['synced' => false, 'reason' => 'Account ID ' . $acctId . ' not found in MIS all_accts'];
+    }
+
+    $acctName = trim((string)$acct['acct_name']);
+    $acctCode = trim((string)($acct['acct_code'] ?: ('CUST-' . $acctId)));
+    $createdBy = trim((string)($acct['created_by'] ?: 'system'));
+    $salesPerson = trim((string)($acct['sales_person'] ?: 'system'));
+
+    // Ensure user exists / has account_name synced
+    $uChk = $localPdo->prepare("SELECT user_id FROM all_users WHERE org_id = ? OR LOWER(user_name) = LOWER(?) LIMIT 1");
+    $uChk->execute([$acctId, $acctCode]);
+    if ($uRow = $uChk->fetch()) {
+        $localPdo->prepare("UPDATE all_users SET user_name = ?, account_name = ?, org_id = ?, updated_by = 'mis_sync' WHERE user_id = ?")
+            ->execute([$acctCode, $acctName, $acctId, (int)$uRow['user_id']]);
+    }
+
+    // Fetch real invoices from trading_invoices
+    $invRowsStmt = $misPdo->prepare(
+        "SELECT invoice_date, invoice_no, invoice_status, customer_name, exchange_rate,
+                so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person,
+                customer_po_no, caseno, payment_due_date,
+                item_name, item_desc, item_hsn, item_qty, item_price, item_tax_percent, item_total
+         FROM trading_invoices
+         WHERE LOWER(COALESCE(invoice_status, '')) NOT IN ('void', 'draft', 'cancelled')
+           AND (
+               LOWER(customer_name) = LOWER(?)
+               OR caseno IN (SELECT CAST(lead_no AS CHAR) FROM all_leads WHERE acct_id = ?)
+           )
+         ORDER BY invoice_date DESC, invoice_no DESC"
+    );
+    $invRowsStmt->execute([$acctName, $acctId]);
+    $rawRows = $invRowsStmt->fetchAll();
+
+    $grouped = [];
+    foreach ($rawRows as $r) {
+        $invNo = trim((string)($r['invoice_no'] ?? ''));
+        if ($invNo === '') {
+            continue;
+        }
+        $ex = (float)($r['exchange_rate'] ?: 1.0);
+        if ($ex <= 0) {
+            $ex = 1.0;
+        }
+        if (!isset($grouped[$invNo])) {
+            $sub = round((float)($r['invoice_subtotal'] ?? 0) * $ex, 2);
+            $tot = round((float)($r['invoice_total'] ?? 0) * $ex, 2);
+            $bal = round((float)($r['invoice_balance'] ?? 0) * $ex, 2);
+            $grouped[$invNo] = [
+                'invoice_no' => $invNo,
+                'invoice_date' => trim((string)($r['invoice_date'] ?? '')),
+                'due_date' => trim((string)($r['payment_due_date'] ?? '')),
+                'invoice_status' => normalize_mis_invoice_status((string)($r['invoice_status'] ?? ''), $tot, $bal),
+                'customer_name' => $acctName,
+                'exchange_rate' => $ex,
+                'so_no' => trim((string)($r['so_no'] ?? '')),
+                'invoice_subtotal' => $sub,
+                'invoice_total' => $tot,
+                'invoice_balance' => $bal,
+                'sales_person' => trim((string)($r['sales_person'] ?: $salesPerson)),
+                'customer_po_no' => trim((string)($r['customer_po_no'] ?? '')),
+                'caseno' => trim((string)($r['caseno'] ?? '')),
+                'lines' => [],
+            ];
+        }
+        $itemName = trim((string)($r['item_name'] ?? ''));
+        $lineQty = (float)($r['item_qty'] ?? 0);
+        $linePrice = round((float)($r['item_price'] ?? 0) * $ex, 2);
+        $lineTotal = round((float)($r['item_total'] ?? 0) * $ex, 2);
+        if ($itemName !== '' || $lineTotal > 0) {
+            $grouped[$invNo]['lines'][] = [
+                'item_code' => trim((string)($r['item_hsn'] ?: 'TRD-ITEM')),
+                'item_name' => $itemName ?: trim((string)($r['item_desc'] ?: 'Trading Supply')),
+                'hsn_code' => trim((string)($r['item_hsn'] ?? '')),
+                'qty' => $lineQty > 0 ? $lineQty : 1,
+                'unit_price' => $linePrice,
+                'gst_rate' => (float)($r['item_tax_percent'] ?: 18.0),
+                'line_total' => $lineTotal,
+            ];
+        }
+    }
+
+    if (count($grouped) > 0) {
+        $localPdo->prepare(
+            "DELETE FROM invoice_details WHERE invoice_no IN (SELECT invoice_no FROM all_invoices WHERE LOWER(customer_name) = LOWER(?) OR created_by = ?)"
+        )->execute([$acctName, $acctCode]);
+        $localPdo->prepare(
+            "DELETE FROM all_invoices WHERE LOWER(customer_name) = LOWER(?) OR created_by = ?"
+        )->execute([$acctName, $acctCode]);
+
+        $insInv = $localPdo->prepare(
+            "INSERT INTO all_invoices (invoice_no, invoice_date, due_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'mis_sync', 'mis_sync')"
+        );
+        $insDet = $localPdo->prepare(
+            "INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        );
+        foreach ($grouped as $inv) {
+            $insInv->execute([
+                $inv['invoice_no'], $inv['invoice_date'], $inv['due_date'], $inv['invoice_status'],
+                $inv['customer_name'], $inv['exchange_rate'], $inv['so_no'], $inv['invoice_subtotal'],
+                $inv['invoice_total'], $inv['invoice_balance'], $inv['sales_person'],
+                $inv['customer_po_no'], $inv['caseno'],
+            ]);
+            foreach ($inv['lines'] as $ln) {
+                $insDet->execute([
+                    $inv['invoice_no'], $ln['item_code'], $ln['item_name'], $ln['hsn_code'],
+                    $ln['qty'], $ln['unit_price'], $ln['gst_rate'], $ln['line_total'],
+                ]);
+            }
+        }
+    }
+
+    return [
+        'synced' => true,
+        'acct_id' => $acctId,
+        'acct_code' => $acctCode,
+        'account_name' => $acctName,
+        'invoices_synced' => count($grouped),
+    ];
 }
 
 function log_audit(int $orgId, ?int $userId, string $actorName, string $module, string $action, string $entityType = '', string $entityId = '', string $details = '', ?string $ip = null): void

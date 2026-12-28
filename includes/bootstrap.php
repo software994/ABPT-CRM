@@ -5,6 +5,9 @@ if (!defined('ABPT_BOOTSTRAPPED')) {
     define('ABPT_BOOTSTRAPPED', true);
     date_default_timezone_set('Asia/Kolkata');
 
+    if (!defined('INVOICE_PDF_BASE_PATH')) {
+        define('INVOICE_PDF_BASE_PATH', 'https://www.abptone.com/new3/pdf_files/trading_invoice/');
+    }
     if (!defined('SO_PDF_BASE_PATH')) {
         define('SO_PDF_BASE_PATH', 'https://www.abptone.com/new3/pdf_files/trading_so/');
     }

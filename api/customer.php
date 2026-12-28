@@ -3,24 +3,40 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/includes/auth.php';
 
-function build_so_pdf_candidates(array $invoice): array
+function build_invoice_pdf_candidates(array $invoice): array
 {
-    $base = rtrim(SO_PDF_BASE_PATH, '/') . '/';
-    $soNo = trim((string)($invoice['so_no'] ?? ''));
+    $invBase = rtrim(INVOICE_PDF_BASE_PATH, '/') . '/';
+    $soBase = rtrim(SO_PDF_BASE_PATH, '/') . '/';
     $invNo = trim((string)($invoice['invoice_no'] ?? ''));
+    $soNo = trim((string)($invoice['so_no'] ?? ''));
     $urls = [];
-    foreach ([$soNo, $invNo] as $raw) {
-        if ($raw === '') {
-            continue;
+
+    // 1. Primary: Invoice PDF path (https://www.abptone.com/new3/pdf_files/trading_invoice/)
+    if ($invNo !== '') {
+        $cleanInv = preg_replace('/[^A-Za-z0-9_\-]/', '_', $invNo);
+        if ($cleanInv !== '') {
+            $urls[] = $invBase . rawurlencode($cleanInv . '.pdf');
         }
-        $clean = preg_replace('/[^A-Za-z0-9_\-]/', '_', $raw);
-        if ($clean !== '') {
-            $urls[] = $base . rawurlencode($clean . '.pdf');
-        }
-        if ($raw !== $clean) {
-            $urls[] = $base . rawurlencode($raw . '.pdf');
+        if ($invNo !== $cleanInv) {
+            $urls[] = $invBase . rawurlencode($invNo . '.pdf');
+            $noSlash = str_replace('/', '', $invNo);
+            if ($noSlash !== '' && $noSlash !== $cleanInv) {
+                $urls[] = $invBase . rawurlencode($noSlash . '.pdf');
+            }
         }
     }
+
+    // 2. Fallback: Sales Order PDF path (https://www.abptone.com/new3/pdf_files/trading_so/)
+    if ($soNo !== '') {
+        $cleanSo = preg_replace('/[^A-Za-z0-9_\-]/', '_', $soNo);
+        if ($cleanSo !== '') {
+            $urls[] = $soBase . rawurlencode($cleanSo . '.pdf');
+        }
+        if ($soNo !== $cleanSo) {
+            $urls[] = $soBase . rawurlencode($soNo . '.pdf');
+        }
+    }
+
     return array_values(array_unique($urls));
 }
 
@@ -115,7 +131,7 @@ try {
             http_response_code(404);
             exit('Invoice not found.');
         }
-        foreach (build_so_pdf_candidates($invoice) as $candUrl) {
+        foreach (build_invoice_pdf_candidates($invoice) as $candUrl) {
             $res = fetch_remote_pdf_info($candUrl, true);
             if ($res['ok']) {
                 $dlName = basename((string)parse_url($candUrl, PHP_URL_PATH)) ?: ($invNo . '.pdf');
@@ -127,10 +143,28 @@ try {
             }
         }
         http_response_code(404);
-        exit('PDF not found at configured SO_PDF_BASE_PATH.');
+        exit('PDF not found at configured INVOICE_PDF_BASE_PATH or SO_PDF_BASE_PATH.');
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        if (is_mis_db_configured()) {
+            $shouldSync = !empty($_GET['sync']);
+            if (!$shouldSync) {
+                $placeholderChk = query_one(
+                    "SELECT COUNT(*) AS cnt FROM all_invoices WHERE LOWER(customer_name) = LOWER(?) AND created_by != 'mis_sync'",
+                    [$custName]
+                );
+                $shouldSync = ((int)($placeholderChk['cnt'] ?? 0) > 0);
+            }
+            if ($shouldSync) {
+                try {
+                    sync_customer_from_mis(ensure_db(), $oid);
+                } catch (Throwable $ignored) {
+                    // Keep portal available even if remote MIS DB is temporarily unreachable
+                }
+            }
+        }
+
         $ongoingCases = query_all(
             "SELECT ao.order_id AS id,
                     ao.order_no,
@@ -169,7 +203,7 @@ try {
                     ai.invoice_total AS grand_total,
                     ai.invoice_balance AS balance_amount,
                     GREATEST(0, ai.invoice_total - ai.invoice_balance) AS paid_amount,
-                    DATE_FORMAT(DATE_ADD(STR_TO_DATE(ai.invoice_date, '%Y-%m-%d'), INTERVAL 15 DAY), '%Y-%m-%d') AS due_date
+                    COALESCE(NULLIF(ai.due_date, ''), DATE_FORMAT(DATE_ADD(STR_TO_DATE(ai.invoice_date, '%Y-%m-%d'), INTERVAL 15 DAY), '%Y-%m-%d')) AS due_date
              FROM all_invoices ai
              WHERE LOWER(ai.customer_name) = LOWER(?)
                 OR (ai.caseno != '' AND ai.caseno IN (SELECT caseno FROM all_orders WHERE org_id = ? AND caseno != ''))
@@ -200,13 +234,15 @@ try {
         $monthlyMap = [];
         $quarterlyMap = [];
         $yearlyMap = [];
-        foreach ($invoices as $i) {
+        foreach ($invoices as &$i) {
             $gt = (float)($i['invoice_total'] ?? 0);
             $bal = (float)($i['invoice_balance'] ?? 0);
             $pd = max(0.0, $gt - $bal);
             $totalBilled += $gt;
             $totalPaid += $pd;
-            $st = (string)($i['invoice_status'] ?? 'Unpaid');
+            $st = normalize_mis_invoice_status((string)($i['invoice_status'] ?? 'Unpaid'), $gt, $bal);
+            $i['invoice_status'] = $st;
+            $i['status'] = $st;
             if (!isset($invStatusCounts[$st])) {
                 $invStatusCounts[$st] = 0;
                 $invStatusAmounts[$st] = 0.0;
@@ -231,6 +267,7 @@ try {
                 $$targetMap[$pKey]['balance'] += max(0.0, $bal);
             }
         }
+        unset($i);
         if (count($yearlyMap) === 1) {
             $onlyFy = (string)array_key_first($yearlyMap);
             $onlyStart = (int)substr($onlyFy, 0, 4);
@@ -327,9 +364,10 @@ try {
             ];
         }
         foreach (array_slice($invoices, 0, 3) as $inv) {
-            $msg = $inv['invoice_status'] === 'Paid'
+            $stNorm = normalize_mis_invoice_status((string)$inv['invoice_status'], (float)$inv['invoice_total'], (float)$inv['invoice_balance']);
+            $msg = $stNorm === 'Paid'
                 ? 'Invoice ' . $inv['invoice_no'] . ' has been marked as Paid.'
-                : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $inv['invoice_status'] . ' (Due: ' . (!empty($inv['due_date']) ? fmt_date_abpt((string)$inv['due_date']) : '-') . ').';
+                : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $stNorm . ' (Due: ' . (!empty($inv['due_date']) ? fmt_date_abpt((string)$inv['due_date']) : '-') . ').';
             $latestUpdates[] = [
                 'time' => substr((string)($inv['created_at'] ?: $inv['invoice_date']), 0, 16),
                 'message' => $msg,
@@ -386,7 +424,7 @@ try {
             "SELECT ai.*, ai.customer_po_no AS po_no, ai.invoice_status AS status,
                     ai.invoice_subtotal AS subtotal, ai.invoice_total AS grand_total,
                     ai.invoice_balance AS balance_amount, GREATEST(0, ai.invoice_total - ai.invoice_balance) AS paid_amount,
-                    DATE_FORMAT(DATE_ADD(STR_TO_DATE(ai.invoice_date, '%Y-%m-%d'), INTERVAL 15 DAY), '%Y-%m-%d') AS due_date
+                    COALESCE(NULLIF(ai.due_date, ''), DATE_FORMAT(DATE_ADD(STR_TO_DATE(ai.invoice_date, '%Y-%m-%d'), INTERVAL 15 DAY), '%Y-%m-%d')) AS due_date
              FROM all_invoices ai
              WHERE ai.invoice_no = ?
                AND (LOWER(ai.customer_name) = LOWER(?) OR (ai.caseno != '' AND ai.caseno IN (SELECT caseno FROM all_orders WHERE org_id = ?)))",
@@ -396,7 +434,7 @@ try {
             json_err('Invoice not found.', 404);
         }
         $details = query_all('SELECT * FROM invoice_details WHERE invoice_no = ? ORDER BY id ASC', [$invNo]);
-        $pdfCandidates = build_so_pdf_candidates($invoice);
+        $pdfCandidates = build_invoice_pdf_candidates($invoice);
         $resolvedPdfUrl = $pdfCandidates[0] ?? '';
         $pdfAvailable = false;
         foreach ($pdfCandidates as $candUrl) {
@@ -414,6 +452,7 @@ try {
             'pdf_url' => $resolvedPdfUrl,
             'pdf_available' => $pdfAvailable,
             'pdf_proxy_url' => $pdfAvailable ? app_url('/api/customer?pdf=1&invoice_no=' . rawurlencode($invNo)) : '',
+            'invoice_pdf_base_path' => INVOICE_PDF_BASE_PATH,
             'so_pdf_base_path' => SO_PDF_BASE_PATH,
         ]);
     }

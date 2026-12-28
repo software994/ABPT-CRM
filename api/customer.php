@@ -174,20 +174,22 @@ try {
             ? ("(ai.caseno != '' AND ai.caseno IN (SELECT $casenoCol FROM all_orders WHERE (" . implode(' OR ', $subParts) . ") AND $casenoCol != ''))")
             : '0=1';
 
-        $expDateExpr = "''";
-        if ($has('approx_delivery_date')) {
-            $expDateExpr = 'ao.`' . $colMap['approx_delivery_date'] . '`';
-        } elseif ($has('scheduled_shipping_date') && $has('ack_delivery_date')) {
-            $expDateExpr = "COALESCE(NULLIF(ao.`" . $colMap['scheduled_shipping_date'] . "`, ''), NULLIF(ao.`" . $colMap['ack_delivery_date'] . "`, ''), '')";
-        } elseif ($has('scheduled_shipping_date')) {
-            $expDateExpr = 'ao.`' . $colMap['scheduled_shipping_date'] . '`';
-        } elseif ($has('ack_delivery_date')) {
-            $expDateExpr = 'ao.`' . $colMap['ack_delivery_date'] . '`';
-        } elseif ($has('delivery_date')) {
-            $expDateExpr = 'ao.`' . $colMap['delivery_date'] . '`';
-        } elseif ($has('expected_date')) {
-            $expDateExpr = 'ao.`' . $colMap['expected_date'] . '`';
+        $poExprs = [];
+        foreach (['customer_po_no', 'po_no', 'cust_po_no', 'po_number', 'customer_po', 'cf_purchase_order_no', 'reference_number', 'ref_no'] as $poCol) {
+            if ($has($poCol)) {
+                $poExprs[] = 'NULLIF(TRIM(ao.`' . $colMap[$poCol] . '`), \'\')';
+            }
         }
+        $poNoExpr = $poExprs ? ('COALESCE(' . implode(', ', $poExprs) . ', \'\')') : "''";
+
+        $dateExprs = [];
+        foreach (['approx_delivery_date', 'ack_delivery_date', 'scheduled_shipping_date', 'expected_delivery_date', 'delivery_date', 'expected_date', 'cf_item_delivery_date', 'due_date'] as $dtCol) {
+            if ($has($dtCol)) {
+                $q = 'ao.`' . $colMap[$dtCol] . '`';
+                $dateExprs[] = "NULLIF(NULLIF(NULLIF(TRIM($q), ''), '0000-00-00'), '-')";
+            }
+        }
+        $expDateExpr = $dateExprs ? ('COALESCE(' . implode(', ', $dateExprs) . ', \'\')') : "''";
 
         $orderByParts = [];
         $dateCol = $pick(['order_date', 'so_date'], '');
@@ -206,7 +208,7 @@ try {
             $pick(['order_date', 'so_date'], "''") . ' AS order_date',
             $pick(['caseno'], "''") . ' AS caseno',
             $pick(['item_name', 'order_no', 'so_no'], "''") . ' AS title',
-            $pick(['customer_po_no', 'po_no'], "''") . ' AS po_no',
+            $poNoExpr . ' AS po_no',
             $pick(['customer_po_date'], "''") . ' AS customer_po_date',
             $pick(['item_name', 'order_no', 'so_no'], "''") . ' AS item_name',
             $pick(['item_desc'], "''") . ' AS item_desc',
@@ -234,6 +236,7 @@ try {
             'orderBySql' => $orderBySql,
             'casenoSubSql' => $casenoSubSql,
             'casenoSubParams' => $casenoSubSql === '0=1' ? [] : $subParams,
+            'columns' => array_values($colMap),
         ];
     };
 
@@ -367,7 +370,18 @@ try {
             $monthlyMap[$ym] = ['label' => $ym, 'month' => $ym, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
         }
 
+        $invPoByCase = [];
+        $invPoBySo = [];
         foreach ($invoices as &$i) {
+            $iPo = trim((string)($i['customer_po_no'] ?? $i['po_no'] ?? ''));
+            $iCase = trim((string)($i['caseno'] ?? ''));
+            $iSo = trim((string)($i['so_no'] ?? ''));
+            if ($iPo !== '' && $iCase !== '' && !isset($invPoByCase[$iCase])) {
+                $invPoByCase[$iCase] = $iPo;
+            }
+            if ($iPo !== '' && $iSo !== '' && !isset($invPoBySo[$iSo])) {
+                $invPoBySo[$iSo] = $iPo;
+            }
             $exRate = (float)($i['exchange_rate'] ?? 1.0);
             if ($exRate <= 0) {
                 $exRate = 1.0;
@@ -434,6 +448,16 @@ try {
             $stLow = strtolower(str_replace('_', ' ', $rawMs));
             if (in_array($stLow, ['void', 'cancelled', 'canceled', 'draft'], true)) {
                 continue;
+            }
+
+            if (trim((string)($c['po_no'] ?? '')) === '') {
+                $cSo = trim((string)($c['order_no'] ?? ''));
+                $cCase = trim((string)($c['caseno'] ?? ''));
+                if ($cSo !== '' && isset($invPoBySo[$cSo])) {
+                    $c['po_no'] = $invPoBySo[$cSo];
+                } elseif ($cCase !== '' && isset($invPoByCase[$cCase])) {
+                    $c['po_no'] = $invPoByCase[$cCase];
+                }
             }
 
             $oq = (float)($c['order_qty'] ?? 0);
@@ -587,6 +611,7 @@ try {
             'invoices' => $invoices,
             'sessions' => $sessions,
             'auditLogs' => $auditLogs,
+            'debugOrderColumns' => $ordersMeta['columns'],
         ]);
     }
 

@@ -21,7 +21,7 @@
 
   function fmtDate(val) {
     const raw = String(val ?? '').trim();
-    if (!raw || raw === '-' || raw === '0000-00-00') return '-';
+    if (!raw || raw === '-' || raw.startsWith('0000-00-00') || raw === '00-00-0000') return '-';
     const ym = raw.match(/^(\d{4})-(\d{2})$/);
     if (ym) {
       const mIdx = parseInt(ym[2], 10) - 1;
@@ -31,6 +31,15 @@
     if (m) {
       const mIdx = parseInt(m[2], 10) - 1;
       if (mIdx >= 0 && mIdx < 12) return m[3] + ' ' + MONTHS_SHORT[mIdx] + ' ' + m[1];
+    }
+    const dmy = raw.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+    if (dmy) {
+      const mIdx = parseInt(dmy[2], 10) - 1;
+      if (mIdx >= 0 && mIdx < 12) return dmy[1].padStart(2, '0') + ' ' + MONTHS_SHORT[mIdx] + ' ' + dmy[3];
+    }
+    const dMonY = raw.match(/^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/);
+    if (dMonY) {
+      return dMonY[1].padStart(2, '0') + ' ' + dMonY[2] + ' ' + dMonY[3];
     }
     return raw;
   }

@@ -36,12 +36,12 @@ render_customer_start($ctx, 'invoices', 'Invoices');
     const extBtn = document.getElementById('ciOpenExtBtn');
     const bodyEl = document.getElementById('ciBody');
 
-    if (d.ok && d.pdf_available && (d.pdf_proxy_url || d.pdf_url)) {
-      extBtn.href = d.pdf_url;
+    if (d.ok && d.pdf_available && d.pdf_proxy_url) {
+      extBtn.href = d.pdf_proxy_url;
       extBtn.style.display = 'inline-flex';
       bodyEl.innerHTML = '<div class="abpt-pdf-wrap">'
         + '<div id="ciPdfLoader" class="abpt-pdf-loader">' + ABPT.loaderHtml('Loading Invoice PDF...', 96) + '</div>'
-        + '<iframe class="abpt-pdf-frame" src="' + ABPT.esc(d.pdf_proxy_url || d.pdf_url) + '" title="Invoice PDF" onload="var l=document.getElementById(\'ciPdfLoader\');if(l)l.style.display=\'none\';"></iframe>'
+        + '<iframe class="abpt-pdf-frame" src="' + ABPT.esc(d.pdf_proxy_url) + '" title="Invoice PDF" onload="var l=document.getElementById(\'ciPdfLoader\');if(l)l.style.display=\'none\';"></iframe>'
         + '</div>';
     } else {
       extBtn.style.display = 'none';

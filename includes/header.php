@@ -44,6 +44,38 @@ function brand_logo_html(int $size = 30, string $title = 'ABPTOne Connect', stri
         . '</div></div>';
 }
 
+function abpt_gauge_loader_html(string $label = 'Loading...', int $size = 108): string
+{
+    static $seq = 0;
+    $seq++;
+    $d = 'abptDialBgSsr_' . $seq;
+    $r = 'abptRingGradSsr_' . $seq;
+    $g = 'abptGlowSsr_' . $seq;
+    $lblHtml = $label !== '' ? '<div class="abpt-loader-label">' . e($label) . '</div>' : '';
+    return '<div class="abpt-inline-loader">'
+        . '<svg class="abpt-gauge-loader" style="width:' . $size . 'px;height:' . $size . 'px;" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="status" aria-label="Loading">'
+        . '<defs>'
+        . '<radialGradient id="' . $d . '" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#0C3D7A"/><stop offset="100%" stop-color="#062B5B"/></radialGradient>'
+        . '<linearGradient id="' . $r . '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#10B981"/><stop offset="100%" stop-color="#FF6B2B"/></linearGradient>'
+        . '<filter id="' . $g . '" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation="2.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+        . '</defs>'
+        . '<circle cx="60" cy="60" r="50" fill="url(#' . $d . ')" stroke="#1E4B85" stroke-width="3"/>'
+        . '<circle cx="60" cy="60" r="44" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="1.5"/>'
+        . '<g class="abpt-outer-spinner" filter="url(#' . $g . ')"><circle cx="60" cy="60" r="53" stroke="url(#' . $r . ')" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="95 240"/></g>'
+        . '<g stroke="#BAE6FD" stroke-linecap="round" opacity="0.85">'
+        . '<line x1="25" y1="78" x2="30" y2="75" stroke-width="2"/><line x1="20" y1="60" x2="26" y2="60" stroke-width="2"/>'
+        . '<line x1="25" y1="42" x2="30" y2="45" stroke-width="2"/><line x1="39" y1="26" x2="42" y2="31" stroke-width="2"/>'
+        . '<line x1="60" y1="20" x2="60" y2="26" stroke-width="2.2" stroke="#38BDF8"/>'
+        . '<line x1="81" y1="26" x2="78" y2="31" stroke-width="2"/><line x1="95" y1="42" x2="90" y2="45" stroke-width="2"/>'
+        . '<line x1="100" y1="60" x2="94" y2="60" stroke-width="2" stroke="#FF6B2B"/><line x1="95" y1="78" x2="90" y2="75" stroke-width="2" stroke="#FF6B2B"/>'
+        . '</g>'
+        . '<path d="M 30 78 A 35 35 0 0 1 60 25" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>'
+        . '<path d="M 60 25 A 35 35 0 0 1 90 78" stroke="#FF6B2B" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>'
+        . '<g class="abpt-gauge-needle" filter="url(#' . $g . ')"><polygon points="57.5,62 60,26 62.5,62" fill="#FF6B2B"/><circle cx="60" cy="60" r="4" fill="#FF6B2B"/></g>'
+        . '<circle cx="60" cy="60" r="5.5" fill="#E0F2FE" stroke="#062B5B" stroke-width="1.5" class="abpt-core-pulse"/>'
+        . '</svg>' . $lblHtml . '</div>';
+}
+
 function render_header(string $title): void
 {
     ?><!doctype html>

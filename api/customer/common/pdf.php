@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+// Backend-only PDF base paths (never exposed to frontend)
+const INVOICE_PDF_BASE_PATH = 'https://www.abptone.com/new3/pdf_files/trading_invoice/';
+const SO_PDF_BASE_PATH = 'https://www.abptone.com/new3/pdf_files/trading_so/';
+
 function pdf_candidates(array $inv): array
 {
     $urls = [];
@@ -75,4 +79,32 @@ function fetch_pdf(string $url, bool $withBody = false): array
     }
     $hdr = isset($http_response_header) && is_array($http_response_header) ? implode("\n", $http_response_header) : '';
     return ['ok' => (bool)(preg_match('/^HTTP\/\S+\s+200\b/im', $hdr) && stripos($hdr, 'pdf') !== false), 'body' => ''];
+}
+
+function pdf_find_available(array $inv): bool
+{
+    foreach (pdf_candidates($inv) as $url) {
+        if (fetch_pdf($url, false)['ok']) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function pdf_stream_for_invoice(array $inv): void
+{
+    $invNo = trim((string)($inv['invoice_no'] ?? 'invoice'));
+    foreach (pdf_candidates($inv) as $url) {
+        $res = fetch_pdf($url, true);
+        if ($res['ok']) {
+            $fn = preg_replace('/[^A-Za-z0-9_.\-]/', '_', basename((string)parse_url($url, PHP_URL_PATH)) ?: ($invNo . '.pdf'));
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: inline; filename="' . $fn . '"');
+            header('Cache-Control: private, max-age=300');
+            echo $res['body'];
+            exit;
+        }
+    }
+    http_response_code(404);
+    exit('Invoice Not Found');
 }

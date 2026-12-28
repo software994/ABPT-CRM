@@ -88,9 +88,9 @@ function render_html_head(string $title, ?array $themeActor = null): void
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="<?= e(app_url('/assets/css/app.css')) ?>?v=20261228g" />
+  <link rel="stylesheet" href="<?= e(app_url('/assets/css/app.css')) ?>?v=20261228h" />
   <script>window.APP_BASE = <?= json_encode(APP_BASE) ?>;</script>
-  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228g"></script>
+  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228h"></script>
 </head>
 <body>
 <?php

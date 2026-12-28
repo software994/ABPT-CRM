@@ -1,0 +1,180 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/tables.php';
+
+function orders_caseno_subquery(int $orgId, string $custName): array
+{
+    $cols = table_columns(TBL_ORDERS);
+    if (!isset($cols['caseno'])) {
+        return ['sql' => '0=1', 'params' => []];
+    }
+    $parts = [];
+    $params = [];
+    if (isset($cols['customer_name'])) {
+        $parts[] = 'LOWER(TRIM(`' . $cols['customer_name'] . '`)) = LOWER(TRIM(?))';
+        $params[] = $custName;
+    }
+    if (isset($cols['org_id'])) {
+        $parts[] = '`' . $cols['org_id'] . '` = ?';
+        $params[] = $orgId;
+    }
+    if (isset($cols['acct_id'])) {
+        $parts[] = '`' . $cols['acct_id'] . '` = ?';
+        $params[] = $orgId;
+    }
+    if (!$parts) {
+        return ['sql' => '0=1', 'params' => []];
+    }
+    $c = '`' . $cols['caseno'] . '`';
+    return [
+        'sql' => "(ai.caseno != '' AND ai.caseno IN (SELECT $c FROM " . TBL_ORDERS . ' WHERE (' . implode(' OR ', $parts) . ") AND $c != ''))",
+        'params' => $params,
+    ];
+}
+
+function orders_list_ongoing(int $orgId, string $custName, string $custUser, array $invoices = []): array
+{
+    $cols = table_columns(TBL_ORDERS);
+    $has = static fn(string $c): bool => isset($cols[strtolower($c)]);
+    $pick = static function (array $names, string $fallback = "''") use ($cols): string {
+        foreach ($names as $n) {
+            if (isset($cols[strtolower($n)])) {
+                return 'ao.`' . $cols[strtolower($n)] . '`';
+            }
+        }
+        return $fallback;
+    };
+
+    $where = [];
+    $params = [];
+    if ($has('customer_name')) {
+        $where[] = 'LOWER(TRIM(ao.`' . $cols['customer_name'] . '`)) = LOWER(TRIM(?))';
+        $params[] = $custName;
+    }
+    if ($has('org_id')) {
+        $where[] = 'ao.`' . $cols['org_id'] . '` = ?';
+        $params[] = $orgId;
+    }
+    if ($has('acct_id')) {
+        $where[] = 'ao.`' . $cols['acct_id'] . '` = ?';
+        $params[] = $orgId;
+    }
+    if ($has('customer_code')) {
+        $where[] = 'LOWER(TRIM(ao.`' . $cols['customer_code'] . '`)) = LOWER(TRIM(?))';
+        $params[] = $custUser;
+    }
+    if (!$has('customer_name') && $has('caseno')) {
+        $where[] = 'ao.`' . $cols['caseno'] . '` IN (SELECT caseno FROM ' . TBL_INVOICES . " WHERE LOWER(TRIM(customer_name)) = LOWER(TRIM(?)) AND caseno != '')";
+        $params[] = $custName;
+    }
+    $whereSql = $where ? ('(' . implode(' OR ', $where) . ')') : '1=1';
+
+    $poExprs = [];
+    foreach (['customer_po_no', 'po_no', 'cust_po_no', 'po_number', 'customer_po'] as $c) {
+        if ($has($c)) {
+            $poExprs[] = 'NULLIF(TRIM(ao.`' . $cols[$c] . '`), \'\')';
+        }
+    }
+    $poSql = $poExprs ? ('COALESCE(' . implode(', ', $poExprs) . ", '')") : "''";
+
+    $dateExprs = [];
+    foreach (['expected_date', 'approx_delivery_date', 'ack_delivery_date', 'expected_delivery_date', 'delivery_date'] as $c) {
+        if ($has($c)) {
+            $q = 'ao.`' . $cols[$c] . '`';
+            $dateExprs[] = "NULLIF(NULLIF(NULLIF(TRIM($q), ''), '0000-00-00'), '-')";
+        }
+    }
+    $dateSql = $dateExprs ? ('COALESCE(' . implode(', ', $dateExprs) . ", '')") : "''";
+
+    $orderBy = [];
+    if ($has('order_date')) {
+        $orderBy[] = 'ao.`' . $cols['order_date'] . '` DESC';
+    }
+    if ($has('order_id')) {
+        $orderBy[] = 'ao.`' . $cols['order_id'] . '` DESC';
+    } elseif ($has('id')) {
+        $orderBy[] = 'ao.`' . $cols['id'] . '` DESC';
+    }
+
+    $rows = query_all(
+        'SELECT ' . $pick(['order_no', 'so_no']) . ' AS order_no,
+                ' . $pick(['order_date', 'so_date']) . ' AS order_date,
+                ' . $pick(['caseno']) . " AS caseno,
+                $poSql AS po_no,
+                " . $pick(['item_name', 'order_no', 'so_no']) . ' AS item_name,
+                ' . $pick(['item_desc']) . ' AS item_desc,
+                ' . $pick(['qty_ordered', 'order_qty'], '0') . ' AS order_qty,
+                ' . $pick(['qty_invoiced', 'delivery_qty'], '0') . " AS delivery_qty,
+                $dateSql AS expected_date,
+                " . $pick(['order_status', 'so_status'], "'Open'") . ' AS order_status,
+                ' . $pick(['updated_at', 'order_date', 'so_date']) . ' AS updated_at
+         FROM ' . TBL_ORDERS . " ao
+         WHERE $whereSql " . ($orderBy ? ('ORDER BY ' . implode(', ', $orderBy)) : ''),
+        $params
+    );
+
+    $invPoByCase = [];
+    $invPoBySo = [];
+    foreach ($invoices as $inv) {
+        $po = trim((string)($inv['customer_po_no'] ?? $inv['po_no'] ?? ''));
+        $cs = trim((string)($inv['caseno'] ?? ''));
+        $so = trim((string)($inv['so_no'] ?? ''));
+        if ($po !== '' && $cs !== '' && !isset($invPoByCase[$cs])) {
+            $invPoByCase[$cs] = $po;
+        }
+        if ($po !== '' && $so !== '' && !isset($invPoBySo[$so])) {
+            $invPoBySo[$so] = $po;
+        }
+    }
+
+    $ongoing = [];
+    foreach ($rows as $r) {
+        $st = strtolower(str_replace('_', ' ', trim((string)($r['order_status'] ?? 'Open'))));
+        if (in_array($st, ['void', 'cancelled', 'canceled', 'draft', 'delivered', 'closed', 'invoiced', 'fulfilled', 'completed'], true)) {
+            continue;
+        }
+        $oq = (float)($r['order_qty'] ?? 0);
+        $dq = (float)($r['delivery_qty'] ?? 0);
+        if ($oq > 0 && $dq >= $oq) {
+            continue;
+        }
+        if (trim((string)($r['po_no'] ?? '')) === '') {
+            $rSo = trim((string)($r['order_no'] ?? ''));
+            $rCs = trim((string)($r['caseno'] ?? ''));
+            $r['po_no'] = ($rSo !== '' && isset($invPoBySo[$rSo])) ? $invPoBySo[$rSo] : (($rCs !== '' && isset($invPoByCase[$rCs])) ? $invPoByCase[$rCs] : '');
+        }
+        $r['stage'] = ucwords($st ?: 'open');
+        $ongoing[] = $r;
+    }
+    return $ongoing;
+}
+
+function orders_distinct_case_count(array $ongoingOrders): int
+{
+    $seen = [];
+    foreach ($ongoingOrders as $idx => $o) {
+        $key = trim((string)($o['caseno'] ?? ''));
+        if ($key === '') {
+            $key = trim((string)($o['order_no'] ?? '')) ?: ('row_' . $idx);
+        }
+        $seen[strtolower($key)] = true;
+    }
+    return count($seen);
+}
+
+function orders_item_fallback_counts(array $ongoingOrders): array
+{
+    $map = [];
+    foreach ($ongoingOrders as $o) {
+        $k = trim((string)($o['item_name'] ?: $o['order_no'] ?: 'General Order'));
+        if (!isset($map[$k])) {
+            $map[$k] = ['label' => $k, 'orders_count' => 0, 'order_qty' => 0.0];
+        }
+        $map[$k]['orders_count']++;
+        $map[$k]['order_qty'] += (float)($o['order_qty'] ?? 0);
+    }
+    $list = array_values($map);
+    usort($list, static fn($a, $b) => ($b['order_qty'] <=> $a['order_qty']) ?: ($b['orders_count'] <=> $a['orders_count']));
+    return $list;
+}

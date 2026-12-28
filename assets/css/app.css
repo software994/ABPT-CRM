@@ -534,3 +534,152 @@ code {
   display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
 }
 .abpt-loader-overlay.open { display: flex; }
+
+/* Help Widget (Global) */
+.abpt-help-wrap {
+  position: fixed; right: 20px; bottom: 20px; z-index: 1200;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  font-family: 'Manrope', 'Commissioner', sans-serif;
+}
+.abpt-help-btn {
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px;
+  border-radius: 999px; border: none; background: #00478F; color: #ffffff;
+  font-size: 13px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 8px 24px rgba(6, 43, 91, 0.28); transition: background 0.15s ease, transform 0.15s ease;
+}
+.abpt-help-btn:hover { background: #0A5EB8; transform: translateY(-1px); }
+.abpt-help-win {
+  width: 340px; max-width: calc(100vw - 28px); background: #ffffff;
+  border: 1px solid #C2C6D4; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 18px 40px rgba(6, 43, 91, 0.24); display: none; flex-direction: column;
+}
+.abpt-help-win.open { display: flex; }
+.abpt-help-head {
+  background: #062B5B; color: #ffffff; padding: 11px 14px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.abpt-help-msgs {
+  padding: 12px; background: #F4F7FB; height: 230px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 8px; font-size: 12px;
+}
+.abpt-hb { max-width: 85%; padding: 8px 11px; border-radius: 8px; line-height: 1.4; }
+.abpt-hb.bot { align-self: flex-start; background: #ffffff; color: #181C1F; border: 1px solid #DCE4F0; border-top-left-radius: 2px; }
+.abpt-hb.usr { align-self: flex-end; background: #00478F; color: #ffffff; border-top-right-radius: 2px; }
+.abpt-help-chips { padding: 7px 10px; background: #ffffff; border-top: 1px solid #E5E8EC; display: flex; flex-wrap: wrap; gap: 5px; }
+.abpt-hchip {
+  border: none; border-radius: 999px; background: #D7E2FF; color: #00478F;
+  font-size: 11px; font-weight: 600; padding: 4px 9px; cursor: pointer;
+}
+.abpt-hchip:hover { background: #C2D4FF; }
+.abpt-help-form { padding: 8px 10px; background: #ffffff; border-top: 1px solid #C2C6D4; display: flex; gap: 6px; }
+.abpt-help-input {
+  flex: 1; padding: 6px 10px; border: 1px solid #C2C6D4; border-radius: 6px;
+  font-size: 12px; color: #181C1F; outline: none;
+}
+.abpt-help-input:focus { border-color: #00478F; }
+.abpt-help-send {
+  padding: 6px 12px; border: none; border-radius: 6px; background: #00478F;
+  color: #ffffff; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+
+/* Customer Portal Tables, PDF Button & Charts */
+.ev-stack-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.crm-table tbody td, .crm-table tbody td * { font-size: 11px !important; font-weight: 400 !important; }
+.crm-table tbody .jstatus-pill { font-size: 11px !important; font-weight: 500 !important; }
+.pdf-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 4px 8px; border-radius: 4px; border: 1px solid rgba(221, 78, 90, 0.35);
+  background: #fff5f6; color: #c81e31; font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.pdf-icon-btn:hover { background: #dd4e5a; color: #fff; border-color: #dd4e5a; }
+.abpt-pdf-wrap { position: relative; min-height: 72vh; }
+.abpt-pdf-loader { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #f8fafc; z-index: 1; }
+.abpt-pdf-frame { position: relative; z-index: 2; width: 100%; height: 72vh; border: 1px solid #cbd5e1; border-radius: 4px; background: transparent; display: block; }
+.abpt-not-found { background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 44px 24px; text-align: center; }
+.abpt-not-found-icon { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; background: #fee2e2; color: #b91c1c; display: flex; align-items: center; justify-content: center; }
+.abpt-chart-scroll { width: 100%; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.abpt-update-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(4, 76, 157, 0.08); }
+.abpt-update-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ev-sky-500); margin-top: 5px; flex-shrink: 0; }
+.abpt-profile-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; margin-bottom: 8px; border-bottom: 1px solid #edf2f7; }
+.abpt-profile-row:last-child { margin-bottom: 0; border-bottom: none; }
+.abpt-legend-dot { width: 9px; height: 9px; border-radius: 2px; background: #00478F; display: inline-block; }
+
+@keyframes abptBarRise {
+  0% { opacity: 0.15; transform: scaleY(0.05); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+@keyframes abptLabelFade {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.abpt-bar-rect {
+  transform-box: fill-box; transform-origin: bottom center;
+  animation: abptBarRise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: filter 160ms ease, opacity 160ms ease; cursor: pointer;
+}
+.abpt-bar-group:hover .abpt-bar-rect { filter: brightness(1.12); }
+.abpt-bar-val { animation: abptLabelFade 420ms ease-out both; }
+
+@media print {
+  .app-shell, #abptGlobalHelpWrap, .modal-head, .modal-foot, #abptToastContainer { display: none !important; }
+  #custInvModal { position: static !important; display: block !important; background: #fff !important; padding: 0 !important; }
+  #custInvModal .modal-card { width: 100% !important; max-width: 100% !important; max-height: none !important; box-shadow: none !important; border: none !important; }
+  #custInvModal .modal-body { padding: 0 !important; overflow: visible !important; }
+}
+
+/* Login Animated Gas Lab & Instrumentation Wireframe */
+.abpt-wireframe-stage {
+  position: relative; width: 100%; height: 100%;
+  background: radial-gradient(circle at 50% 48%, #0F3D7A 0%, #062B5B 52%, #03152C 100%);
+  overflow: hidden;
+}
+.abpt-wireframe-svg { width: 100%; height: 100%; display: block; }
+.base-float-top { animation: baseLevitate 3.8s ease-in-out infinite; }
+.base-float-hub { animation: baseLevitate 3.4s ease-in-out infinite -0.9s; }
+.base-float-lab { animation: baseLevitate 4.0s ease-in-out infinite -1.8s; }
+.base-float-doc { animation: baseLevitate 3.6s ease-in-out infinite -2.5s; }
+@keyframes baseLevitate { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.beam-cyan { stroke-dasharray: 32 176; animation: flowForward 2.0s linear infinite; }
+.beam-orange { stroke-dasharray: 28 180; animation: flowReverse 2.3s linear infinite; }
+.beam-emerald { stroke-dasharray: 26 160; animation: flowForward 2.1s linear infinite -0.8s; }
+.beam-violet { stroke-dasharray: 26 160; animation: flowReverse 2.4s linear infinite -1.2s; }
+.beam-loop { stroke-dasharray: 28 138; animation: flowForward 2.5s linear infinite; }
+.gas-flow { stroke-dasharray: 5 9; animation: gasPulse 1.4s linear infinite; }
+.pad-trace { stroke-dasharray: 80 240; animation: padSweep 3.0s linear infinite; }
+.pad-trace-delay-1 { animation-delay: -1.0s; }
+.pad-trace-delay-2 { animation-delay: -2.0s; }
+.hub-ripple-1 { transform-origin: 360px 206px; animation: hubRipple 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.hub-ripple-2 { transform-origin: 360px 206px; animation: hubRipple 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite 1.2s; }
+.scan-beam { animation: scanSweep 4.2s ease-in-out infinite; }
+.abpt-wireframe-stage .gauge-needle { transform-origin: 344px 71px; animation: needleOscillate 2.8s ease-in-out infinite; }
+.holo-shimmer { animation: holoPulse 2.2s ease-in-out infinite; }
+.node-float-slow { animation: floatY 3.2s ease-in-out infinite; }
+.gas-bubble-1 { animation: gasBubbleRise 1.9s ease-in infinite; }
+.gas-bubble-2 { animation: gasBubbleRise 2.2s ease-in infinite 0.5s; }
+.gas-bubble-3 { animation: gasBubbleRise 1.8s ease-in infinite 0.95s; }
+.gas-bubble-4 { animation: gasBubbleRise 2.3s ease-in infinite 1.4s; }
+.gas-bubble-5 { animation: gasBubbleRise 2.0s ease-in infinite 0.25s; }
+.gas-bubble-6 { animation: gasBubbleRise 2.1s ease-in infinite 1.15s; }
+.bar-pulse-1 { animation: barBounce 1.1s ease-in-out infinite; }
+.bar-pulse-2 { animation: barBounce 1.35s ease-in-out infinite 0.25s; }
+.bar-pulse-3 { animation: barBounce 0.95s ease-in-out infinite 0.55s; }
+.led-blink-1 { animation: ledBlink 1.5s ease-in-out infinite; }
+.led-blink-2 { animation: ledBlink 1.5s ease-in-out infinite 0.75s; }
+.heater-glow { animation: heaterPulse 2.0s ease-in-out infinite; }
+.laser-beam { animation: laserPulse 1.6s ease-in-out infinite; }
+.exhaust-spin { transform-origin: 244px 206px; animation: spinRotor 1.8s linear infinite; }
+@keyframes flowForward { from { stroke-dashoffset: 208; } to { stroke-dashoffset: 0; } }
+@keyframes flowReverse { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 208; } }
+@keyframes gasPulse { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
+@keyframes padSweep { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
+@keyframes hubRipple { 0% { transform: scale(0.85); opacity: 0.9; } 100% { transform: scale(2.0); opacity: 0; } }
+@keyframes scanSweep { 0% { transform: translateX(-220px); opacity: 0; } 15% { opacity: 0.95; } 85% { opacity: 0.95; } 100% { transform: translateX(920px); opacity: 0; } }
+@keyframes needleOscillate { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(26deg); } }
+@keyframes holoPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.8; } }
+@keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes gasBubbleRise { 0% { transform: translateY(0) scale(0.7); opacity: 0; } 20% { opacity: 1; } 85% { opacity: 0.85; } 100% { transform: translateY(-19px) scale(1.25); opacity: 0; } }
+@keyframes barBounce { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@keyframes ledBlink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes heaterPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes laserPulse { 0%, 100% { opacity: 0.45; stroke-width: 1; } 50% { opacity: 1; stroke-width: 1.8; } }
+@keyframes spinRotor { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }

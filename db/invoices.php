@@ -1,0 +1,138 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/tables.php';
+require_once __DIR__ . '/orders.php';
+
+function invoices_normalize_status(string $rawStatus, float $total, float $balance): string
+{
+    $s = strtolower(trim($rawStatus));
+    if ($balance <= 0.01 || $s === 'paid' || $s === 'closed') {
+        return 'Paid';
+    }
+    if ($s === 'partially_paid' || $s === 'partial' || ($total > 0 && $balance > 0.01 && $balance < ($total - 0.01))) {
+        return 'Partial';
+    }
+    if ($s === 'overdue') {
+        return 'Overdue';
+    }
+    return 'Unpaid';
+}
+
+function invoices_list_for_customer(int $orgId, string $custName, string $custUser): array
+{
+    $sub = orders_caseno_subquery($orgId, $custName);
+    $rows = query_all(
+        "SELECT ai.*,
+                ai.invoice_no AS id,
+                ai.customer_po_no AS po_no,
+                ai.invoice_subtotal AS subtotal,
+                ai.invoice_total AS grand_total,
+                ai.invoice_balance AS balance_amount,
+                GREATEST(0, ai.invoice_total - ai.invoice_balance) AS paid_amount,
+                COALESCE(NULLIF(ai.due_date, ''), DATE_FORMAT(DATE_ADD(STR_TO_DATE(ai.invoice_date, '%Y-%m-%d'), INTERVAL 15 DAY), '%Y-%m-%d')) AS due_date
+         FROM " . TBL_INVOICES . " ai
+         WHERE LOWER(ai.customer_name) = LOWER(?) OR {$sub['sql']}
+         ORDER BY ai.invoice_date DESC, ai.created_at DESC",
+        array_merge([$custName], $sub['params'])
+    );
+
+    foreach ($rows as &$r) {
+        $st = invoices_normalize_status((string)($r['invoice_status'] ?? 'Unpaid'), (float)($r['invoice_total'] ?? 0), (float)($r['invoice_balance'] ?? 0));
+        $r['invoice_status'] = $st;
+        $r['status'] = $st;
+    }
+    unset($r);
+    return $rows;
+}
+
+function invoices_find_for_customer(string $invoiceNo, int $orgId, string $custName): ?array
+{
+    $sub = orders_caseno_subquery($orgId, $custName);
+    return query_one(
+        'SELECT ai.* FROM ' . TBL_INVOICES . " ai
+         WHERE ai.invoice_no = ? AND (LOWER(ai.customer_name) = LOWER(?) OR {$sub['sql']})
+         LIMIT 1",
+        array_merge([$invoiceNo, $custName], $sub['params'])
+    );
+}
+
+function invoices_compute_billing_summary(array $invoices): array
+{
+    $now = new DateTimeImmutable('first day of this month');
+    $currFy = ((int)$now->format('n') >= 4) ? (int)$now->format('Y') : ((int)$now->format('Y') - 1);
+
+    $yearly = [];
+    for ($y = 4; $y >= 0; $y--) {
+        $s = $currFy - $y;
+        $k = $s . '-' . ($s + 1);
+        $yearly[$k] = ['month' => $k, 'billed' => 0.0, 'grand' => 0.0, 'paid' => 0.0, 'balance' => 0.0, 'count' => 0];
+    }
+
+    $quarterly = [];
+    for ($y = 1; $y >= 0; $y--) {
+        $s = $currFy - $y;
+        $short = 'FY' . substr((string)$s, -2) . '-' . substr((string)($s + 1), -2);
+        for ($q = 1; $q <= 4; $q++) {
+            $k = $short . ' Q' . $q;
+            $quarterly[$k] = ['month' => $k, 'billed' => 0.0, 'grand' => 0.0, 'paid' => 0.0, 'balance' => 0.0, 'count' => 0];
+        }
+    }
+
+    $monthly = [];
+    $fyStart = new DateTimeImmutable(sprintf('%04d-04-01', $currFy));
+    for ($m = 0; $m < 12; $m++) {
+        $k = $fyStart->modify("+{$m} months")->format('Y-m');
+        $monthly[$k] = ['month' => $k, 'billed' => 0.0, 'grand' => 0.0, 'paid' => 0.0, 'balance' => 0.0, 'count' => 0];
+    }
+
+    $totalBilled = 0.0;
+    $totalPaid = 0.0;
+
+    foreach ($invoices as $inv) {
+        $ex = (float)($inv['exchange_rate'] ?? 1.0);
+        if ($ex <= 0) {
+            $ex = 1.0;
+        }
+        $subInr = round((float)($inv['invoice_subtotal'] ?? 0) * $ex, 2);
+        $gt = (float)($inv['invoice_total'] ?? 0);
+        $bal = max(0.0, (float)($inv['invoice_balance'] ?? 0));
+        $pd = max(0.0, $gt - $bal);
+        $totalBilled += $gt;
+        $totalPaid += $pd;
+
+        $dt = (string)($inv['invoice_date'] ?? date('Y-m-d'));
+        $ym = substr($dt, 0, 7);
+        $yr = (int)substr($dt, 0, 4);
+        $mn = max(1, min(12, (int)substr($dt, 5, 2)));
+        $fy = $mn >= 4 ? $yr : ($yr - 1);
+        $fyKey = $fy . '-' . ($fy + 1);
+        $qNum = $mn >= 4 ? (int)ceil(($mn - 3) / 3) : 4;
+        $qKey = 'FY' . substr((string)$fy, -2) . '-' . substr((string)($fy + 1), -2) . ' Q' . $qNum;
+
+        foreach ([['map' => &$monthly, 'key' => $ym], ['map' => &$quarterly, 'key' => $qKey], ['map' => &$yearly, 'key' => $fyKey]] as $b) {
+            if (isset($b['map'][$b['key']])) {
+                $b['map'][$b['key']]['billed'] += $subInr;
+                $b['map'][$b['key']]['grand'] += $gt;
+                $b['map'][$b['key']]['paid'] += $pd;
+                $b['map'][$b['key']]['balance'] += $bal;
+                $b['map'][$b['key']]['count']++;
+            }
+        }
+    }
+
+    $yearlyList = array_values($yearly);
+    $prevY = count($yearlyList) >= 2 ? (float)$yearlyList[count($yearlyList) - 2]['billed'] : 0.0;
+    $currY = count($yearlyList) >= 2 ? (float)$yearlyList[count($yearlyList) - 1]['billed'] : 0.0;
+    $yoyPct = $prevY > 0 ? round((($currY - $prevY) / $prevY) * 100, 1) : ($currY > 0 ? 100.0 : 0.0);
+
+    return [
+        'totalBilled' => $totalBilled,
+        'totalPaid' => $totalPaid,
+        'balanceDue' => max(0.0, $totalBilled - $totalPaid),
+        'monthlyBilling' => array_values($monthly),
+        'quarterlyBilling' => array_values($quarterly),
+        'yearlyBilling' => $yearlyList,
+        'yoyGrowthPct' => $yoyPct,
+    ];
+}

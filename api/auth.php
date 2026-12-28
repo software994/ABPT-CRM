@@ -6,11 +6,7 @@ require_once dirname(__DIR__) . '/includes/auth.php';
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $ctx = get_auth_context();
-        json_ok([
-            'customer' => $ctx['customer'],
-            'org' => $ctx['org'],
-            'db_connected' => true,
-        ]);
+        json_ok(['customer' => $ctx['customer'], 'org' => $ctx['org']]);
     }
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -21,47 +17,42 @@ try {
     $action = (string)($body['action'] ?? '');
 
     if ($action === 'login') {
-        $email = trim((string)($body['email'] ?? ''));
+        $user = trim((string)($body['email'] ?? ''));
         $password = (string)($body['password'] ?? '');
-        $portalType = strtolower(trim((string)($body['portal_type'] ?? '')));
-        if ($email === '' || $password === '') {
+        if ($user === '' || $password === '') {
             json_err('Username / Email and password are required.');
         }
-
-        if ($portalType === 'vendor') {
+        if (strtolower(trim((string)($body['portal_type'] ?? ''))) === 'vendor') {
             json_err('Invalid credentials.', 401);
         }
 
-        $cust = query_one("SELECT * FROM all_users WHERE LOWER(user_name) = LOWER(?) LIMIT 1", [$email]);
-        if ($cust) {
-            if (!verify_password_abpt($password, $cust['user_pwd'])) {
-                log_audit((int)($cust['org_id'] ?: 1), (int)$cust['user_id'], $cust['user_name'], 'Auth', 'Failed Login Attempt', 'User', $cust['user_name'], 'Invalid password');
-                json_err('Invalid username/email or password.', 401);
-            }
-            if (!in_array(strtolower(trim((string)$cust['user_status'])), ['active', '1', 'yes', 'enabled'], true)) {
-                json_err('Customer portal access is disabled.', 403);
-            }
-
-            $oid = (int)($cust['org_id'] ?: 1);
-            $token = create_customer_session_token($oid, (int)$cust['user_id']);
-            $fullCust = build_customer_profile($cust);
-            log_audit($oid, (int)$cust['user_id'], $cust['user_name'], 'Auth', 'Customer Login', 'Session', $cust['user_name'], 'Signed into ABPTOne Connect');
-
-            set_session_cookie($token);
-            json_ok(['customer' => $fullCust, 'org' => get_seller_org(), 'user_type' => 'customer']);
+        $row = users_find_by_username($user);
+        if (!$row) {
+            json_err('Invalid username/email or password.', 401);
+        }
+        $oid = (int)($row['org_id'] ?: 1);
+        if (!verify_password_abpt($password, $row['user_pwd'])) {
+            logs_add($oid, (int)$row['user_id'], $row['user_name'], 'Auth', 'Failed Login Attempt', 'User', $row['user_name'], 'Invalid password');
+            json_err('Invalid username/email or password.', 401);
+        }
+        if (!in_array(strtolower(trim((string)$row['user_status'])), ['active', '1', 'yes', 'enabled'], true)) {
+            json_err('Customer portal access is disabled.', 403);
         }
 
-        json_err('Invalid username/email or password.', 401);
+        $token = sessions_create($oid, (int)$row['user_id']);
+        set_session_cookie($token);
+        logs_add($oid, (int)$row['user_id'], $row['user_name'], 'Auth', 'Customer Login', 'Session', $row['user_name'], 'Signed into ABPTOne Connect');
+        json_ok(['customer' => build_customer_profile($row), 'org' => get_seller_org(), 'user_type' => 'customer']);
     }
 
     if ($action === 'logout') {
         $ctx = get_auth_context();
         if (!empty($ctx['token'])) {
-            exec_run('UPDATE customer_sessions SET is_active = 0 WHERE session_token = ?', [$ctx['token']]);
+            sessions_end_by_token($ctx['token']);
         }
         if (!empty($ctx['customer'])) {
             $c = $ctx['customer'];
-            log_audit((int)$c['org_id'], (int)$c['user_id'], $c['user_name'], 'Auth', 'Customer Logout', 'Session', $c['user_name'], 'Signed out of portal');
+            logs_add((int)$c['org_id'], (int)$c['user_id'], $c['user_name'], 'Auth', 'Customer Logout', 'Session', $c['user_name'], 'Signed out of portal');
         }
         clear_session_cookie();
         json_ok();
@@ -69,52 +60,41 @@ try {
 
     if ($action === 'forgot_password') {
         $ident = trim((string)($body['email'] ?? $body['username'] ?? ''));
-        $note = trim((string)($body['note'] ?? ''));
         if ($ident === '') {
             json_err('Please enter your Username or Email.');
         }
-
         try {
-            $rowC = query_one('SELECT user_id, org_id, user_name FROM all_users WHERE LOWER(user_name) = LOWER(?) LIMIT 1', [$ident]);
-            if ($rowC) {
-                log_audit((int)($rowC['org_id'] ?: 1), (int)$rowC['user_id'], $rowC['user_name'], 'Security', 'Password Reset Requested', 'User', $rowC['user_name'], $note ?: 'Requested from login page');
+            $row = users_find_by_username($ident);
+            if ($row) {
+                logs_add((int)($row['org_id'] ?: 1), (int)$row['user_id'], $row['user_name'], 'Security', 'Password Reset Requested', 'User', $row['user_name'], trim((string)($body['note'] ?? '')) ?: 'Requested from login page');
             }
         } catch (Throwable $ignored) {
-            // Do not leak user existence on public endpoint
         }
-
-        json_ok([
-            'message' => 'Your password reset request has been logged. Please contact your System Administrator if you need immediate credentials assistance.',
-        ]);
+        json_ok(['message' => 'Your password reset request has been logged. Please contact your System Administrator if you need immediate credentials assistance.']);
     }
 
     if ($action === 'help_chat') {
         $msg = trim((string)($body['message'] ?? ''));
-        $contact = trim((string)($body['contact'] ?? 'Portal Visitor'));
         if ($msg === '') {
             json_err('Please enter a message.');
         }
-
         try {
             $ctx = get_auth_context();
-            $uid = !empty($ctx['customer']['user_id']) ? (int)$ctx['customer']['user_id'] : null;
-            $oid = !empty($ctx['customer']['org_id']) ? (int)$ctx['customer']['org_id'] : 1;
-            $actor = !empty($ctx['customer']['user_name']) ? $ctx['customer']['user_name'] : $contact;
-            log_audit($oid, $uid, $actor, 'Help', 'Help Chat Query', 'Support', $actor, $msg);
+            $c = $ctx['customer'];
+            $actor = $c['user_name'] ?? trim((string)($body['contact'] ?? 'Portal Visitor'));
+            logs_add((int)($c['org_id'] ?? 1), isset($c['user_id']) ? (int)$c['user_id'] : null, $actor, 'Help', 'Help Chat Query', 'Support', $actor, $msg);
         } catch (Throwable $ignored) {
         }
-
         $lc = strtolower($msg);
         if (str_contains($lc, 'password') || str_contains($lc, 'forgot') || str_contains($lc, 'reset')) {
             $reply = 'Use the "Forgot password?" link above Sign In to log a reset request, or contact your System Administrator to issue a new password.';
         } elseif (str_contains($lc, 'vendor')) {
             $reply = 'Vendor partner accounts must be activated by your ABPTOne System Administrator. Switch to the Vendor tab once your credentials are active.';
         } elseif (str_contains($lc, 'invoice') || str_contains($lc, 'case') || str_contains($lc, 'order') || str_contains($lc, 'track')) {
-            $reply = 'Open Invoices or Ongoing Orders from the header navigation to search orders, check delivered/ordered qty, and download formatted Tax Invoice PDFs.';
+            $reply = 'Open Invoices or Ongoing Orders from the header navigation to search orders, check delivered/ordered qty, and view formatted Tax Invoice PDFs.';
         } else {
             $reply = 'Thanks for reaching out! Your message has been logged. For urgent access or account queries, please contact your System Administrator.';
         }
-
         json_ok(['reply' => $reply]);
     }
 

@@ -1,0 +1,152 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__, 2) . '/includes/shell.php';
+
+function require_customer_page(): array
+{
+    try {
+        $ctx = get_auth_context();
+    } catch (Throwable $e) {
+        header('Location: ' . app_url('/login'));
+        exit;
+    }
+    if (empty($ctx['customer'])) {
+        header('Location: ' . app_url('/login'));
+        exit;
+    }
+    return $ctx;
+}
+
+function render_customer_start(array $ctx, string $activeTab, string $pageTitle): void
+{
+    $customer = $ctx['customer'];
+    $isVertical = (($customer['header_layout'] ?? 'horizontal') === 'vertical');
+    $custName = trim((string)($customer['full_name'] ?: $customer['acct_name'] ?: 'Customer'));
+    $words = preg_split('/\s+/', $custName) ?: ['CU'];
+    $initials = strtoupper(substr($words[0] ?? 'C', 0, 1) . substr($words[1] ?? ($words[0][1] ?? 'U'), 0, 1));
+    $tabs = [
+        'overview' => ['label' => 'Dashboard', 'icon' => 'dashboard', 'href' => '/customer?tab=overview'],
+        'invoices' => ['label' => 'Invoices', 'icon' => 'file', 'href' => '/customer?tab=invoices'],
+        'orders' => ['label' => 'Ongoing Orders', 'icon' => 'package', 'href' => '/customer?tab=orders'],
+        'analytics' => ['label' => 'Analytics', 'icon' => 'trending', 'href' => '/customer?tab=analytics'],
+    ];
+
+    render_html_head('ABPTOne Connect — ' . $pageTitle);
+
+    ob_start();
+    ?>
+<div class="ev-topbar-right">
+  <button type="button" class="ev-head-icon ev-layout-switch-btn" title="<?= $isVertical ? 'Switch to Horizontal Header' : 'Switch to Vertical Sidebar' ?>" onclick="ABPT.toggleLayout(CUST_LAYOUT)">
+    <?= icon_svg($isVertical ? 'columns' : 'rows', 15) ?>
+  </button>
+  <button type="button" class="ev-head-icon" title="Refresh" onclick="window.location.reload()">
+    <?= icon_svg('refresh', 14) ?>
+  </button>
+  <div class="account-wrap">
+    <button type="button" class="ev-user-btn" onclick="toggleProfileMenu(event)" title="<?= e($custName) ?>">
+      <span class="avatar-circle sm" style="background:var(--ev-sky-500);"><?= e($initials) ?></span>
+      <?= icon_svg('chevron-down', 13) ?>
+    </button>
+    <div id="custProfileMega" class="ev-profile-mega" style="display:none;" onclick="event.stopPropagation()">
+      <div class="ev-profile-left">
+        <div class="flex-center mb-12" style="align-items:flex-start;">
+          <span class="avatar-circle md" style="background:var(--ev-sky-500);flex-shrink:0;"><?= e($initials) ?></span>
+          <div style="min-width:0;">
+            <div class="fw-700" style="font-size:12.5px;line-height:1.3;word-break:break-word;"><?= e($custName) ?></div>
+          </div>
+        </div>
+        <div class="ev-profile-meta-row"><span>Code</span><strong><?= e($customer['acct_code'] ?? '-') ?></strong></div>
+      </div>
+      <div class="ev-profile-right">
+        <a class="dropdown-item" href="<?= e(app_url('/customer?tab=profile')) ?>"><span>My Profile</span><?= icon_svg('contact', 13) ?></a>
+        <button type="button" class="dropdown-item" onclick="ABPT.toggleLayout(CUST_LAYOUT)"><span><?= $isVertical ? 'Switch to Top Header' : 'Switch to Left Sidebar' ?></span><?= icon_svg($isVertical ? 'columns' : 'rows', 13) ?></button>
+        <button type="button" class="dropdown-item text-red fw-700" style="margin-top:auto;border-top:1px solid #eef2f7;" onclick="ABPT.logout()"><span>Sign Out</span><span>&rarr;</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+<?php
+    $utilityHtml = ob_get_clean();
+    ?>
+<div class="app-shell <?= $isVertical ? 'layout-vertical' : '' ?>">
+  <?php if ($isVertical): ?>
+    <aside class="ev-vsidebar">
+      <div class="ev-vsidebar-brand"><?= brand_logo_html(28, 'ABPTOne Connect', 'Customer Portal', true) ?></div>
+      <nav class="ev-vsidebar-nav">
+        <div class="ev-vnav-group">Customer Workspace</div>
+        <?php foreach ($tabs as $key => $t): ?>
+          <a class="ev-vnav-item <?= $activeTab === $key ? 'active' : '' ?>" href="<?= e(app_url($t['href'])) ?>"><?= icon_svg($t['icon'], 14) ?> <?= e($t['label']) ?></a>
+        <?php endforeach; ?>
+        <div class="ev-vnav-group">Account</div>
+        <a class="ev-vnav-item <?= $activeTab === 'profile' ? 'active' : '' ?>" href="<?= e(app_url('/customer?tab=profile')) ?>"><?= icon_svg('contact', 14) ?> My Profile</a>
+        <button type="button" class="ev-vnav-item" onclick="ABPT.toggleLayout(CUST_LAYOUT)"><?= icon_svg('rows', 14) ?> Top Header Mode</button>
+        <button type="button" class="ev-vnav-item" onclick="ABPT.logout()"><?= icon_svg('logout', 14) ?> Sign Out</button>
+      </nav>
+    </aside>
+  <?php endif; ?>
+
+  <div class="ev-main-col">
+    <?php if ($isVertical): ?>
+      <header class="ev-vtopbar">
+        <div class="flex-center" style="min-width:0;">
+          <span class="jstatus-pill pill-navy"><?= e($custName) ?></span>
+          <span class="fs-12 text-muted ev-vtopbar-welcome">Welcome, <?= e($custName) ?></span>
+        </div>
+        <?= $utilityHtml ?>
+      </header>
+    <?php else: ?>
+      <header class="ev-topbar">
+        <div class="ev-topbar-left">
+          <?= brand_logo_html(30, 'ABPTOne Connect', '', true) ?>
+          <nav class="ev-head-nav" style="margin-left:14px;">
+            <?php foreach ($tabs as $key => $t): ?>
+              <a class="ev-menu-btn <?= $activeTab === $key ? 'active' : '' ?>" href="<?= e(app_url($t['href'])) ?>"><?= e($t['label']) ?></a>
+            <?php endforeach; ?>
+          </nav>
+        </div>
+        <?= $utilityHtml ?>
+      </header>
+    <?php endif; ?>
+
+    <nav class="ev-mobile-nav" aria-label="Mobile Navigation">
+      <?php foreach ($tabs as $key => $t): ?>
+        <a class="ev-mobile-tab <?= $activeTab === $key ? 'active' : '' ?>" href="<?= e(app_url($t['href'])) ?>"><?= e($t['label']) ?></a>
+      <?php endforeach; ?>
+      <a class="ev-mobile-tab <?= $activeTab === 'profile' ? 'active' : '' ?>" href="<?= e(app_url('/customer?tab=profile')) ?>">My Profile</a>
+    </nav>
+
+    <main class="main-viewport">
+      <div class="page-header">
+        <h1 class="page-title"><?= e($pageTitle) ?></h1>
+        <span class="fs-11 text-muted fw-600"><?= e($custName) ?></span>
+      </div>
+      <div id="custMainBody" class="page-body">
+        <?= abpt_gauge_loader_html('Loading ' . $pageTitle . '...', 108) ?>
+      </div>
+    </main>
+  </div>
+</div>
+<div id="abptToastContainer" class="toast-container" aria-live="polite"></div>
+<script>
+  const CUST_ACCT_NAME = <?= json_encode($custName) ?>;
+  const CUST_LAYOUT = <?= json_encode($customer['header_layout'] ?? 'horizontal') ?>;
+  function toggleProfileMenu(ev) {
+    const el = document.getElementById('custProfileMega');
+    if (!el) return;
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    el.style.display = el.style.display === 'none' ? 'grid' : 'none';
+  }
+  window.addEventListener('click', () => {
+    const el = document.getElementById('custProfileMega');
+    if (el) el.style.display = 'none';
+  });
+</script>
+<?php
+}
+
+function render_customer_end(array $ctx): void
+{
+    render_help_widget((string)($ctx['customer']['user_name'] ?? 'Customer'));
+    echo "</body>\n</html>\n";
+}

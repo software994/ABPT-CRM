@@ -1,0 +1,55 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/tables.php';
+
+function sessions_find_active_user(string $token): ?array
+{
+    return query_one(
+        'SELECT u.* FROM ' . TBL_SESSIONS . ' cs
+         JOIN ' . TBL_USERS . " u ON u.user_id = cs.customer_id
+         WHERE cs.session_token = ? AND cs.is_active = 1
+           AND LOWER(u.user_status) IN ('active', '1', 'yes', 'enabled')
+         LIMIT 1",
+        [$token]
+    );
+}
+
+function sessions_create(int $orgId, int $userId): string
+{
+    $token = bin2hex(random_bytes(24));
+    $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
+    $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? 'Browser'), 0, 200);
+    exec_run(
+        'INSERT INTO ' . TBL_SESSIONS . ' (org_id, customer_id, session_token, ip_address, user_agent, is_active) VALUES (?, ?, ?, ?, ?, 1)',
+        [$orgId, $userId, $token, $ip, $ua]
+    );
+    return $token;
+}
+
+function sessions_touch(string $token): void
+{
+    exec_run('UPDATE ' . TBL_SESSIONS . ' SET last_seen_at = NOW() WHERE session_token = ?', [$token]);
+}
+
+function sessions_end_by_token(string $token): void
+{
+    exec_run('UPDATE ' . TBL_SESSIONS . ' SET is_active = 0 WHERE session_token = ?', [$token]);
+}
+
+function sessions_end_by_id(int $sessionId, int $userId): void
+{
+    exec_run(
+        'UPDATE ' . TBL_SESSIONS . ' SET is_active = 0 WHERE id = ? AND customer_id = ?',
+        [$sessionId, $userId]
+    );
+}
+
+function sessions_list_by_customer(int $userId, int $limit = 30): array
+{
+    return query_all(
+        'SELECT id, org_id, customer_id, ip_address, user_agent, is_active, login_at, last_seen_at
+         FROM ' . TBL_SESSIONS . ' WHERE customer_id = ? ORDER BY id DESC LIMIT ' . (int)$limit,
+        [$userId]
+    );
+}

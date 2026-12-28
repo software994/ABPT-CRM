@@ -10,10 +10,6 @@ try {
         header('Location: ' . app_url('/customer'));
         exit;
     }
-    if (!empty($ctx['user'])) {
-        header('Location: ' . app_url(!empty($ctx['user']['onboarding_done']) ? '/dashboard' : '/onboarding'));
-        exit;
-    }
 } catch (Throwable $e) {
     $dbError = format_db_error($e);
 }
@@ -27,6 +23,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ABPTOne Connect — Customer &amp; Vendor Portal Login</title>
   <link rel="icon" type="image/svg+xml" href="<?= e(app_url('/assets/icon.svg')) ?>" />
+  <link rel="stylesheet" href="<?= e(app_url('/assets/css/app.css')) ?>?v=20261228o" />
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">
     tailwind.config = {
@@ -89,129 +86,7 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
   <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&display=swap" rel="stylesheet" />
   <script>window.APP_BASE = <?= json_encode(APP_BASE) ?>;</script>
-  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228f"></script>
-  <style>
-    .flex-center { display: flex; align-items: center; gap: 10px; }
-    .toast { background: #062B5B; color: #fff; padding: 8px 16px; border-radius: 6px; border-left: 4px solid #0ca1f6; font-size: 12px; font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.25); }
-    .abpt-gauge-loader { width: 120px; height: 120px; display: block; }
-    .abpt-outer-spinner { transform-origin: 60px 60px; animation: abptSpinRing 1.4s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite; }
-    .abpt-gauge-needle { transform-origin: 60px 60px; animation: abptNeedleSweep 1.6s ease-in-out infinite; }
-    .abpt-core-pulse { transform-origin: 60px 60px; animation: abptCapPulse 1.6s ease-in-out infinite; }
-    @keyframes abptSpinRing { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-    @keyframes abptNeedleSweep { 0% { transform: rotate(-115deg); } 50% { transform: rotate(95deg); } 100% { transform: rotate(-115deg); } }
-    @keyframes abptCapPulse { 0%, 100% { opacity: 0.85; transform: scale(1); } 50% { opacity: 1; transform: scale(1.18); } }
-    .abpt-loader-label { font-size: 12px; font-weight: 600; color: #062B5B; letter-spacing: 0.01em; }
-    .abpt-loader-overlay {
-      position: fixed; inset: 0; z-index: 2500;
-      background: rgba(244, 247, 251, 0.72);
-      backdrop-filter: blur(2px);
-      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
-    }
-    .abpt-loader-overlay.open { display: flex; }
-
-    /* ABPTOne Connect Animated Gas Lab & Instrumentation Wireframe */
-    .abpt-wireframe-stage {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      background: radial-gradient(circle at 50% 48%, #0F3D7A 0%, #062B5B 52%, #03152C 100%);
-      overflow: hidden;
-    }
-    .abpt-wireframe-svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .base-float-top { animation: baseLevitate 3.8s ease-in-out infinite; }
-    .base-float-hub { animation: baseLevitate 3.4s ease-in-out infinite -0.9s; }
-    .base-float-lab { animation: baseLevitate 4.0s ease-in-out infinite -1.8s; }
-    .base-float-doc { animation: baseLevitate 3.6s ease-in-out infinite -2.5s; }
-    @keyframes baseLevitate {
-      0%, 100% { transform: translateY(0px); }
-      50%      { transform: translateY(-7px); }
-    }
-    .beam-cyan    { stroke-dasharray: 32 176; animation: flowForward 2.0s linear infinite; }
-    .beam-orange  { stroke-dasharray: 28 180; animation: flowReverse 2.3s linear infinite; }
-    .beam-emerald { stroke-dasharray: 26 160; animation: flowForward 2.1s linear infinite -0.8s; }
-    .beam-violet  { stroke-dasharray: 26 160; animation: flowReverse 2.4s linear infinite -1.2s; }
-    .beam-loop    { stroke-dasharray: 28 138; animation: flowForward 2.5s linear infinite; }
-    .gas-flow     { stroke-dasharray: 5 9; animation: gasPulse 1.4s linear infinite; }
-    .pad-trace { stroke-dasharray: 80 240; animation: padSweep 3.0s linear infinite; }
-    .pad-trace-delay-1 { animation-delay: -1.0s; }
-    .pad-trace-delay-2 { animation-delay: -2.0s; }
-    .hub-ripple-1 { transform-origin: 360px 206px; animation: hubRipple 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-    .hub-ripple-2 { transform-origin: 360px 206px; animation: hubRipple 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite 1.2s; }
-    .scan-beam { animation: scanSweep 4.2s ease-in-out infinite; }
-    .abpt-wireframe-stage .gauge-needle { transform-origin: 344px 71px; animation: needleOscillate 2.8s ease-in-out infinite; }
-    .holo-shimmer { animation: holoPulse 2.2s ease-in-out infinite; }
-    .node-float-slow { animation: floatY 3.2s ease-in-out infinite; }
-    .gas-bubble-1 { animation: gasBubbleRise 1.9s ease-in infinite; }
-    .gas-bubble-2 { animation: gasBubbleRise 2.2s ease-in infinite 0.5s; }
-    .gas-bubble-3 { animation: gasBubbleRise 1.8s ease-in infinite 0.95s; }
-    .gas-bubble-4 { animation: gasBubbleRise 2.3s ease-in infinite 1.4s; }
-    .gas-bubble-5 { animation: gasBubbleRise 2.0s ease-in infinite 0.25s; }
-    .gas-bubble-6 { animation: gasBubbleRise 2.1s ease-in infinite 1.15s; }
-    .bar-pulse-1 { animation: barBounce 1.1s ease-in-out infinite; }
-    .bar-pulse-2 { animation: barBounce 1.35s ease-in-out infinite 0.25s; }
-    .bar-pulse-3 { animation: barBounce 0.95s ease-in-out infinite 0.55s; }
-    .led-blink-1 { animation: ledBlink 1.5s ease-in-out infinite; }
-    .led-blink-2 { animation: ledBlink 1.5s ease-in-out infinite 0.75s; }
-    .heater-glow { animation: heaterPulse 2.0s ease-in-out infinite; }
-    .laser-beam  { animation: laserPulse 1.6s ease-in-out infinite; }
-    .exhaust-spin { transform-origin: 244px 206px; animation: spinRotor 1.8s linear infinite; }
-    @keyframes flowForward { from { stroke-dashoffset: 208; } to { stroke-dashoffset: 0; } }
-    @keyframes flowReverse { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 208; } }
-    @keyframes gasPulse    { from { stroke-dashoffset: 28; } to { stroke-dashoffset: 0; } }
-    @keyframes padSweep    { from { stroke-dashoffset: 320; } to { stroke-dashoffset: 0; } }
-    @keyframes hubRipple {
-      0%   { transform: scale(0.85); opacity: 0.9; }
-      100% { transform: scale(2.0); opacity: 0; }
-    }
-    @keyframes scanSweep {
-      0%   { transform: translateX(-220px); opacity: 0; }
-      15%  { opacity: 0.95; }
-      85%  { opacity: 0.95; }
-      100% { transform: translateX(920px); opacity: 0; }
-    }
-    @keyframes needleOscillate {
-      0%, 100% { transform: rotate(-22deg); }
-      50%      { transform: rotate(26deg); }
-    }
-    @keyframes holoPulse {
-      0%, 100% { opacity: 0.35; }
-      50%      { opacity: 0.8; }
-    }
-    @keyframes floatY {
-      0%, 100% { transform: translateY(0px); }
-      50%      { transform: translateY(-3px); }
-    }
-    @keyframes gasBubbleRise {
-      0%   { transform: translateY(0px) scale(0.7); opacity: 0; }
-      20%  { opacity: 1; }
-      85%  { opacity: 0.85; }
-      100% { transform: translateY(-19px) scale(1.25); opacity: 0; }
-    }
-    @keyframes barBounce {
-      0%, 100% { opacity: 0.45; }
-      50%      { opacity: 1; }
-    }
-    @keyframes ledBlink {
-      0%, 100% { opacity: 0.35; }
-      50%      { opacity: 1; }
-    }
-    @keyframes heaterPulse {
-      0%, 100% { opacity: 0.55; }
-      50%      { opacity: 1; }
-    }
-    @keyframes laserPulse {
-      0%, 100% { opacity: 0.45; stroke-width: 1; }
-      50%      { opacity: 1; stroke-width: 1.8; }
-    }
-    @keyframes spinRotor {
-      from { transform: rotate(0deg); }
-      to   { transform: rotate(360deg); }
-    }
-  </style>
+  <script src="<?= e(app_url('/assets/js/app.js')) ?>?v=20261228o"></script>
 </head>
 <body class="min-h-screen bg-brand-navy font-body antialiased">
   <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
@@ -836,9 +711,6 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       if (d.customer) {
         ABPT.toast('Welcome, ' + (d.customer.account_name || d.customer.acct_name) + ' (' + (d.customer.acct_code || d.customer.user_name) + ')');
         window.location.href = ABPT.url('/customer');
-      } else {
-        ABPT.toast('Welcome back, ' + d.user.full_name);
-        window.location.href = ABPT.url(Number(d.user.onboarding_done) ? '/dashboard' : '/onboarding');
       }
     }
   </script>

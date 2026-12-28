@@ -1,0 +1,106 @@
+<?php
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/includes/bootstrap.php';
+
+function db_config(): array
+{
+    return [
+        'host' => app_env('DB_HOST', 'localhost'),
+        'port' => (int)app_env('DB_PORT', '3306'),
+        'database' => app_env('DB_NAME', 'rahulrsk_abptone'),
+        'user' => app_env('DB_USER', ''),
+        'password' => app_env('DB_PASS', ''),
+    ];
+}
+
+function format_db_error(Throwable $e): array
+{
+    $msg = $e->getMessage();
+    $code = (string)$e->getCode();
+    $hint = 'Verify DB_HOST, DB_PORT, DB_NAME, DB_USER, and DB_PASS in .env.';
+    if (stripos($msg, 'timed out') !== false || stripos($msg, '2002') !== false) {
+        $hint = 'Unable to reach MySQL host/port. On cPanel, set DB_HOST=localhost in .env.';
+    } elseif (stripos($msg, '1045') !== false || stripos($msg, 'Access denied') !== false) {
+        $hint = 'Invalid MySQL username/password or missing database privileges.';
+    } elseif (stripos($msg, '1049') !== false || stripos($msg, 'Unknown database') !== false) {
+        $hint = 'Database does not exist. Verify DB_NAME in .env.';
+    }
+    return ['code' => $code ?: 'DB_ERROR', 'message' => $msg, 'hint' => $hint];
+}
+
+function get_pdo(): PDO
+{
+    static $pdo = null;
+    if ($pdo instanceof PDO) {
+        return $pdo;
+    }
+    $cfg = db_config();
+    if ($cfg['user'] === '') {
+        throw new RuntimeException('MySQL credentials are not configured (missing DB_USER in .env).');
+    }
+    $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['database']);
+    $pdo = new PDO($dsn, $cfg['user'], $cfg['password'], [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => true,
+        PDO::ATTR_TIMEOUT => 10,
+        PDO::MYSQL_ATTR_FOUND_ROWS => true,
+    ]);
+    return $pdo;
+}
+
+function db_params(array $params): array
+{
+    return array_map(static fn($v) => is_bool($v) ? ($v ? 1 : 0) : $v, array_values($params));
+}
+
+function query_all(string $sql, array $params = []): array
+{
+    $stmt = ensure_db()->prepare($sql);
+    $stmt->execute(db_params($params));
+    return $stmt->fetchAll();
+}
+
+function query_one(string $sql, array $params = []): ?array
+{
+    return query_all($sql, $params)[0] ?? null;
+}
+
+function exec_run(string $sql, array $params = []): array
+{
+    $pdo = ensure_db();
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(db_params($params));
+    return ['insertId' => (int)$pdo->lastInsertId(), 'affectedRows' => (int)$stmt->rowCount()];
+}
+
+function table_columns(string $table): array
+{
+    static $cache = [];
+    if (!isset($cache[$table])) {
+        $map = [];
+        foreach (ensure_db()->query("SHOW COLUMNS FROM `$table`")->fetchAll() as $row) {
+            $f = (string)($row['Field'] ?? '');
+            if ($f !== '') {
+                $map[strtolower($f)] = $f;
+            }
+        }
+        $cache[$table] = $map;
+    }
+    return $cache[$table];
+}
+
+function verify_password_abpt(string $password, ?string $stored): bool
+{
+    if (!$stored) {
+        return false;
+    }
+    if (str_starts_with($stored, '$2y$') || str_starts_with($stored, '$2a$') || str_starts_with($stored, '$argon2')) {
+        return password_verify($password, $stored);
+    }
+    if (strlen($stored) === 64 && ctype_xdigit($stored)) {
+        return hash_equals(strtolower($stored), hash('sha256', $password));
+    }
+    return hash_equals($stored, $password);
+}

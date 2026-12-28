@@ -1,0 +1,165 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/connection.php';
+
+const TBL_USERS = 'all_users';
+const TBL_SESSIONS = 'customer_sessions';
+const TBL_INVOICES = 'all_invoices';
+const TBL_INVOICE_DETAILS = 'invoice_details';
+const TBL_ORDERS = 'all_orders';
+const TBL_LOGS = 'all_logs';
+
+function ensure_db(): PDO
+{
+    static $ready = false;
+    $pdo = get_pdo();
+    if ($ready) {
+        return $pdo;
+    }
+
+    $cnt = (int)($pdo->query(
+        "SELECT COUNT(*) AS cnt FROM information_schema.tables
+         WHERE table_schema = DATABASE()
+           AND table_name IN ('all_users', 'all_invoices', 'invoice_details', 'all_orders', 'customer_sessions', 'all_logs')"
+    )->fetch()['cnt'] ?? 0);
+    if ($cnt < 6) {
+        init_schema($pdo);
+    }
+
+    ensure_column($pdo, TBL_USERS, 'account_name', "VARCHAR(255) NOT NULL DEFAULT '' AFTER user_name");
+    ensure_column($pdo, TBL_INVOICES, 'due_date', "VARCHAR(20) DEFAULT '' AFTER invoice_date");
+    ensure_column($pdo, TBL_INVOICES, 'transporter_name', "VARCHAR(200) DEFAULT '' AFTER caseno");
+    ensure_column($pdo, TBL_INVOICES, 'tracking_no', "VARCHAR(120) DEFAULT '' AFTER transporter_name");
+    ensure_column($pdo, TBL_INVOICE_DETAILS, 'item_desc', 'TEXT AFTER item_name');
+
+    $ready = true;
+    return $pdo;
+}
+
+function ensure_column(PDO $pdo, string $table, string $column, string $definition): void
+{
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) AS cnt FROM information_schema.columns
+         WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?"
+    );
+    $stmt->execute([$table, $column]);
+    if ((int)($stmt->fetch()['cnt'] ?? 0) === 0) {
+        $pdo->exec("ALTER TABLE `$table` ADD COLUMN `$column` $definition");
+    }
+}
+
+function init_schema(PDO $pdo): void
+{
+    $ddl = [
+        "CREATE TABLE IF NOT EXISTS " . TBL_USERS . " (
+            user_id INT AUTO_INCREMENT PRIMARY KEY,
+            user_name VARCHAR(190) NOT NULL UNIQUE,
+            account_name VARCHAR(255) NOT NULL DEFAULT '',
+            user_pwd VARCHAR(255) NOT NULL,
+            role VARCHAR(64) NOT NULL DEFAULT 'customer',
+            org_id INT NOT NULL DEFAULT 1,
+            user_status VARCHAR(32) NOT NULL DEFAULT 'active',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            created_by VARCHAR(150) DEFAULT 'system',
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            updated_by VARCHAR(150) DEFAULT 'system',
+            KEY idx_all_users_org (org_id, role, user_status)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS " . TBL_SESSIONS . " (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            org_id INT NOT NULL DEFAULT 1,
+            customer_id INT NOT NULL,
+            session_token VARCHAR(96) NOT NULL UNIQUE,
+            ip_address VARCHAR(64) DEFAULT '127.0.0.1',
+            user_agent VARCHAR(255) DEFAULT '',
+            is_active TINYINT(1) DEFAULT 1,
+            login_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            last_seen_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            KEY idx_cs_cust (customer_id, is_active, id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS " . TBL_INVOICES . " (
+            invoice_no VARCHAR(64) NOT NULL PRIMARY KEY,
+            invoice_date VARCHAR(20) NOT NULL,
+            due_date VARCHAR(20) DEFAULT '',
+            invoice_status VARCHAR(32) DEFAULT 'Unpaid',
+            customer_name VARCHAR(255) NOT NULL,
+            exchange_rate DECIMAL(12,4) DEFAULT 1.0000,
+            so_no VARCHAR(80) DEFAULT '',
+            invoice_subtotal DECIMAL(14,2) DEFAULT 0.00,
+            invoice_total DECIMAL(14,2) DEFAULT 0.00,
+            invoice_balance DECIMAL(14,2) DEFAULT 0.00,
+            sales_person VARCHAR(150) DEFAULT '',
+            customer_po_no VARCHAR(80) DEFAULT '',
+            caseno VARCHAR(40) DEFAULT '',
+            transporter_name VARCHAR(200) DEFAULT '',
+            tracking_no VARCHAR(120) DEFAULT '',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            created_by VARCHAR(150) DEFAULT 'system',
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            updated_by VARCHAR(150) DEFAULT 'system',
+            KEY idx_all_inv_cust (customer_name, invoice_date),
+            KEY idx_all_inv_case (caseno)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS " . TBL_INVOICE_DETAILS . " (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            invoice_no VARCHAR(64) NOT NULL,
+            item_name VARCHAR(255) NOT NULL,
+            item_desc TEXT,
+            qty DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            unit_price DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+            line_total DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+            KEY idx_id_invno (invoice_no),
+            KEY idx_id_item (item_name)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS " . TBL_ORDERS . " (
+            order_id INT AUTO_INCREMENT PRIMARY KEY,
+            order_no VARCHAR(64) NOT NULL,
+            org_id INT NOT NULL DEFAULT 1,
+            order_date VARCHAR(20) NOT NULL,
+            item_name VARCHAR(255) NOT NULL,
+            item_desc TEXT,
+            qty_ordered DECIMAL(12,2) DEFAULT 0.00,
+            qty_invoiced DECIMAL(12,2) DEFAULT 0.00,
+            item_rate DECIMAL(14,2) DEFAULT 0.00,
+            item_total DECIMAL(14,2) DEFAULT 0.00,
+            exchange_rate DECIMAL(12,4) DEFAULT 1.0000,
+            order_subtotal DECIMAL(14,2) DEFAULT 0.00,
+            order_total DECIMAL(14,2) DEFAULT 0.00,
+            sales_person VARCHAR(150) DEFAULT '',
+            customer_po_date VARCHAR(20) DEFAULT '',
+            customer_po_no VARCHAR(80) DEFAULT '',
+            caseno VARCHAR(40) DEFAULT '',
+            invoiced_amt DECIMAL(14,2) DEFAULT 0.00,
+            balance_amt DECIMAL(14,2) DEFAULT 0.00,
+            expected_date VARCHAR(20) DEFAULT '',
+            order_status VARCHAR(64) DEFAULT 'Open',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            created_by VARCHAR(150) DEFAULT 'system',
+            updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            updated_by VARCHAR(150) DEFAULT 'system',
+            KEY idx_all_orders_org (org_id, caseno, order_date),
+            KEY idx_all_orders_po (customer_po_no)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+
+        "CREATE TABLE IF NOT EXISTS " . TBL_LOGS . " (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT DEFAULT NULL,
+            org_id INT NOT NULL DEFAULT 1,
+            module VARCHAR(64) NOT NULL,
+            action VARCHAR(120) NOT NULL,
+            `desc` TEXT,
+            ip_address VARCHAR(64) DEFAULT '127.0.0.1',
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            created_by VARCHAR(150) DEFAULT 'system',
+            KEY idx_all_logs_user (org_id, user_id, id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    ];
+    foreach ($ddl as $sql) {
+        $pdo->exec($sql);
+    }
+}

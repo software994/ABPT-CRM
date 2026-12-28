@@ -55,14 +55,12 @@ ob_start();
           <span class="avatar-circle md" style="background:var(--ev-sky-500);flex-shrink:0;"><?= e($custInitials) ?></span>
           <div style="min-width:0;">
             <div class="fw-700" style="font-size:12.5px;line-height:1.3;word-break:break-word;"><?= e($custDisplayName) ?></div>
-            <div class="fs-11 mt-4" style="opacity:0.75;"><?= e($customer['user_name'] ?? $customer['email'] ?? '') ?></div>
           </div>
         </div>
         <div class="ev-profile-meta-row"><span>Code</span><strong><?= e($customer['acct_code'] ?? '-') ?></strong></div>
         <?php if (!empty($customer['gstin'])): ?>
           <div class="ev-profile-meta-row"><span>GSTIN</span><strong><?= e($customer['gstin']) ?></strong></div>
         <?php endif; ?>
-        <div class="ev-profile-meta-row"><span>Layout</span><strong><?= $isVertical ? 'Vertical' : 'Horizontal' ?></strong></div>
       </div>
       <div class="ev-profile-right">
         <button type="button" class="dropdown-item" onclick="setCustTab('profile'); toggleCustProfileMega(false);"><span>My Profile</span><?= icon_svg('contact', 13) ?></button>

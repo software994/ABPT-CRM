@@ -581,11 +581,10 @@ $custUtilityHtml = ob_get_clean();
       const ongoingProgressRows = cases.map((c) => {
         const oq = Number(c.order_qty || 0);
         const dq = Number(c.delivery_qty || 0);
-        const ms = c.milestone_stage || c.stage || 'PO Recd / SO Confirmation';
         return '<tr>' +
           '<td><code>' + ABPT.esc(c.caseno || c.order_no || '-') + '</code></td>' +
           '<td><code>' + ABPT.esc(c.po_no || '-') + '</code></td>' +
-          '<td><div>' + ABPT.esc(c.item_name || c.title || c.order_no || '-') + '</div><div class="fs-11"><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></div></td>' +
+          '<td>' + ABPT.esc(c.item_name || c.title || c.order_no || '-') + '</td>' +
           '<td class="text-right">' + (oq > 0 ? (fmtQty(dq) + '/' + fmtQty(oq)) : '-') + '</td>' +
           '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(c.expected_date || c.next_followup_date)) + '</td>' +
         '</tr>';
@@ -633,7 +632,7 @@ $custUtilityHtml = ob_get_clean();
         '<div class="grid-2">' +
           '<div class="card">' +
             '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item &amp; Stage</th><th class="text-right">Qty</th><th>Expected Date</th></tr></thead><tbody>' +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item</th><th class="text-right">Qty</th><th>Expected Date</th></tr></thead><tbody>' +
             (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing orders yet.</td></tr>') +
             '</tbody></table></div>' +
           '</div>' +
@@ -709,19 +708,18 @@ $custUtilityHtml = ob_get_clean();
         '<div class="card mb-12">' +
           '<div class="toolbar" style="border-bottom:none;">' +
             '<div class="flex-center flex-wrap">' +
-              '<div class="search-box" style="min-width:290px;"><input id="caseFilterSearch" placeholder="Search anything (Case #, PO #, Item, Qty, Stage, Date)..." value="' + ABPT.esc(sp.get('case_q') || '') + '" style="padding-left:10px;width:320px;" /></div>' +
+              '<div class="search-box" style="min-width:290px;"><input id="caseFilterSearch" placeholder="Search anything (Case #, PO #, Item, Qty, Date)..." value="' + ABPT.esc(sp.get('case_q') || '') + '" style="padding-left:10px;width:320px;" /></div>' +
               '<button type="button" class="btn-ghost fs-11" onclick="setCaseFilter({case_q:\'\'})">Reset</button>' +
             '</div>' +
             '<span class="page-count-pill">Showing ' + filtered.length + ' of ' + cases.length + ' Orders</span>' +
           '</div>' +
         '</div>' +
-        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Qty</th><th>Expected Date</th><th>Status</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>Case No</th><th>PO No</th><th>Item Name</th><th>Item Desc</th><th class="text-right">Qty</th><th>Expected Date</th></tr></thead><tbody>' +
         (filtered.length ? filtered.map((c) => {
           const oq = Number(c.order_qty || 0);
           const dq = Number(c.delivery_qty || 0);
-          const ms = c.milestone_stage || c.stage || 'PO Recd / SO Confirmation';
-          return '<tr><td><code>' + ABPT.esc(c.caseno || c.order_no || '-') + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td>' + ABPT.esc(c.item_name || c.title || c.order_no || '-') + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right">' + (oq > 0 ? (fmtQty(dq) + '/' + fmtQty(oq)) : '-') + '</td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(c.expected_date || c.next_followup_date)) + '</td><td><span class="jstatus-pill ' + stagePill(ms) + '">' + ABPT.esc(ms) + '</span></td></tr>';
-        }).join('') : '<tr><td colspan="7" class="text-muted" style="text-align:center;padding:28px;">No orders match your search.</td></tr>') +
+          return '<tr><td><code>' + ABPT.esc(c.caseno || c.order_no || '-') + '</code></td><td><code>' + ABPT.esc(c.po_no || '-') + '</code></td><td>' + ABPT.esc(c.item_name || c.title || c.order_no || '-') + '</td><td class="text-muted">' + ABPT.esc(c.item_desc || c.notes || '-') + '</td><td class="text-right">' + (oq > 0 ? (fmtQty(dq) + '/' + fmtQty(oq)) : '-') + '</td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(c.expected_date || c.next_followup_date)) + '</td></tr>';
+        }).join('') : '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:28px;">No orders match your search.</td></tr>') +
         '</tbody></table></div>';
 
       const csInp = document.getElementById('caseFilterSearch');

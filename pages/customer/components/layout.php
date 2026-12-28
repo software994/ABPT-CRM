@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once dirname(__DIR__, 2) . '/includes/shell.php';
+require_once dirname(__DIR__, 3) . '/includes/shell.php';
 
 function require_customer_page(): array
 {

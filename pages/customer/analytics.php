@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/_layout.php';
+require_once __DIR__ . '/components/layout.php';
 
 $ctx = require_customer_page();
 render_customer_start($ctx, 'analytics', 'Analytics');
-require __DIR__ . '/_charts.php';
+require __DIR__ . '/components/charts.php';
 ?>
 <script>
   let analyticsData = null;

@@ -638,19 +638,19 @@ $custUtilityHtml = ob_get_clean();
       };
 
       el.innerHTML =
-        '<div class="mb-12">' +
-          billingAnalyticsCardHtml +
-        '</div>' +
-        '<div class="card mb-12">' +
-          '<div class="card-header"><h3 class="card-title">FY Billing Summary (YoY Comparison)</h3><span class="jstatus-pill pill-info">' + yearly.length + ' Financial Years</span></div>' +
-          '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Financial Year</th><th class="text-right">Invoices</th><th class="text-right">Excl. GST</th><th class="text-right">Grand Total</th><th class="text-right">Paid</th><th class="text-right">Balance</th></tr></thead><tbody>' +
-          yearly.map((y) => '<tr><td>' + ABPT.esc(y.month) + '</td><td class="text-right">' + (y.count || 0) + '</td><td class="text-right">' + ABPT.inr(y.billed) + '</td><td class="text-right">' + ABPT.inr(y.grand || y.billed) + '</td><td class="text-right text-green">' + ABPT.inr(y.paid) + '</td><td class="text-right ' + (Number(y.balance) > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(y.balance) + '</td></tr>').join('') +
-          '</tbody></table></div>' +
-        '</div>' +
-        '<div class="grid-2">' +
+        '<div class="grid-2" style="align-items:start;">' +
+          '<div style="display:flex;flex-direction:column;gap:12px;min-width:0;">' +
+            billingAnalyticsCardHtml +
+            '<div class="card">' +
+              '<div class="card-header"><h3 class="card-title">FY Billing Summary (YoY Comparison)</h3><span class="jstatus-pill pill-info">' + yearly.length + ' Financial Years</span></div>' +
+              '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Financial Year</th><th class="text-right">Invoices</th><th class="text-right">Excl. GST</th><th class="text-right">Grand Total</th><th class="text-right">Paid</th><th class="text-right">Balance</th></tr></thead><tbody>' +
+              yearly.map((y) => '<tr><td>' + ABPT.esc(y.month) + '</td><td class="text-right">' + (y.count || 0) + '</td><td class="text-right">' + ABPT.inr(y.billed) + '</td><td class="text-right">' + ABPT.inr(y.grand || y.billed) + '</td><td class="text-right text-green">' + ABPT.inr(y.paid) + '</td><td class="text-right ' + (Number(y.balance) > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(y.balance) + '</td></tr>').join('') +
+              '</tbody></table></div>' +
+            '</div>' +
+          '</div>' +
           '<div class="card">' +
             '<div class="card-header"><h3 class="card-title">Most Ordered Items (Item Wise Count)</h3><span class="jstatus-pill pill-navy">' + itemCountList.length + ' Items</span></div>' +
-            '<div class="table-wrap" style="box-shadow:none;max-height:340px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Item Name</th><th class="text-right">Orders</th><th class="text-right">Total Qty</th></tr></thead><tbody>' +
+            '<div class="table-wrap" style="box-shadow:none;max-height:460px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Item Name</th><th class="text-right">Orders</th><th class="text-right">Total Qty</th></tr></thead><tbody>' +
             (itemCountList.length ? itemCountList.map((r) => '<tr><td>' + ABPT.esc(r.label) + '</td><td class="text-right">' + (r.orders_count || 0) + '</td><td class="text-right">' + fmtQty(r.order_qty) + '</td></tr>').join('') : '<tr><td colspan="3" class="text-muted" style="text-align:center;padding:18px;">No item records yet.</td></tr>') +
             '</tbody></table></div>' +
           '</div>' +

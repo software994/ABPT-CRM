@@ -231,9 +231,37 @@ try {
         $totalPaid = 0.0;
         $invStatusCounts = ['Paid' => 0, 'Partial' => 0, 'Unpaid' => 0];
         $invStatusAmounts = ['Paid' => 0.0, 'Partial' => 0.0, 'Unpaid' => 0.0];
-        $monthlyMap = [];
-        $quarterlyMap = [];
+        $nowDt = new DateTimeImmutable('first day of this month');
+        $currYr = (int)$nowDt->format('Y');
+        $currMon = (int)$nowDt->format('n');
+        $currFyStart = $currMon >= 4 ? $currYr : ($currYr - 1);
+
+        // YoY: last 5 financial years (oldest -> current FY)
         $yearlyMap = [];
+        for ($yOff = 4; $yOff >= 0; $yOff--) {
+            $fyS = $currFyStart - $yOff;
+            $fyKey = $fyS . '-' . ($fyS + 1);
+            $yearlyMap[$fyKey] = ['label' => $fyKey, 'month' => $fyKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+        }
+
+        // Quarterly: last 2 years (8 consecutive quarters ending at current quarter)
+        $quarterlyMap = [];
+        $currQIdx = ($currYr * 4) + ((int)ceil($currMon / 3) - 1);
+        for ($qOff = 7; $qOff >= 0; $qOff--) {
+            $qi = $currQIdx - $qOff;
+            $qYr = (int)floor($qi / 4);
+            $qNum = ($qi % 4) + 1;
+            $qKey = $qYr . ' Q' . $qNum;
+            $quarterlyMap[$qKey] = ['label' => $qKey, 'month' => $qKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+        }
+
+        // Monthly: this month + last 11 months (12 months total)
+        $monthlyMap = [];
+        for ($mOff = 11; $mOff >= 0; $mOff--) {
+            $ym = $nowDt->modify("-{$mOff} months")->format('Y-m');
+            $monthlyMap[$ym] = ['label' => $ym, 'month' => $ym, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
+        }
+
         foreach ($invoices as &$i) {
             $gt = (float)($i['invoice_total'] ?? 0);
             $bal = (float)($i['invoice_balance'] ?? 0);
@@ -257,26 +285,23 @@ try {
             $fyStart = $monNum >= 4 ? $yrNum : ($yrNum - 1);
             $fyKey = $fyStart . '-' . ($fyStart + 1);
 
-            foreach ([['monthly', $ym], ['quarterly', $qKey], ['yearly', $fyKey]] as [$pBucket, $pKey]) {
-                $targetMap = $pBucket === 'monthly' ? 'monthlyMap' : ($pBucket === 'quarterly' ? 'quarterlyMap' : 'yearlyMap');
-                if (!isset($$targetMap[$pKey])) {
-                    $$targetMap[$pKey] = ['label' => $pKey, 'month' => $pKey, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
-                }
-                $$targetMap[$pKey]['billed'] += $gt;
-                $$targetMap[$pKey]['paid'] += $pd;
-                $$targetMap[$pKey]['balance'] += max(0.0, $bal);
+            if (isset($monthlyMap[$ym])) {
+                $monthlyMap[$ym]['billed'] += $gt;
+                $monthlyMap[$ym]['paid'] += $pd;
+                $monthlyMap[$ym]['balance'] += max(0.0, $bal);
+            }
+            if (isset($quarterlyMap[$qKey])) {
+                $quarterlyMap[$qKey]['billed'] += $gt;
+                $quarterlyMap[$qKey]['paid'] += $pd;
+                $quarterlyMap[$qKey]['balance'] += max(0.0, $bal);
+            }
+            if (isset($yearlyMap[$fyKey])) {
+                $yearlyMap[$fyKey]['billed'] += $gt;
+                $yearlyMap[$fyKey]['paid'] += $pd;
+                $yearlyMap[$fyKey]['balance'] += max(0.0, $bal);
             }
         }
         unset($i);
-        if (count($yearlyMap) === 1) {
-            $onlyFy = (string)array_key_first($yearlyMap);
-            $onlyStart = (int)substr($onlyFy, 0, 4);
-            $prevFy = ($onlyStart - 1) . '-' . $onlyStart;
-            $yearlyMap[$prevFy] = ['label' => $prevFy, 'month' => $prevFy, 'billed' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
-        }
-        ksort($monthlyMap);
-        ksort($quarterlyMap);
-        ksort($yearlyMap);
         $yearlyList = array_values($yearlyMap);
         $yoyGrowthPct = 0.0;
         if (count($yearlyList) >= 2) {

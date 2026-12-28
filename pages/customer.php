@@ -154,6 +154,23 @@ $custUtilityHtml = ob_get_clean();
     background: #fff5f6; color: #c81e31; font-size: 11px; font-weight: 700; cursor: pointer;
   }
   .pdf-icon-btn:hover { background: #dd4e5a; color: #fff; border-color: #dd4e5a; }
+  @keyframes abptBarRise {
+    0% { opacity: 0.15; transform: scaleY(0.05); }
+    100% { opacity: 1; transform: scaleY(1); }
+  }
+  @keyframes abptLabelFade {
+    0% { opacity: 0; transform: translateY(4px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .abpt-bar-rect {
+    transform-box: fill-box;
+    transform-origin: bottom center;
+    animation: abptBarRise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transition: filter 160ms ease, opacity 160ms ease;
+    cursor: pointer;
+  }
+  .abpt-bar-group:hover .abpt-bar-rect { filter: brightness(1.12); }
+  .abpt-bar-val { animation: abptLabelFade 420ms ease-out both; }
 </style>
 <div id="custInvModal" class="modal-backdrop" style="display:none;">
   <div class="modal-card wide" style="width:860px;">
@@ -266,20 +283,27 @@ $custUtilityHtml = ob_get_clean();
     '</svg>';
   }
 
+  const fmtSalesPerson = (v) => {
+    const clean = String(v || '').replace(/\s*\([^)]*\d+[^)]*\)/g, '').replace(/\s*\+?\d[\d\s\-]{7,}/g, '').trim();
+    return clean || '-';
+  };
+
   function buildMonthlyBarChartSvg(monthly) {
     if (!monthly.length) {
       return '<div class="text-muted fs-12" style="padding:28px;text-align:center;">No business volume data yet.</div>';
     }
     const maxVal = Math.max(1, ...monthly.map((m) => Number(m.billed || 0)));
-    const w = 620;
-    const h = 178;
+    const manyCols = monthly.length > 6;
     const leftPad = 52;
     const rightPad = 18;
+    const w = Math.max(620, leftPad + rightPad + monthly.length * 42);
+    const h = manyCols ? 192 : 178;
     const usableW = w - leftPad - rightPad;
-    const baseY = 142;
-    const chartH = 110;
+    const baseY = manyCols ? 148 : 142;
+    const chartH = manyCols ? 114 : 110;
     const slotW = usableW / monthly.length;
-    const barW = Math.min(76, Math.max(26, Math.floor(slotW * 0.42)));
+    const barW = Math.min(76, Math.max(20, Math.floor(slotW * 0.50)));
+    const valFontSize = monthly.length > 10 ? '9.2' : '11';
     const fmtK = (v) => {
       const n = Number(v || 0);
       if (n <= 0) return '₹0';
@@ -295,13 +319,23 @@ $custUtilityHtml = ob_get_clean();
       const bH = bVal > 0 ? Math.max(5, Math.round((bVal / maxVal) * chartH)) : 0;
       const lblText = monthly.length <= 4 ? ABPT.inr(bVal) : fmtK(bVal);
       const xLabel = /^\d{4}-\d{2}$/.test(String(m.month || '')) ? ABPT.fmtDate(m.month) : String(m.month || '');
+      const delayMs = Math.min(idx * 28, 420);
+      const parts = xLabel.split(/\s+/);
+      let xAxisHtml = '<text x="' + centerX + '" y="' + (baseY + 20) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">' + ABPT.esc(xLabel) + '</text>';
+      if (manyCols && parts.length >= 2) {
+        xAxisHtml =
+          '<text x="' + centerX + '" y="' + (baseY + 15) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e293b">' + ABPT.esc(parts[0]) + '</text>' +
+          '<text x="' + centerX + '" y="' + (baseY + 27) + '" text-anchor="middle" font-size="8.5" font-weight="600" fill="#64748b">' + ABPT.esc(parts.slice(1).join(' ')) + '</text>';
+      } else if (manyCols) {
+        xAxisHtml = '<text x="' + centerX + '" y="' + (baseY + 18) + '" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e293b">' + ABPT.esc(xLabel) + '</text>';
+      }
       return (
-        '<g>' +
+        '<g class="abpt-bar-group">' +
           (bH > 0
-            ? '<rect x="' + x + '" y="' + (baseY - bH) + '" width="' + barW + '" height="' + bH + '" rx="4" fill="url(#abptBizGrad)"><title>' + ABPT.esc(xLabel) + ' Business: ' + ABPT.inr(bVal) + '</title></rect>'
-            : '<rect x="' + x + '" y="' + (baseY - 3) + '" width="' + barW + '" height="3" rx="1.5" fill="#cbd5e1"><title>' + ABPT.esc(xLabel) + ' Business: ₹0</title></rect>') +
-          '<text x="' + centerX + '" y="' + (bH > 0 ? (baseY - bH - 6) : (baseY - 8)) + '" text-anchor="middle" font-size="11" font-weight="700" fill="' + (bH > 0 ? '#062B5B' : '#64748b') + '">' + ABPT.esc(lblText) + '</text>' +
-          '<text x="' + centerX + '" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">' + ABPT.esc(xLabel) + '</text>' +
+            ? '<rect class="abpt-bar-rect" style="animation-delay:' + delayMs + 'ms;" x="' + x + '" y="' + (baseY - bH) + '" width="' + barW + '" height="' + bH + '" rx="4" fill="url(#abptBizGrad)"><title>' + ABPT.esc(xLabel) + ' Business: ' + ABPT.inr(bVal) + '</title></rect>'
+            : '<rect class="abpt-bar-rect" style="animation-delay:' + delayMs + 'ms;" x="' + x + '" y="' + (baseY - 3) + '" width="' + barW + '" height="3" rx="1.5" fill="#cbd5e1"><title>' + ABPT.esc(xLabel) + ' Business: ₹0</title></rect>') +
+          '<text class="abpt-bar-val" style="animation-delay:' + delayMs + 'ms;" x="' + centerX + '" y="' + (bH > 0 ? (baseY - bH - 6) : (baseY - 8)) + '" text-anchor="middle" font-size="' + valFontSize + '" font-weight="700" fill="' + (bH > 0 ? '#062B5B' : '#64748b') + '">' + ABPT.esc(lblText) + '</text>' +
+          xAxisHtml +
         '</g>'
       );
     }).join('');
@@ -315,7 +349,7 @@ $custUtilityHtml = ob_get_clean();
     }).join('');
 
     const defs = '<defs><linearGradient id="abptBizGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ca1f6"/><stop offset="100%" stop-color="#00478F"/></linearGradient></defs>';
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;height:auto;max-height:215px;display:block;">' + defs + gridLines + bars + '</svg>';
+    return '<div style="width:100%;overflow-x:auto;"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;min-width:' + (monthly.length > 18 ? (monthly.length * 38) + 'px' : '100%') + ';height:auto;max-height:220px;display:block;">' + defs + gridLines + bars + '</svg></div>';
   }
 
   function setOrderPieMode(m) {
@@ -451,7 +485,7 @@ $custUtilityHtml = ob_get_clean();
             '<div class="flex-between fs-11 mb-4"><span class="text-muted">Due Date:</span><strong>' + ABPT.esc(ABPT.fmtDate(inv.due_date)) + '</strong></div>' +
             '<div class="flex-between fs-11 mb-4"><span class="text-muted">Customer PO No:</span><code>' + ABPT.esc(inv.customer_po_no || inv.po_no || '-') + '</code></div>' +
             '<div class="flex-between fs-11 mb-4"><span class="text-muted">Case No / SO No:</span><strong>' + ABPT.esc(inv.caseno || '-') + (inv.so_no ? ' / ' + ABPT.esc(inv.so_no) : '') + '</strong></div>' +
-            (inv.sales_person ? '<div class="flex-between fs-11"><span class="text-muted">Sales Desk:</span><strong>' + ABPT.esc(inv.sales_person) + '</strong></div>' : '') +
+            (inv.sales_person ? '<div class="flex-between fs-11"><span class="text-muted">Sales Desk:</span><strong>' + ABPT.esc(fmtSalesPerson(inv.sales_person)) + '</strong></div>' : '') +
           '</div>' +
         '</div>' +
 
@@ -588,7 +622,6 @@ $custUtilityHtml = ob_get_clean();
           '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.invoice_date)) + '</td>' +
           '<td><code>' + ABPT.esc(inv.invoice_no) + '</code></td>' +
           '<td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td>' +
-          '<td>' + ABPT.esc(inv.sales_person || '-') + '</td>' +
           '<td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td>' +
           '<td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.due_date)) + '</td>' +
           '<td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td>' +
@@ -645,8 +678,8 @@ $custUtilityHtml = ob_get_clean();
           billingAnalyticsCardHtml +
           '<div class="card">' +
             '<div class="card-header"><h3 class="card-title">Recent Invoices</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View All &rarr;</button></div>' +
-            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Invoice Date</th><th>Invoice No.</th><th>Case No.</th><th>Sales Person</th><th class="text-right">Amount (₹)</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
-            (recentInvRows || '<tr><td colspan="7" class="text-muted" style="text-align:center;padding:18px;">No invoices yet.</td></tr>') +
+            '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Invoice Date</th><th>Invoice No.</th><th>Case No.</th><th class="text-right">Amount (₹)</th><th>Due Date</th><th>Status</th></tr></thead><tbody>' +
+            (recentInvRows || '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:18px;">No invoices yet.</td></tr>') +
             '</tbody></table></div>' +
           '</div>' +
         '</div>' +
@@ -784,7 +817,7 @@ $custUtilityHtml = ob_get_clean();
         '<div class="table-wrap"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th>Sales Person</th><th class="text-right">Sub Total (Excl. GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th>Status</th><th class="text-right">Action</th></tr></thead><tbody>' +
         (filteredInv.length ? filteredInv.map((inv) => {
           const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.invoice_date)) + '</td><td><code>' + ABPT.esc(inv.invoice_no) + '</code></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td>' + ABPT.esc(inv.sales_person || '-') + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right">' + pdfIconBtnHtml(inv.invoice_no || inv.id) + '</td></tr>';
+          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.invoice_date)) + '</td><td><code>' + ABPT.esc(inv.invoice_no) + '</code></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td class="fw-600">' + ABPT.esc(CUST_ACCT_NAME) + '</td><td>' + ABPT.esc(fmtSalesPerson(inv.sales_person)) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right fw-700">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right fw-700 ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right">' + pdfIconBtnHtml(inv.invoice_no || inv.id) + '</td></tr>';
         }).join('') : '<tr><td colspan="11" class="text-muted" style="text-align:center;padding:28px;">No invoices match your search.</td></tr>') +
         '</tbody></table></div>';
 

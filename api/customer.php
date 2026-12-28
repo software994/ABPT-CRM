@@ -356,10 +356,19 @@ try {
         $activeCasesCount = count(array_filter($ongoingCases, fn($c) => ($c['milestone_stage'] ?? '') !== 'Delivered'));
         $completedCasesCount = count(array_filter($ongoingCases, fn($c) => ($c['milestone_stage'] ?? '') === 'Delivered'));
 
+        $pickValidTime = static function (?string $ts, ?string $fallbackDate): string {
+            $t = trim((string)$ts);
+            if ($t === '' || str_starts_with($t, '0000-00-00')) {
+                $fb = trim((string)$fallbackDate);
+                return ($fb !== '' && !str_starts_with($fb, '0000-00-00')) ? substr($fb, 0, 16) : date('Y-m-d H:i');
+            }
+            return substr($t, 0, 16);
+        };
+
         $latestUpdates = [];
         foreach (array_slice($ongoingCases, 0, 4) as $c) {
             $latestUpdates[] = [
-                'time' => substr((string)($c['updated_at'] ?: date('Y-m-d H:i')), 0, 16),
+                'time' => $pickValidTime($c['updated_at'] ?? '', $c['order_date'] ?? ''),
                 'message' => 'Your Case ' . $c['caseno'] . ' (' . ($c['item_name'] ?: $c['title']) . ') is now at ' . ($c['milestone_stage'] ?? $c['stage']) . ' stage.',
             ];
         }
@@ -369,7 +378,7 @@ try {
                 ? 'Invoice ' . $inv['invoice_no'] . ' has been marked as Paid.'
                 : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $stNorm . ' (Due: ' . (!empty($inv['due_date']) ? fmt_date_abpt((string)$inv['due_date']) : '-') . ').';
             $latestUpdates[] = [
-                'time' => substr((string)($inv['created_at'] ?: $inv['invoice_date']), 0, 16),
+                'time' => $pickValidTime($inv['created_at'] ?? '', $inv['invoice_date'] ?? ''),
                 'message' => $msg,
             ];
         }

@@ -515,7 +515,8 @@ $custUtilityHtml = ob_get_clean();
       ? ((yoyGrowthPct >= 0 ? '+' : '') + yoyGrowthPct + '% YoY')
       : (periodBars.length + ' ' + (billingPeriodMode === 'quarterly' ? 'Quarters' : 'Months'));
 
-    const itemCountList = ((a.orderByItem && a.orderByItem.length) ? a.orderByItem : (a.orderByBrand || [])).slice().sort((x, y) => {
+    const hasInvoiceItemCounts = Boolean(a.invoiceItemCounts && a.invoiceItemCounts.length);
+    const itemCountList = (hasInvoiceItemCounts ? a.invoiceItemCounts : (a.orderByItem || [])).slice().sort((x, y) => {
       const qDiff = Number(y.order_qty || 0) - Number(x.order_qty || 0);
       return qDiff !== 0 ? qDiff : (Number(y.orders_count || 0) - Number(x.orders_count || 0));
     });
@@ -650,7 +651,7 @@ $custUtilityHtml = ob_get_clean();
           '</div>' +
           '<div class="card">' +
             '<div class="card-header"><h3 class="card-title">Most Ordered Items (Item Wise Count)</h3><span class="jstatus-pill pill-navy">' + itemCountList.length + ' Items</span></div>' +
-            '<div class="table-wrap" style="box-shadow:none;max-height:460px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Item Name</th><th class="text-right">Orders</th><th class="text-right">Total Qty</th></tr></thead><tbody>' +
+            '<div class="table-wrap" style="box-shadow:none;max-height:460px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Item Name</th><th class="text-right">' + (hasInvoiceItemCounts ? 'Invoices' : 'Orders') + '</th><th class="text-right">Total Qty</th></tr></thead><tbody>' +
             (itemCountList.length ? itemCountList.map((r) => '<tr><td>' + ABPT.esc(r.label) + '</td><td class="text-right">' + (r.orders_count || 0) + '</td><td class="text-right">' + fmtQty(r.order_qty) + '</td></tr>').join('') : '<tr><td colspan="3" class="text-muted" style="text-align:center;padding:18px;">No item records yet.</td></tr>') +
             '</tbody></table></div>' +
           '</div>' +

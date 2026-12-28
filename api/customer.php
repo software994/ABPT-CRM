@@ -635,18 +635,54 @@ try {
             }
         }
 
-        $billedItems = query_all(
-            "SELECT COALESCE(NULLIF(id.item_name, ''), id.item_code, 'ABPTOne Supply') AS label,
-                    COUNT(DISTINCT inv.invoice_no) AS orders_count,
-                    COALESCE(SUM(id.qty), 0) AS order_qty,
-                    COALESCE(SUM(id.line_total), 0) AS order_value
-             FROM invoice_details id
-             JOIN all_invoices inv ON inv.invoice_no = id.invoice_no
-             WHERE LOWER(inv.customer_name) = LOWER(?)
-             GROUP BY label
-             ORDER BY order_value DESC",
-            [$custName]
-        );
+        $billedItems = [];
+        try {
+            $idCols = query_all("SHOW COLUMNS FROM invoice_details");
+            if ($idCols) {
+                $idColMap = [];
+                foreach ($idCols as $colRow) {
+                    $f = (string)($colRow['Field'] ?? '');
+                    if ($f !== '') {
+                        $idColMap[strtolower($f)] = $f;
+                    }
+                }
+                $idPick = static function (array $names) use ($idColMap): string {
+                    foreach ($names as $n) {
+                        $ln = strtolower($n);
+                        if (isset($idColMap[$ln])) {
+                            return 'id.`' . $idColMap[$ln] . '`';
+                        }
+                    }
+                    return '';
+                };
+                $nameCol = $idPick(['item_name', 'item_desc', 'item_code']);
+                $codeCol = $idPick(['item_code', 'item_hsn', 'hsn_code']);
+                $qtyCol = $idPick(['qty', 'item_qty']);
+                $totCol = $idPick(['line_total', 'item_total']);
+                $invCol = $idPick(['invoice_no']);
+                if ($nameCol !== '' && $invCol !== '') {
+                    $labelParts = array_values(array_filter(["NULLIF(TRIM($nameCol), '')", $codeCol !== '' ? "NULLIF(TRIM($codeCol), '')" : '']));
+                    $labelExpr = 'COALESCE(' . implode(', ', $labelParts) . ", 'ABPTOne Supply')";
+                    $qtyExpr = $qtyCol !== '' ? "COALESCE($qtyCol, 0)" : '1';
+                    $totExpr = $totCol !== '' ? "COALESCE($totCol, 0)" : '0';
+                    $billedItems = query_all(
+                        "SELECT $labelExpr AS label,
+                                COUNT(DISTINCT ai.invoice_no) AS orders_count,
+                                SUM($qtyExpr) AS order_qty,
+                                SUM($totExpr) AS order_value
+                         FROM invoice_details id
+                         JOIN all_invoices ai ON TRIM(ai.invoice_no) = TRIM($invCol)
+                         WHERE LOWER(TRIM(ai.customer_name)) = LOWER(TRIM(?))
+                            OR " . $ordersMeta['casenoSubSql'] . "
+                         GROUP BY label
+                         ORDER BY order_qty DESC, orders_count DESC",
+                        array_merge([$custName], $ordersMeta['casenoSubParams'])
+                    );
+                }
+            }
+        } catch (Throwable $ignored) {
+            $billedItems = [];
+        }
 
         $itemOrderList = array_values($itemOrderMap);
         usort($itemOrderList, static function ($a, $b) {
@@ -732,6 +768,7 @@ try {
                 'orderByItem' => $itemOrderList,
                 'orderByRecipient' => $recipientOrderList,
                 'orderByBrand' => $billedItems,
+                'invoiceItemCounts' => $billedItems,
             ],
             'latestUpdates' => $latestUpdates,
             'ongoingCases' => $ongoingCases,

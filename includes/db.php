@@ -254,14 +254,16 @@ function init_schema(PDO $pdo): void
         "CREATE TABLE IF NOT EXISTS invoice_details (
             id INT AUTO_INCREMENT PRIMARY KEY,
             invoice_no VARCHAR(64) NOT NULL,
-            item_code VARCHAR(80) NOT NULL,
+            item_code VARCHAR(80) DEFAULT '',
             item_name VARCHAR(255) NOT NULL,
+            item_desc TEXT,
             hsn_code VARCHAR(32) DEFAULT '',
-            qty DECIMAL(12,2) NOT NULL,
-            unit_price DECIMAL(14,2) NOT NULL,
+            qty DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+            unit_price DECIMAL(14,2) NOT NULL DEFAULT 0.00,
             gst_rate DECIMAL(6,2) DEFAULT 18.00,
-            line_total DECIMAL(14,2) NOT NULL,
-            KEY idx_id_invno (invoice_no)
+            line_total DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+            KEY idx_id_invno (invoice_no),
+            KEY idx_id_item (item_name)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
         "CREATE TABLE IF NOT EXISTS all_orders (

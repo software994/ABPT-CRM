@@ -364,7 +364,7 @@ $custUtilityHtml = ob_get_clean();
     }).join('');
 
     const defs = '<defs><linearGradient id="abptBizGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0ca1f6"/><stop offset="100%" stop-color="#00478F"/></linearGradient></defs>';
-    return '<div style="width:100%;overflow-x:auto;"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;min-width:' + (monthly.length > 18 ? (monthly.length * 38) + 'px' : '100%') + ';height:auto;max-height:220px;display:block;">' + defs + gridLines + bars + '</svg></div>';
+    return '<div style="width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;min-width:' + (monthly.length > 8 ? (monthly.length * 46) + 'px' : '100%') + ';height:auto;max-height:220px;display:block;">' + defs + gridLines + bars + '</svg></div>';
   }
 
   function setOrderPieMode(m) {
@@ -558,7 +558,7 @@ $custUtilityHtml = ob_get_clean();
       '</div>';
 
     if (tab === 'overview') {
-      const updates = custData.latestUpdates || [];
+      const updates = (custData.latestUpdates || []).slice(0, 6);
       const bannerBgUrl = ABPT.url('/assets/img/welcome-banner.jpg?v=2');
       const welcomeBannerHtml =
         '<div class="card mb-12 abpt-welcome-banner">' +
@@ -639,13 +639,13 @@ $custUtilityHtml = ob_get_clean();
         '<!-- ONGOING ORDERS + LATEST UPDATES SIDE BY SIDE (SUPPORT TICKETS COMMENTED OUT FOR NOW) -->' +
         '<div class="grid-2">' +
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">Full Report &rarr;</button></div>' +
+            '<div class="card-header"><h3 class="card-title">Ongoing Orders</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'cases\')">View All &rarr;</button></div>' +
             '<div class="table-wrap" style="box-shadow:none;"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item</th><th class="text-right">Qty</th><th>Expected Date</th></tr></thead><tbody>' +
             (ongoingProgressRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No ongoing orders yet.</td></tr>') +
             '</tbody></table></div>' +
           '</div>' +
           '<div class="card">' +
-            '<div class="card-header"><h3 class="card-title">Latest Updates</h3><button type="button" class="btn-ghost fs-11" onclick="setCustTab(\'invoices\')">View Invoices &rarr;</button></div>' +
+            '<div class="card-header"><h3 class="card-title">Latest Updates</h3></div>' +
             '<div class="card-body" style="padding:6px 14px;">' + updatesHtml + '</div>' +
           '</div>' +
         '</div>';

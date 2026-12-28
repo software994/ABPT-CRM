@@ -568,13 +568,13 @@ try {
         };
 
         $latestUpdates = [];
-        foreach (array_slice($ongoingCases, 0, 4) as $c) {
+        foreach (array_slice($ongoingCases, 0, 6) as $c) {
             $latestUpdates[] = [
                 'time' => $pickValidTime($c['updated_at'] ?? '', $c['order_date'] ?? ''),
                 'message' => 'Your Case ' . $c['caseno'] . ' (' . ($c['item_name'] ?: $c['title']) . ') is now at ' . ($c['milestone_stage'] ?? $c['stage']) . ' stage.',
             ];
         }
-        foreach (array_slice($invoices, 0, 3) as $inv) {
+        foreach (array_slice($invoices, 0, 6) as $inv) {
             $stNorm = normalize_mis_invoice_status((string)$inv['invoice_status'], (float)$inv['invoice_total'], (float)$inv['invoice_balance']);
             $msg = $stNorm === 'Paid'
                 ? 'Invoice ' . $inv['invoice_no'] . ' has been marked as Paid.'

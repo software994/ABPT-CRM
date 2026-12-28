@@ -427,6 +427,37 @@ code {
 .toast-container { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 1500; }
 .toast { background: var(--ev-navy-950); color: #fff; padding: 8px 16px; border-radius: 3px; border-left: 4px solid var(--ev-sky-500); font-size: 12px; font-weight: 600; animation: toastEnter 0.18s ease-out; box-shadow: var(--shadow-drop); }
 
+.abpt-welcome-banner {
+  background: #edf5fd; border: 1px solid rgba(4,76,157,0.16); overflow: hidden;
+  position: relative; min-height: 132px; display: flex; align-items: center;
+}
+.abpt-welcome-img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: right center; pointer-events: none; z-index: 0;
+}
+.abpt-welcome-fade {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(90deg, rgba(237,245,253,0.88) 0%, rgba(237,245,253,0.52) 42%, rgba(237,245,253,0) 68%);
+}
+.abpt-welcome-content { padding: 26px 28px; position: relative; z-index: 2; max-width: 560px; }
+.abpt-welcome-title { font-size: 22px; font-weight: 800; color: var(--ev-navy-950); letter-spacing: -0.01em; margin-bottom: 5px; line-height: 1.25; }
+.abpt-welcome-sub { font-size: 12px; color: var(--ev-ink-700); }
+.abpt-donut-wrap { display: flex; align-items: center; gap: 16px; }
+.ev-filter-search-box { flex: 1 1 240px; max-width: 360px; min-width: 0; }
+.ev-filter-search-input { width: 100% !important; padding-left: 10px !important; }
+.ev-mobile-nav {
+  display: none; align-items: center; gap: 6px; padding: 6px 10px;
+  background: var(--ev-navy-950); border-top: 1px solid rgba(255,255,255,0.12);
+  overflow-x: auto; -webkit-overflow-scrolling: touch; flex-shrink: 0; scrollbar-width: none;
+}
+.ev-mobile-nav::-webkit-scrollbar { display: none; }
+.ev-mobile-tab {
+  border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.9); font-size: 11.5px; font-weight: 600;
+  padding: 5px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.ev-mobile-tab.active { background: var(--ev-sky-500); border-color: var(--ev-sky-500); color: #fff; }
+
 @media (max-width: 960px) {
   .lrf-split { grid-template-columns: 1fr; }
   .lrf-hero-row { grid-template-columns: 1fr; }
@@ -438,6 +469,43 @@ code {
   .lead-acc-row > :nth-child(5), .lead-acc-row > :nth-child(6) { display: none; }
   .ev-vsidebar { display: none; }
   .ev-head-nav { display: none; }
+  .ev-mobile-nav { display: flex; }
+  .ev-vtopbar-welcome, .ev-layout-switch-btn { display: none !important; }
+  .ev-vtopbar { background: var(--ev-navy-950); color: #fff; border-bottom-color: rgba(255,255,255,0.12); }
+  .ev-vtopbar .jstatus-pill.pill-navy { background: rgba(255,255,255,0.14); color: #fff; max-width: 56vw; overflow: hidden; text-overflow: ellipsis; }
+}
+
+@media (max-width: 640px) {
+  .ev-topbar, .ev-vtopbar { padding: 0 10px; }
+  .page-header { padding: 9px 12px; gap: 6px; }
+  .page-header > .flex { max-width: 100%; }
+  .page-body { padding: 10px 10px 76px; }
+  .card-header { padding: 8px 11px; }
+  .card-body { padding: 10px 11px; }
+  .toolbar { padding: 8px 10px; }
+  .toolbar > .flex-center { width: 100%; }
+  .ev-filter-search-box { flex: 1 1 180px; max-width: 100%; }
+  .abpt-welcome-banner { min-height: 98px; }
+  .abpt-welcome-fade { background: linear-gradient(90deg, rgba(237,245,253,0.95) 0%, rgba(237,245,253,0.85) 62%, rgba(237,245,253,0.35) 100%); }
+  .abpt-welcome-content { padding: 15px 16px; }
+  .abpt-welcome-title { font-size: 16.5px; margin-bottom: 4px; }
+  .abpt-welcome-sub { font-size: 11.5px; }
+  .kpi-grid-4 { grid-template-columns: 1fr; }
+  .kpi-tile { padding: 9px 11px; }
+  .kpi-tile-val { font-size: 15.5px; }
+  .table-wrap { -webkit-overflow-scrolling: touch; }
+  .crm-table th, .crm-table td { padding: 6px 8px; }
+  .ev-profile-mega { grid-template-columns: 1fr; width: min(320px, calc(100vw - 20px)); right: -2px; }
+  .abpt-donut-wrap { flex-direction: column; align-items: stretch; gap: 12px; }
+  .abpt-donut-wrap svg { align-self: center; }
+  .modal-backdrop { padding: 8px; }
+  .modal-card, .modal-card.wide { width: 100% !important; max-width: 100%; max-height: 92vh; }
+  .modal-head { padding: 0 12px; height: 42px; }
+  .modal-head h3 { font-size: 13.5px; }
+  .modal-body { padding: 10px 12px; }
+  .modal-foot { padding: 8px 12px; flex-wrap: wrap; }
+  .abpt-help-wrap { bottom: 12px !important; right: 12px !important; }
+  .abpt-help-btn { padding: 8px 13px !important; font-size: 12px !important; }
 }
 
 /* ABPTOne Industrial Gauge Loader */

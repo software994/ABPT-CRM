@@ -38,7 +38,7 @@ render_html_head('ABPTOne Connect — ' . ($customer['acct_name'] ?? 'Customer P
 ob_start();
 ?>
 <div class="ev-topbar-right">
-  <button type="button" class="ev-head-icon" title="<?= $isVertical ? 'Switch to Horizontal Header' : 'Switch to Vertical Sidebar' ?>" onclick="toggleCustHeaderLayout()">
+  <button type="button" class="ev-head-icon ev-layout-switch-btn" title="<?= $isVertical ? 'Switch to Horizontal Header' : 'Switch to Vertical Sidebar' ?>" onclick="toggleCustHeaderLayout()">
     <?= icon_svg($isVertical ? 'columns' : 'rows', 15) ?>
   </button>
   <button type="button" class="ev-head-icon" title="Refresh" onclick="loadCustomerPortal(true).then(() => ABPT.toast('Refreshed'));">
@@ -99,9 +99,9 @@ $custUtilityHtml = ob_get_clean();
   <div class="ev-main-col">
     <?php if ($isVertical): ?>
       <header class="ev-vtopbar">
-        <div class="flex-center">
+        <div class="flex-center" style="min-width:0;">
           <span class="jstatus-pill pill-navy"><?= e($customer['acct_name']) ?></span>
-          <span class="fs-12 text-muted">Welcome, <?= e($customer['full_name']) ?></span>
+          <span class="fs-12 text-muted ev-vtopbar-welcome">Welcome, <?= e($customer['full_name']) ?></span>
         </div>
         <?= $custUtilityHtml ?>
       </header>
@@ -121,6 +121,13 @@ $custUtilityHtml = ob_get_clean();
         <?= $custUtilityHtml ?>
       </header>
     <?php endif; ?>
+    <nav id="custMobileTabs" class="ev-mobile-nav" aria-label="Mobile Navigation">
+      <button type="button" class="ev-mobile-tab" data-tab="overview" onclick="setCustTab('overview')">Dashboard</button>
+      <button type="button" class="ev-mobile-tab" data-tab="invoices" onclick="setCustTab('invoices')">Invoices</button>
+      <button type="button" class="ev-mobile-tab" data-tab="cases" onclick="setCustTab('cases')">Ongoing Orders</button>
+      <button type="button" class="ev-mobile-tab" data-tab="analytics" onclick="setCustTab('analytics')">Analytics</button>
+      <button type="button" class="ev-mobile-tab" data-tab="profile" onclick="setCustTab('profile')">My Profile</button>
+    </nav>
 
     <main class="main-viewport">
       <div class="page-header">
@@ -381,8 +388,9 @@ $custUtilityHtml = ob_get_clean();
   const invPill = (st) => {
     const s = String(st || '').toLowerCase();
     if (s === 'paid' || s === 'closed') return 'pill-cyan';
-    if (s === 'partial' || s === 'partially_paid') return 'pill-amber';
-    return 'pill-danger';
+    if (s === 'overdue') return 'pill-danger';
+    if (s === 'partial' || s === 'partially_paid') return 'pill-info';
+    return 'pill-amber';
   };
   const tktPill = (st) => (st === 'Closed' || st === 'Resolved' ? 'pill-cyan' : (st === 'In Progress' ? 'pill-info' : 'pill-amber'));
 
@@ -500,7 +508,7 @@ $custUtilityHtml = ob_get_clean();
     const titleEl = document.getElementById('custPageTitle');
     if (titleEl) titleEl.textContent = CUST_TAB_TITLES[tab] || 'Dashboard';
 
-    document.querySelectorAll('#custNavTabs .ev-menu-btn, #custSideTabs .ev-vnav-item[data-tab]').forEach((b) => {
+    document.querySelectorAll('#custNavTabs .ev-menu-btn, #custSideTabs .ev-vnav-item[data-tab], #custMobileTabs .ev-mobile-tab[data-tab]').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === tab);
     });
 
@@ -553,12 +561,12 @@ $custUtilityHtml = ob_get_clean();
       const updates = custData.latestUpdates || [];
       const bannerBgUrl = ABPT.url('/assets/img/welcome-banner.jpg?v=2');
       const welcomeBannerHtml =
-        '<div class="card mb-12" style="background:#edf5fd;border:1px solid rgba(4,76,157,0.16);overflow:hidden;position:relative;min-height:132px;display:flex;align-items:center;">' +
-          '<img src="' + ABPT.esc(bannerBgUrl) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:right center;pointer-events:none;z-index:0;" />' +
-          '<div style="position:absolute;inset:0;background:linear-gradient(90deg,rgba(237,245,253,0.88) 0%,rgba(237,245,253,0.52) 42%,rgba(237,245,253,0) 68%);pointer-events:none;z-index:1;"></div>' +
-          '<div style="padding:26px 28px;position:relative;z-index:2;max-width:560px;">' +
-            '<div style="font-size:22px;font-weight:800;color:var(--ev-navy-950);letter-spacing:-0.01em;margin-bottom:5px;">Welcome to ABPTOne Customer Portal</div>' +
-            '<div class="fs-12" style="color:var(--ev-ink-700);">Track your orders, view invoices and get support &mdash; all in one place.</div>' +
+        '<div class="card mb-12 abpt-welcome-banner">' +
+          '<img src="' + ABPT.esc(bannerBgUrl) + '" alt="" class="abpt-welcome-img" />' +
+          '<div class="abpt-welcome-fade"></div>' +
+          '<div class="abpt-welcome-content">' +
+            '<div class="abpt-welcome-title">Welcome to ABPTOne Customer Portal</div>' +
+            '<div class="abpt-welcome-sub">Track your orders, view invoices and get support &mdash; all in one place.</div>' +
           '</div>' +
         '</div>';
 
@@ -655,7 +663,7 @@ $custUtilityHtml = ob_get_clean();
               '</div>' +
             '</div>' +
             '<div class="card-body">' +
-              '<div class="flex-center" style="gap:16px;">' +
+              '<div class="abpt-donut-wrap">' +
                 orderPieSvg +
                 '<div style="flex:1;min-width:0;max-height:145px;overflow-y:auto;">' +
                   (orderPieSegments.length ? orderPieSegments.map((s) => (
@@ -708,7 +716,7 @@ $custUtilityHtml = ob_get_clean();
         '<div class="card mb-12">' +
           '<div class="toolbar" style="border-bottom:none;">' +
             '<div class="flex-center flex-wrap">' +
-              '<div class="search-box" style="min-width:290px;"><input id="caseFilterSearch" placeholder="Search anything (Case #, PO #, Item, Qty, Date)..." value="' + ABPT.esc(sp.get('case_q') || '') + '" style="padding-left:10px;width:320px;" /></div>' +
+              '<div class="search-box ev-filter-search-box"><input id="caseFilterSearch" class="ev-filter-search-input" placeholder="Search anything (Case #, PO #, Item, Qty, Date)..." value="' + ABPT.esc(sp.get('case_q') || '') + '" /></div>' +
               '<button type="button" class="btn-ghost fs-11" onclick="setCaseFilter({case_q:\'\'})">Reset</button>' +
             '</div>' +
             '<span class="page-count-pill">Showing ' + filtered.length + ' of ' + cases.length + ' Orders</span>' +
@@ -751,7 +759,7 @@ $custUtilityHtml = ob_get_clean();
         '<div class="card mb-12">' +
           '<div class="toolbar" style="border-bottom:none;">' +
             '<div class="flex-center flex-wrap">' +
-              '<div class="search-box" style="min-width:290px;"><input id="invFilterSearch" placeholder="Search anything (Invoice #, PO #, Case #, Sales Person, Date, Amount, Status)..." value="' + ABPT.esc(sp.get('inv_q') || '') + '" style="padding-left:10px;width:340px;" /></div>' +
+              '<div class="search-box ev-filter-search-box"><input id="invFilterSearch" class="ev-filter-search-input" placeholder="Search anything (Invoice #, PO #, Case #, Sales Person, Date, Amount, Status)..." value="' + ABPT.esc(sp.get('inv_q') || '') + '" /></div>' +
               '<button type="button" class="btn-ghost fs-11" onclick="setInvFilter({inv_q:\'\'})">Reset</button>' +
             '</div>' +
             '<span class="page-count-pill">Showing ' + filteredInv.length + ' of ' + invoices.length + ' Invoices</span>' +

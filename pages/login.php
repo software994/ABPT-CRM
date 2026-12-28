@@ -217,11 +217,11 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
   <div class="min-h-screen grid grid-cols-1 lg:grid-cols-12">
 
     <!-- Left Deep Navy Panel -->
-    <section class="lg:col-span-8 bg-brand-navy text-light-on-primary px-gutter-xl py-gutter-lg flex flex-col justify-center">
+    <section class="order-2 lg:order-1 lg:col-span-8 bg-brand-navy text-light-on-primary px-4 py-6 sm:px-gutter-lg lg:px-gutter-xl lg:py-gutter-lg flex flex-col justify-center">
       <div class="max-w-4xl mx-auto w-full flex flex-col gap-gutter-md">
 
         <!-- Brand Header -->
-        <div class="flex items-center gap-gutter-md">
+        <div class="hidden lg:flex items-center gap-gutter-md">
           <?= brand_logo_html(42, 'ABPTOne Connect', 'Customer & Vendor Portal', true) ?>
         </div>
 
@@ -545,8 +545,12 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
     </section>
 
     <!-- Right White Login Form Panel -->
-    <main class="lg:col-span-4 bg-light-surface-container-lowest text-light-on-surface px-gutter-xl py-gutter-xl flex flex-col justify-center">
-      <div class="max-w-sm w-full mx-auto flex flex-col gap-gutter-lg">
+    <main class="order-1 lg:order-2 lg:col-span-4 bg-light-surface-container-lowest text-light-on-surface px-5 py-7 sm:px-gutter-lg lg:px-gutter-xl lg:py-gutter-xl flex flex-col justify-center">
+      <div class="max-w-sm w-full mx-auto flex flex-col gap-gutter-md lg:gap-gutter-lg">
+
+        <div class="flex lg:hidden items-center justify-between pb-3 border-b border-light-outline-variant/60">
+          <?= brand_logo_html(34, 'ABPTOne Connect', 'Customer & Vendor Portal', false) ?>
+        </div>
 
         <!-- Role Tabs -->
         <div class="flex items-center gap-gutter-lg border-b border-light-outline-variant">

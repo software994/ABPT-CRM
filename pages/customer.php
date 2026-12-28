@@ -715,7 +715,7 @@ $custUtilityHtml = ob_get_clean();
         const hay = [
           inv.po_no, inv.customer_po_no, inv.invoice_date, ABPT.fmtDate(inv.invoice_date), inv.invoice_no,
           inv.caseno, inv.customer_name, CUST_ACCT_NAME, inv.so_no,
-          inv.sales_person, inv.status, inv.subtotal, inv.grand_total, bal
+          inv.sales_person, inv.transporter_name, inv.tracking_no, inv.status, inv.subtotal, inv.grand_total, bal
         ].map((v) => String(v || '')).join(' ').toLowerCase();
         return hay.includes(iq);
       });
@@ -724,17 +724,19 @@ $custUtilityHtml = ob_get_clean();
         '<div class="card mb-12">' +
           '<div class="toolbar" style="border-bottom:none;">' +
             '<div class="flex-center flex-wrap">' +
-              '<div class="search-box ev-filter-search-box"><input id="invFilterSearch" class="ev-filter-search-input" placeholder="Search anything (Invoice #, PO #, Case #, Sales Person, Date, Amount, Status)..." value="' + ABPT.esc(sp.get('inv_q') || '') + '" /></div>' +
+              '<div class="search-box ev-filter-search-box"><input id="invFilterSearch" class="ev-filter-search-input" placeholder="Search anything (Invoice #, PO #, Case #, Sales Person, Transporter, Tracking #, Date, Amount, Status)..." value="' + ABPT.esc(sp.get('inv_q') || '') + '" /></div>' +
               '<button type="button" class="btn-ghost fs-11" onclick="setInvFilter({inv_q:\'\'})">Reset</button>' +
             '</div>' +
             '<span class="page-count-pill">Showing ' + filteredInv.length + ' of ' + invoices.length + ' Invoices</span>' +
           '</div>' +
         '</div>' +
-        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th>Sales Person</th><th class="text-right">Sub Total (Excl. GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th>Status</th><th class="text-right">Action</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table class="crm-table"><thead><tr><th>PO No</th><th>Invoice Date</th><th>Invoice No</th><th>Case No</th><th>Cust Name</th><th>Sales Person</th><th class="text-right">Sub Total (Excl. GST)</th><th class="text-right">Total</th><th class="text-right">Balance Amount</th><th>Transporter Name</th><th>Tracking No</th><th>Status</th><th class="text-right">Action</th></tr></thead><tbody>' +
         (filteredInv.length ? filteredInv.map((inv) => {
           const bal = Math.max(0, Number(inv.grand_total) - Number(inv.paid_amount));
-          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.invoice_date)) + '</td><td><code>' + ABPT.esc(inv.invoice_no) + '</code></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td>' + ABPT.esc(CUST_ACCT_NAME) + '</td><td>' + ABPT.esc(fmtSalesPerson(inv.sales_person)) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right">' + pdfIconBtnHtml(inv.invoice_no || inv.id) + '</td></tr>';
-        }).join('') : '<tr><td colspan="11" class="text-muted" style="text-align:center;padding:28px;">No invoices match your search.</td></tr>') +
+          const trName = String(inv.transporter_name || '').trim();
+          const trNo = String(inv.tracking_no || '').trim();
+          return '<tr><td><code>' + ABPT.esc(inv.po_no || '-') + '</code></td><td class="fs-11" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDate(inv.invoice_date)) + '</td><td><code>' + ABPT.esc(inv.invoice_no) + '</code></td><td><code>' + ABPT.esc(inv.caseno || '-') + '</code></td><td>' + ABPT.esc(CUST_ACCT_NAME) + '</td><td>' + ABPT.esc(fmtSalesPerson(inv.sales_person)) + '</td><td class="text-right">' + ABPT.inr(inv.subtotal) + '</td><td class="text-right">' + ABPT.inr(inv.grand_total) + '</td><td class="text-right ' + (bal > 0 ? 'text-red' : 'text-green') + '">' + ABPT.inr(bal) + '</td><td>' + ABPT.esc(trName || '-') + '</td><td>' + (trNo ? '<code>' + ABPT.esc(trNo) + '</code>' : '-') + '</td><td><span class="jstatus-pill ' + invPill(inv.status) + '">' + ABPT.esc(inv.status) + '</span></td><td class="text-right">' + pdfIconBtnHtml(inv.invoice_no || inv.id) + '</td></tr>';
+        }).join('') : '<tr><td colspan="13" class="text-muted" style="text-align:center;padding:28px;">No invoices match your search.</td></tr>') +
         '</tbody></table></div>';
 
       const invInp = document.getElementById('invFilterSearch');

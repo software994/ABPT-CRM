@@ -150,6 +150,18 @@ function ensure_db(): PDO
         $pdo->exec("ALTER TABLE invoice_details ADD COLUMN item_desc TEXT AFTER item_name");
     }
 
+    foreach (['transporter_name' => "VARCHAR(200) DEFAULT '' AFTER caseno", 'tracking_no' => "VARCHAR(120) DEFAULT '' AFTER transporter_name"] as $invCol => $invColDef) {
+        $invColStmt = $pdo->query(
+            "SELECT COUNT(*) AS cnt FROM information_schema.columns
+             WHERE table_schema = DATABASE()
+               AND table_name = 'all_invoices'
+               AND column_name = " . $pdo->quote($invCol)
+        );
+        if ((int)($invColStmt->fetch()['cnt'] ?? 0) === 0) {
+            $pdo->exec("ALTER TABLE all_invoices ADD COLUMN `$invCol` $invColDef");
+        }
+    }
+
     seed_customer_portal_if_empty($pdo);
     $ready = true;
     return $pdo;
@@ -253,6 +265,8 @@ function init_schema(PDO $pdo): void
             sales_person VARCHAR(150) DEFAULT '',
             customer_po_no VARCHAR(80) DEFAULT '',
             caseno VARCHAR(40) DEFAULT '',
+            transporter_name VARCHAR(200) DEFAULT '',
+            tracking_no VARCHAR(120) DEFAULT '',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             created_by VARCHAR(150) DEFAULT 'system',
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -536,6 +550,46 @@ function sync_customer_from_mis(PDO $localPdo, int $acctId = 347): array
         }
     }
 
+    $shipMap = [];
+    if ($grouped) {
+        $invList = array_keys($grouped);
+        $ph = implode(',', array_fill(0, count($invList), '?'));
+        $shipStmt = $misPdo->prepare(
+            "SELECT TRIM(invoice_no) AS invoice_no,
+                    COALESCE(NULLIF(MAX(TRIM(transporter_name)), ''), NULLIF(MAX(TRIM(carrier_name)), ''), '') AS transporter_name,
+                    COALESCE(NULLIF(MAX(TRIM(tracking_no)), ''), '') AS tracking_no
+             FROM trading_shipments
+             WHERE TRIM(invoice_no) IN ($ph)
+             GROUP BY TRIM(invoice_no)"
+        );
+        $shipStmt->execute($invList);
+        foreach ($shipStmt->fetchAll() as $sr) {
+            $shipMap[(string)$sr['invoice_no']] = $sr;
+        }
+        $dispStmt = $misPdo->prepare(
+            "SELECT TRIM(invoice_no) AS invoice_no,
+                    COALESCE(NULLIF(MAX(TRIM(transporter_name)), ''), '') AS transporter_name,
+                    COALESCE(NULLIF(MAX(TRIM(tracking_no)), ''), '') AS tracking_no
+             FROM trading_dispatch_pdf_sync
+             WHERE TRIM(invoice_no) IN ($ph)
+             GROUP BY TRIM(invoice_no)"
+        );
+        $dispStmt->execute($invList);
+        foreach ($dispStmt->fetchAll() as $dr) {
+            $kInv = (string)$dr['invoice_no'];
+            if (!isset($shipMap[$kInv])) {
+                $shipMap[$kInv] = $dr;
+            } else {
+                if (trim((string)$shipMap[$kInv]['transporter_name']) === '') {
+                    $shipMap[$kInv]['transporter_name'] = $dr['transporter_name'];
+                }
+                if (trim((string)$shipMap[$kInv]['tracking_no']) === '') {
+                    $shipMap[$kInv]['tracking_no'] = $dr['tracking_no'];
+                }
+            }
+        }
+    }
+
     if (count($grouped) > 0) {
         $localPdo->prepare(
             "DELETE FROM invoice_details WHERE invoice_no IN (SELECT invoice_no FROM all_invoices WHERE LOWER(customer_name) = LOWER(?) OR created_by = ?)"
@@ -545,19 +599,22 @@ function sync_customer_from_mis(PDO $localPdo, int $acctId = 347): array
         )->execute([$acctName, $acctCode]);
 
         $insInv = $localPdo->prepare(
-            "INSERT INTO all_invoices (invoice_no, invoice_date, due_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, created_by, updated_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'mis_sync', 'mis_sync')"
+            "INSERT INTO all_invoices (invoice_no, invoice_date, due_date, invoice_status, customer_name, exchange_rate, so_no, invoice_subtotal, invoice_total, invoice_balance, sales_person, customer_po_no, caseno, transporter_name, tracking_no, created_by, updated_by)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'mis_sync', 'mis_sync')"
         );
         $insDet = $localPdo->prepare(
             "INSERT INTO invoice_details (invoice_no, item_code, item_name, hsn_code, qty, unit_price, gst_rate, line_total)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
         );
         foreach ($grouped as $inv) {
+            $sh = $shipMap[$inv['invoice_no']] ?? ['transporter_name' => '', 'tracking_no' => ''];
             $insInv->execute([
                 $inv['invoice_no'], $inv['invoice_date'], $inv['due_date'], $inv['invoice_status'],
                 $inv['customer_name'], $inv['exchange_rate'], $inv['so_no'], $inv['invoice_subtotal'],
                 $inv['invoice_total'], $inv['invoice_balance'], $inv['sales_person'],
                 $inv['customer_po_no'], $inv['caseno'],
+                trim((string)($sh['transporter_name'] ?? '')),
+                trim((string)($sh['tracking_no'] ?? '')),
             ]);
             foreach ($inv['lines'] as $ln) {
                 $insDet->execute([

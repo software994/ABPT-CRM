@@ -9,7 +9,7 @@
 
   /**
    * Prefixes a relative path with APP_BASE (leaves absolute http/https URLs unchanged).
-   * Used in: app.js (api, logout), index.php, pages/dashboard.php
+   * Used in: app.js (api, logout), index.php, dashboard/customer.php
    */
   function url(path) {
     if (!path) return BASE || '/';
@@ -20,7 +20,7 @@
 
   /**
    * Escapes special HTML characters to prevent XSS when inserting text into templates.
-   * Used in: app.js (loaderHtml, billingBarChartSvg, billingCardHtml), pages/*.php
+   * Used in: app.js (loaderHtml, billingBarChartSvg, billingCardHtml), dashboard/, invoices/, orders/, analytics/, user/
    */
   function esc(str) {
     return String(str === null || str === undefined ? '' : str)
@@ -30,7 +30,7 @@
 
   /**
    * Formats date strings (YYYY-MM-DD, YYYY-MM, DD-MM-YYYY) into "dd Mon yyyy" without dashes.
-   * Used in: app.js (billingBarChartSvg), pages/dashboard.php, pages/invoices.php, pages/orders.php, pages/profile.php
+   * Used in: app.js (billingBarChartSvg), dashboard/customer.php, invoices/all_invoices.php, orders/ongoing_orders.php, user/user_profile.php
    */
   function fmtDate(val) {
     var raw = String(val === null || val === undefined ? '' : val).trim();
@@ -54,7 +54,7 @@
 
   /**
    * Formats a datetime string into "dd Mon yyyy HH:mm".
-   * Used in: pages/dashboard.php, pages/profile.php
+   * Used in: dashboard/customer.php, user/user_profile.php
    */
   function fmtDateTime(val) {
     var raw = String(val === null || val === undefined ? '' : val).trim();
@@ -67,7 +67,7 @@
 
   /**
    * Formats a numeric amount into Indian Rupee format (e.g. ₹1,84,685).
-   * Used in: app.js (billingBarChartSvg), pages/dashboard.php, pages/invoices.php, pages/analytics.php
+   * Used in: app.js (billingBarChartSvg), dashboard/customer.php, invoices/all_invoices.php, analytics/analytics.php
    */
   function inr(n) {
     return '₹' + Math.round(Number(n || 0)).toLocaleString('en-IN');
@@ -75,7 +75,7 @@
 
   /**
    * Formats quantity as integer when whole, otherwise trimmed to 2 decimals.
-   * Used in: pages/dashboard.php, pages/orders.php, pages/analytics.php
+   * Used in: dashboard/customer.php, orders/ongoing_orders.php, analytics/analytics.php
    */
   function fmtQty(v) {
     var n = Number(v || 0);
@@ -84,7 +84,7 @@
 
   /**
    * Maps invoice status to its badge CSS class (Paid=green, Overdue=red, Partial=blue, Unpaid=yellow).
-   * Used in: pages/dashboard.php, pages/invoices.php
+   * Used in: dashboard/customer.php, invoices/all_invoices.php
    */
   function invPill(st) {
     var s = String(st || '').toLowerCase();
@@ -96,7 +96,7 @@
 
   /**
    * Strips phone numbers and numeric parentheses from sales_person so only the name is shown.
-   * Used in: pages/invoices.php
+   * Used in: invoices/all_invoices.php
    */
   function fmtSalesPerson(v) {
     return String(v || '').replace(/\s*\([^)]*\d+[^)]*\)/g, '').replace(/\s*\+?\d[\d\s\-]{7,}/g, '').trim() || '-';
@@ -134,7 +134,7 @@
 
   /**
    * Wraps the Industrial Gauge Loader SVG with an optional centered label.
-   * Used in: pages/invoices.php (PDF modal iframe loader)
+   * Used in: invoices/all_invoices.php (PDF modal iframe loader)
    */
   function loaderHtml(label, size) {
     return '<div class="abpt-inline-loader">' + gaugeLoaderSvg(size || 108) + (label ? '<div class="abpt-loader-label">' + esc(label) + '</div>' : '') + '</div>';
@@ -172,7 +172,7 @@
 
   /**
    * Shows a temporary toast notification message at the bottom center (auto-hides in 3s).
-   * Used in: app.js (toggleLayout), index.php, pages/*.php
+   * Used in: app.js (toggleLayout), index.php, dashboard/, invoices/, orders/, analytics/, user/
    */
   function toast(msg) {
     var box = document.getElementById('abptToastContainer');
@@ -191,7 +191,7 @@
 
   /**
    * Sends a JSON fetch request to a backend endpoint with optional global loader handling.
-   * Used in: app.js (toggleLayout, logout), include/footer.php, index.php, pages/*.php
+   * Used in: app.js (toggleLayout, logout), include/footer.php, index.php, dashboard/, invoices/, orders/, analytics/, user/
    */
   function api(path, options) {
     var opts = Object.assign({ cache: 'no-store' }, options || {});
@@ -221,7 +221,7 @@
 
   /**
    * Toggles between horizontal topbar and vertical sidebar layout via index_user.php?ajax=preferences.
-   * Used in: include/header.php, pages/profile.php
+   * Used in: include/header.php, user/user_profile.php
    */
   function toggleLayout(current) {
     var next = current === 'vertical' ? 'horizontal' : 'vertical';
@@ -238,7 +238,7 @@
 
   /**
    * Ends the active session via logout.php and redirects back to index.php (login page).
-   * Used in: include/header.php, pages/profile.php
+   * Used in: include/header.php, user/user_profile.php
    */
   function logout() {
     return api('/logout.php', {
@@ -315,7 +315,7 @@
 
   /**
    * Renders the complete Billing Analytics card with YoY / Quarterly / Monthly tabs and bar chart.
-   * Used in: pages/dashboard.php, pages/analytics.php
+   * Used in: dashboard/customer.php, analytics/analytics.php
    */
   function billingCardHtml(billing, mode, onSwitchFn) {
     var rows = mode === 'quarterly' ? (billing.quarterlyBilling || []) : (mode === 'monthly' ? (billing.monthlyBilling || []) : (billing.yearlyBilling || []));

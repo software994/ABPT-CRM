@@ -1,6 +1,7 @@
 <?php
 /*
- * pages/invoices.php — Invoices Tab (rendered inside index_user.php?page=invoices)
+ * invoices/all_invoices.php — Invoices Module Page
+ * Loaded by index_user.php?page=invoices&subpage=all_invoices
  * Features universal search, Transporter Name, Tracking No, Status badges, and backend-proxied PDF modal.
  */
 ?>
@@ -24,7 +25,7 @@
 
   /**
    * Closes the Invoice PDF preview modal.
-   * Used in: pages/invoices.php (close button onclick)
+   * Used in: invoices/all_invoices.php (close button onclick)
    */
   function closeInvoiceModal() {
     document.getElementById('custInvModal').classList.add('is-hidden');
@@ -32,7 +33,7 @@
 
   /**
    * Renders the compact red PDF action button for an invoice row.
-   * Used in: pages/invoices.php (renderInvoices)
+   * Used in: invoices/all_invoices.php (renderInvoices)
    */
   function pdfBtn(invNo) {
     return '<button type="button" class="pdf-icon-btn" title="Open Invoice PDF" onclick="openInvoice(' + ABPT.esc(JSON.stringify(invNo)) + ')">'
@@ -42,7 +43,7 @@
 
   /**
    * Checks PDF availability via index_user.php?ajax=invoice_detail and displays the proxied PDF iframe (or Invoice Not Found).
-   * Used in: pages/invoices.php (pdfBtn onclick)
+   * Used in: invoices/all_invoices.php (pdfBtn onclick)
    */
   function openInvoice(invNo) {
     ABPT.api('/index_user.php?ajax=invoice_detail', {
@@ -73,7 +74,7 @@
 
   /**
    * Filters and renders the Invoices table.
-   * Used in: pages/invoices.php (search input, Reset button, initial AJAX load)
+   * Used in: invoices/all_invoices.php (search input, Reset button, initial AJAX load)
    */
   function renderInvoices() {
     var q = invQuery.trim().toLowerCase();

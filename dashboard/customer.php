@@ -1,6 +1,7 @@
 <?php
 /*
- * pages/dashboard.php — Dashboard Tab (rendered inside index_user.php?page=dashboard)
+ * dashboard/customer.php — Dashboard for Role: 'customer'
+ * Matches new3/dashboard/<role>.php pattern.
  * Shows Welcome banner, 3 KPIs, Billing Analytics, Recent Invoices (5), Ongoing Orders, Latest Updates (6).
  */
 ?>
@@ -10,7 +11,7 @@
 
   /**
    * Switches the Dashboard Billing Analytics chart period ('yoy' | 'quarterly' | 'monthly').
-   * Used in: pages/dashboard.php (Billing Analytics tab buttons)
+   * Used in: dashboard/customer.php (Billing Analytics tab buttons)
    */
   function setDashPeriod(m) {
     billingMode = m;
@@ -19,7 +20,7 @@
 
   /**
    * Renders the Dashboard content into #custMainBody.
-   * Used in: pages/dashboard.php (setDashPeriod, initial AJAX load)
+   * Used in: dashboard/customer.php (setDashPeriod, initial AJAX load)
    */
   function renderDash() {
     if (!dashData) return;
@@ -64,19 +65,19 @@
         + '<div class="abpt-welcome-content"><div class="abpt-welcome-title">Welcome to ABPTOne Customer Portal</div><div class="abpt-welcome-sub">Track your orders, view invoices and get support &mdash; all in one place.</div></div>'
       + '</div>'
       + '<div class="grid-3 mb-12">'
-        + '<div class="kpi-tile kpi-tile-blue"><div class="kpi-tile-lbl">Total Invoices</div><div class="kpi-tile-val">' + (k.invoiceCount || 0) + ' <span class="fs-12 fw-600 text-muted">(' + ABPT.inr(k.totalBilled) + ')</span></div><a class="btn-ghost fs-11 kpi-link" href="' + ABPT.url('/index_user.php?page=invoices') + '">View Invoices &rarr;</a></div>'
-        + '<div class="kpi-tile kpi-tile-green"><div class="kpi-tile-lbl">Ongoing Orders</div><div class="kpi-tile-val kpi-val-green">' + (k.activeCasesCount || 0) + '</div><a class="btn-ghost fs-11 kpi-link" href="' + ABPT.url('/index_user.php?page=orders') + '">Track Orders &rarr;</a></div>'
-        + '<div class="kpi-tile kpi-tile-red"><div class="kpi-tile-lbl">Balance Payments</div><div class="kpi-tile-val text-red">' + ABPT.inr(k.balanceDue) + '</div><a class="btn-ghost fs-11 kpi-link" href="' + ABPT.url('/index_user.php?page=invoices') + '">View Invoices &rarr;</a></div>'
+        + '<div class="kpi-tile kpi-tile-blue"><div class="kpi-tile-lbl">Total Invoices</div><div class="kpi-tile-val">' + (k.invoiceCount || 0) + ' <span class="fs-12 fw-600 text-muted">(' + ABPT.inr(k.totalBilled) + ')</span></div><a class="btn-ghost fs-11 kpi-link" href="' + ABPT.url('/index_user.php?page=invoices&subpage=all_invoices') + '">View Invoices &rarr;</a></div>'
+        + '<div class="kpi-tile kpi-tile-green"><div class="kpi-tile-lbl">Ongoing Orders</div><div class="kpi-tile-val kpi-val-green">' + (k.activeCasesCount || 0) + '</div><a class="btn-ghost fs-11 kpi-link" href="' + ABPT.url('/index_user.php?page=orders&subpage=ongoing_orders') + '">Track Orders &rarr;</a></div>'
+        + '<div class="kpi-tile kpi-tile-red"><div class="kpi-tile-lbl">Balance Payments</div><div class="kpi-tile-val text-red">' + ABPT.inr(k.balanceDue) + '</div><a class="btn-ghost fs-11 kpi-link" href="' + ABPT.url('/index_user.php?page=invoices&subpage=all_invoices') + '">View Invoices &rarr;</a></div>'
       + '</div>'
       + '<div class="grid-2 mb-12 grid-start">'
         + ABPT.billingCardHtml(dashData.billing || {}, billingMode, 'setDashPeriod')
-        + '<div class="card"><div class="card-header"><h3 class="card-title">Recent Invoices</h3><a class="btn-ghost fs-11" href="' + ABPT.url('/index_user.php?page=invoices') + '">View All &rarr;</a></div>'
+        + '<div class="card"><div class="card-header"><h3 class="card-title">Recent Invoices</h3><a class="btn-ghost fs-11" href="' + ABPT.url('/index_user.php?page=invoices&subpage=all_invoices') + '">View All &rarr;</a></div>'
         + '<div class="table-wrap table-card-wrap"><table class="crm-table"><thead><tr><th>Invoice Date</th><th>Invoice No.</th><th>Case No.</th><th class="text-right">Amount (₹)</th><th>Due Date</th><th>Status</th></tr></thead><tbody>'
         + (invRows || '<tr><td colspan="6" class="text-muted table-empty-sm">No invoices yet.</td></tr>')
         + '</tbody></table></div></div>'
       + '</div>'
       + '<div class="grid-2">'
-        + '<div class="card"><div class="card-header"><h3 class="card-title">Ongoing Orders</h3><a class="btn-ghost fs-11" href="' + ABPT.url('/index_user.php?page=orders') + '">View All &rarr;</a></div>'
+        + '<div class="card"><div class="card-header"><h3 class="card-title">Ongoing Orders</h3><a class="btn-ghost fs-11" href="' + ABPT.url('/index_user.php?page=orders&subpage=ongoing_orders') + '">View All &rarr;</a></div>'
         + '<div class="table-wrap table-card-wrap"><table class="crm-table"><thead><tr><th>Case No.</th><th>PO No.</th><th>Item</th><th class="text-right">Qty</th><th>Expected Date</th></tr></thead><tbody>'
         + (ordRows || '<tr><td colspan="5" class="text-muted table-empty-sm">No ongoing orders yet.</td></tr>')
         + '</tbody></table></div></div>'

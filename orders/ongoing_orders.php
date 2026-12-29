@@ -1,6 +1,7 @@
 <?php
 /*
- * pages/orders.php — Ongoing Orders Tab (rendered inside index_user.php?page=orders)
+ * orders/ongoing_orders.php — Ongoing Orders Module Page
+ * Loaded by index_user.php?page=orders&subpage=ongoing_orders
  * Search-only toolbar with delivered/ordered Qty format and Expected Date.
  */
 ?>
@@ -10,7 +11,7 @@
 
   /**
    * Filters and renders the Ongoing Orders table.
-   * Used in: pages/orders.php (search input, Reset button, initial AJAX load)
+   * Used in: orders/ongoing_orders.php (search input, Reset button, initial AJAX load)
    */
   function renderOrders() {
     var q = ordQuery.trim().toLowerCase();

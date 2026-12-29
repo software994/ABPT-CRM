@@ -1,6 +1,7 @@
 <?php
 /*
- * pages/analytics.php — Analytics Tab (rendered inside index_user.php?page=analytics)
+ * analytics/analytics.php — Analytics Module Page
+ * Loaded by index_user.php?page=analytics&subpage=analytics
  * 2-column layout: Col 1 (Billing Analytics + FY Summary) | Col 2 (Most Ordered Items from invoice_details).
  */
 ?>
@@ -10,7 +11,7 @@
 
   /**
    * Switches the Analytics Billing chart period ('yoy' | 'quarterly' | 'monthly').
-   * Used in: pages/analytics.php (Billing Analytics tab buttons)
+   * Used in: analytics/analytics.php (Billing Analytics tab buttons)
    */
   function setAnalyticsPeriod(m) {
     analyticsPeriod = m;
@@ -19,7 +20,7 @@
 
   /**
    * Renders the 2-column Analytics view into #custMainBody.
-   * Used in: pages/analytics.php (setAnalyticsPeriod, initial AJAX load)
+   * Used in: analytics/analytics.php (setAnalyticsPeriod, initial AJAX load)
    */
   function renderAnalytics() {
     if (!analyticsData) return;

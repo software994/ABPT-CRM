@@ -197,15 +197,31 @@ function sort_updates_desc($a, $b)
     return strcmp($b['time'], $a['time']);
 }
 
+$session_user_role = strtolower(trim((string)(isset($customer['role']) ? $customer['role'] : 'customer')));
+
 /* ==========================================================================
- * PAGE ROUTER (matches new3/index_user.php switch($page) pattern)
+ * PAGE ROUTER (matches new3/index_user.php switch($page) / switch($subpage))
  * ========================================================================== */
-$page = isset($_GET['page']) ? strtolower(trim((string)$_GET['page'])) : 'dashboard';
+$page    = isset($_GET['page']) ? strtolower(trim((string)$_GET['page'])) : '';
+$subpage = isset($_GET['subpage']) ? strtolower(trim((string)$_GET['subpage'])) : '';
+
 if ($page === 'overview') {
     $page = 'dashboard';
 } elseif ($page === 'cases') {
     $page = 'orders';
+} elseif ($page === 'profile') {
+    $page = 'user';
+    $subpage = 'user_profile';
 }
+
+$activeTabMap = array(
+    'dashboard' => 'dashboard',
+    'invoices'  => 'invoices',
+    'orders'    => 'orders',
+    'analytics' => 'analytics',
+    'user'      => 'profile',
+);
+$activeTab = isset($activeTabMap[$page]) ? $activeTabMap[$page] : 'dashboard';
 
 $pageTitles = array(
     'dashboard' => 'Dashboard',
@@ -214,31 +230,63 @@ $pageTitles = array(
     'analytics' => 'Analytics',
     'profile'   => 'My Profile',
 );
-if (!isset($pageTitles[$page])) {
-    $page = 'dashboard';
-}
 
 require_once __DIR__ . '/include/header.php';
 require_once __DIR__ . '/include/footer.php';
 
-render_portal_header($session, $page, $pageTitles[$page]);
+render_portal_header($session, $activeTab, $pageTitles[$activeTab]);
 
 switch ($page) {
-    case 'invoices':
-        require __DIR__ . '/pages/invoices.php';
-        break;
-    case 'orders':
-        require __DIR__ . '/pages/orders.php';
-        break;
-    case 'analytics':
-        require __DIR__ . '/pages/analytics.php';
-        break;
-    case 'profile':
-        require __DIR__ . '/pages/profile.php';
-        break;
     case 'dashboard':
+        switch ($subpage) {
+            case 'customer':
+                require_once(__DIR__ . '/dashboard/customer.php');
+                break;
+
+            default:
+                require_once(__DIR__ . '/info/user_home.php');
+                break;
+        }
+        break;
+
+    case 'invoices':
+        switch ($subpage) {
+            case 'all_invoices':
+            default:
+                require_once(__DIR__ . '/invoices/all_invoices.php');
+                break;
+        }
+        break;
+
+    case 'orders':
+        switch ($subpage) {
+            case 'ongoing_orders':
+            default:
+                require_once(__DIR__ . '/orders/ongoing_orders.php');
+                break;
+        }
+        break;
+
+    case 'analytics':
+        switch ($subpage) {
+            case 'analytics':
+            default:
+                require_once(__DIR__ . '/analytics/analytics.php');
+                break;
+        }
+        break;
+
+    case 'user':
+        switch ($subpage) {
+            case 'user_profile':
+            default:
+                require_once(__DIR__ . '/user/user_profile.php');
+                break;
+        }
+        break;
+
     default:
-        require __DIR__ . '/pages/dashboard.php';
+        require_once(__DIR__ . '/info/user_home.php');
         break;
 }
 ?>

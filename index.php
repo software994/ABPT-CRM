@@ -82,7 +82,7 @@ $dbError = null;
 try {
     $ctx = get_auth_context();
     if (!empty($ctx['customer'])) {
-        header('Location: ' . app_url('/index_user.php?page=dashboard'));
+        header('Location: ' . app_url('/index_user.php'));
         exit;
     }
 } catch (Exception $e) {
@@ -597,7 +597,7 @@ render_html_head('ABPTOne Connect — Customer & Vendor Portal Login', 'login-bo
         }
         if (d.customer) {
           ABPT.toast('Welcome, ' + (d.customer.account_name || d.customer.acct_name) + ' (' + (d.customer.acct_code || d.customer.user_name) + ')');
-          window.location.href = ABPT.url('/index_user.php?page=dashboard');
+          window.location.href = ABPT.url('/index_user.php');
         }
       });
     }

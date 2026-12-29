@@ -137,12 +137,14 @@ function render_portal_header(array $session, $activePage, $pageTitle)
     $w1 = isset($words[1]) ? $words[1] : (isset($w0[1]) ? $w0[1] : 'U');
     $initials = strtoupper(substr($w0, 0, 1) . substr($w1, 0, 1));
 
-    $tabs = array(
-        'dashboard' => array('label' => 'Dashboard', 'icon' => 'dashboard', 'href' => '/index_user.php?page=dashboard'),
-        'invoices'  => array('label' => 'Invoices', 'icon' => 'file', 'href' => '/index_user.php?page=invoices'),
-        'orders'    => array('label' => 'Ongoing Orders', 'icon' => 'package', 'href' => '/index_user.php?page=orders'),
-        'analytics' => array('label' => 'Analytics', 'icon' => 'trending', 'href' => '/index_user.php?page=analytics'),
-    );
+    $session_user_role = strtolower(trim((string)(isset($customer['role']) ? $customer['role'] : 'customer')));
+    $header_tabs = array();
+    if ($session_user_role == 'customer') {
+        require_once(__DIR__ . '/header/customer.php');
+    } else {
+        require_once(__DIR__ . '/header/customer.php');
+    }
+    $tabs = $header_tabs;
 
     render_html_head('ABPTOne Connect — ' . $pageTitle);
 
@@ -171,7 +173,7 @@ function render_portal_header(array $session, $activePage, $pageTitle)
         <div class="ev-profile-meta-row"><span>Code</span><strong><?php echo e(isset($customer['acct_code']) ? $customer['acct_code'] : '-'); ?></strong></div>
       </div>
       <div class="ev-profile-right">
-        <a class="dropdown-item" href="<?php echo e(app_url('/index_user.php?page=profile')); ?>"><span>My Profile</span><?php echo icon_svg('contact', 13); ?></a>
+        <a class="dropdown-item" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>"><span>My Profile</span><?php echo icon_svg('contact', 13); ?></a>
         <button type="button" class="dropdown-item" onclick="ABPT.toggleLayout(CUST_LAYOUT)"><span><?php echo $isVertical ? 'Switch to Top Header' : 'Switch to Left Sidebar'; ?></span><?php echo icon_svg($isVertical ? 'columns' : 'rows', 13); ?></button>
         <button type="button" class="dropdown-item text-red fw-700 profile-signout-btn" onclick="ABPT.logout()"><span>Sign Out</span><span>&rarr;</span></button>
       </div>
@@ -191,7 +193,7 @@ function render_portal_header(array $session, $activePage, $pageTitle)
           <a class="ev-vnav-item<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(app_url($t['href'])); ?>"><?php echo icon_svg($t['icon'], 14); ?> <?php echo e($t['label']); ?></a>
         <?php endforeach; ?>
         <div class="ev-vnav-group">Account</div>
-        <a class="ev-vnav-item<?php echo $activePage === 'profile' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=profile')); ?>"><?php echo icon_svg('contact', 14); ?> My Profile</a>
+        <a class="ev-vnav-item<?php echo $activePage === 'profile' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>"><?php echo icon_svg('contact', 14); ?> My Profile</a>
         <button type="button" class="ev-vnav-item" onclick="ABPT.toggleLayout(CUST_LAYOUT)"><?php echo icon_svg('rows', 14); ?> Top Header Mode</button>
         <button type="button" class="ev-vnav-item" onclick="ABPT.logout()"><?php echo icon_svg('logout', 14); ?> Sign Out</button>
       </nav>
@@ -225,7 +227,7 @@ function render_portal_header(array $session, $activePage, $pageTitle)
       <?php foreach ($tabs as $key => $t): ?>
         <a class="ev-mobile-tab<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(app_url($t['href'])); ?>"><?php echo e($t['label']); ?></a>
       <?php endforeach; ?>
-      <a class="ev-mobile-tab<?php echo $activePage === 'profile' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=profile')); ?>">My Profile</a>
+      <a class="ev-mobile-tab<?php echo $activePage === 'profile' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>">My Profile</a>
     </nav>
 
     <main class="main-viewport">

@@ -1,6 +1,8 @@
 <?php
 /*
- * pages/profile.php — My Profile Tab (rendered inside index_user.php?page=profile)
+ * user/user_profile.php — User Profile Module Page
+ * Loaded by index_user.php?page=user&subpage=user_profile
+ * Matches new3/user/user_profile.php path.
  * Displays Organization Profile, User Preferences, Customer Sessions, and Customer Audit Log.
  */
 ?>

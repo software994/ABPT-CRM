@@ -1,16 +1,19 @@
 <?php
-require_once __DIR__ . '/connection.php';
+/*
+ * include/tables.php — Table Name Constants & Schema Guard (matches new3/include/tables.php)
+ * Change a table name here once and every query across the portal uses it.
+ */
 
-define('TBL_USERS', 'all_users');
-define('TBL_SESSIONS', 'customer_sessions');
-define('TBL_INVOICES', 'all_invoices');
-define('TBL_INVOICE_DETAILS', 'invoice_details');
-define('TBL_ORDERS', 'all_orders');
-define('TBL_LOGS', 'all_logs');
+define('tbl_users',           'all_users');
+define('tbl_sessions',        'customer_sessions');
+define('tbl_invoices',        'all_invoices');
+define('tbl_invoice_details', 'invoice_details');
+define('tbl_orders',          'all_orders');
+define('tbl_logs',            'all_logs');
 
 /**
  * Ensures required portal tables and columns exist once per request and returns the PDO instance.
- * Used in: db/connection.php (query_all, exec_run, table_columns)
+ * Used in: db.php (query_all, exec_run, table_columns)
  */
 function ensure_db()
 {
@@ -30,11 +33,11 @@ function ensure_db()
         init_schema($pdo);
     }
 
-    ensure_column($pdo, TBL_USERS, 'account_name', "VARCHAR(255) NOT NULL DEFAULT '' AFTER user_name");
-    ensure_column($pdo, TBL_INVOICES, 'due_date', "VARCHAR(20) DEFAULT '' AFTER invoice_date");
-    ensure_column($pdo, TBL_INVOICES, 'transporter_name', "VARCHAR(200) DEFAULT '' AFTER caseno");
-    ensure_column($pdo, TBL_INVOICES, 'tracking_no', "VARCHAR(120) DEFAULT '' AFTER transporter_name");
-    ensure_column($pdo, TBL_INVOICE_DETAILS, 'item_desc', 'TEXT AFTER item_name');
+    ensure_column($pdo, tbl_users, 'account_name', "VARCHAR(255) NOT NULL DEFAULT '' AFTER user_name");
+    ensure_column($pdo, tbl_invoices, 'due_date', "VARCHAR(20) DEFAULT '' AFTER invoice_date");
+    ensure_column($pdo, tbl_invoices, 'transporter_name', "VARCHAR(200) DEFAULT '' AFTER caseno");
+    ensure_column($pdo, tbl_invoices, 'tracking_no', "VARCHAR(120) DEFAULT '' AFTER transporter_name");
+    ensure_column($pdo, tbl_invoice_details, 'item_desc', 'TEXT AFTER item_name');
 
     $ready = true;
     return $pdo;
@@ -42,7 +45,7 @@ function ensure_db()
 
 /**
  * Adds a column to $table if it does not already exist in the current database.
- * Used in: db/tables.php (ensure_db)
+ * Used in: include/tables.php (ensure_db)
  */
 function ensure_column(PDO $pdo, $table, $column, $definition)
 {
@@ -50,7 +53,7 @@ function ensure_column(PDO $pdo, $table, $column, $definition)
         "SELECT COUNT(*) AS cnt FROM information_schema.columns
          WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?"
     );
-    $stmt->execute([$table, $column]);
+    $stmt->execute(array($table, $column));
     $row = $stmt->fetch();
     if ((isset($row['cnt']) ? (int)$row['cnt'] : 0) === 0) {
         $pdo->exec("ALTER TABLE `$table` ADD COLUMN `$column` $definition");
@@ -59,12 +62,12 @@ function ensure_column(PDO $pdo, $table, $column, $definition)
 
 /**
  * Creates all core portal tables if missing (all_users, customer_sessions, all_invoices, invoice_details, all_orders, all_logs).
- * Used in: db/tables.php (ensure_db)
+ * Used in: include/tables.php (ensure_db)
  */
 function init_schema(PDO $pdo)
 {
-    $ddl = [
-        "CREATE TABLE IF NOT EXISTS " . TBL_USERS . " (
+    $ddl = array(
+        "CREATE TABLE IF NOT EXISTS " . tbl_users . " (
             user_id INT AUTO_INCREMENT PRIMARY KEY,
             user_name VARCHAR(190) NOT NULL UNIQUE,
             account_name VARCHAR(255) NOT NULL DEFAULT '',
@@ -79,7 +82,7 @@ function init_schema(PDO $pdo)
             KEY idx_all_users_org (org_id, role, user_status)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
-        "CREATE TABLE IF NOT EXISTS " . TBL_SESSIONS . " (
+        "CREATE TABLE IF NOT EXISTS " . tbl_sessions . " (
             id INT AUTO_INCREMENT PRIMARY KEY,
             org_id INT NOT NULL DEFAULT 1,
             customer_id INT NOT NULL,
@@ -92,7 +95,7 @@ function init_schema(PDO $pdo)
             KEY idx_cs_cust (customer_id, is_active, id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
-        "CREATE TABLE IF NOT EXISTS " . TBL_INVOICES . " (
+        "CREATE TABLE IF NOT EXISTS " . tbl_invoices . " (
             invoice_no VARCHAR(64) NOT NULL PRIMARY KEY,
             invoice_date VARCHAR(20) NOT NULL,
             due_date VARCHAR(20) DEFAULT '',
@@ -116,7 +119,7 @@ function init_schema(PDO $pdo)
             KEY idx_all_inv_case (caseno)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
-        "CREATE TABLE IF NOT EXISTS " . TBL_INVOICE_DETAILS . " (
+        "CREATE TABLE IF NOT EXISTS " . tbl_invoice_details . " (
             id INT AUTO_INCREMENT PRIMARY KEY,
             invoice_no VARCHAR(64) NOT NULL,
             item_name VARCHAR(255) NOT NULL,
@@ -128,7 +131,7 @@ function init_schema(PDO $pdo)
             KEY idx_id_item (item_name)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
-        "CREATE TABLE IF NOT EXISTS " . TBL_ORDERS . " (
+        "CREATE TABLE IF NOT EXISTS " . tbl_orders . " (
             order_id INT AUTO_INCREMENT PRIMARY KEY,
             order_no VARCHAR(64) NOT NULL,
             org_id INT NOT NULL DEFAULT 1,
@@ -158,7 +161,7 @@ function init_schema(PDO $pdo)
             KEY idx_all_orders_po (customer_po_no)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
 
-        "CREATE TABLE IF NOT EXISTS " . TBL_LOGS . " (
+        "CREATE TABLE IF NOT EXISTS " . tbl_logs . " (
             id INT AUTO_INCREMENT PRIMARY KEY,
             user_id INT DEFAULT NULL,
             org_id INT NOT NULL DEFAULT 1,
@@ -170,7 +173,7 @@ function init_schema(PDO $pdo)
             created_by VARCHAR(150) DEFAULT 'system',
             KEY idx_all_logs_user (org_id, user_id, id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
-    ];
+    );
     foreach ($ddl as $sql) {
         $pdo->exec($sql);
     }

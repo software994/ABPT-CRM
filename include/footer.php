@@ -1,24 +1,32 @@
 <?php
-/**
- * Outputs the global toast container, floating Help chat widget (with ABPT_HELP JS), and closing </body></html> tags.
- * Used in: pages/login.php, pages/customer/components/layout.php
+/*
+ * include/footer.php — Shared Closing Shell, Toast Container, and Global Help Chat Widget
+ * Matches new3/include/footer.php style. All CSS lives strictly in assets/css/app.css.
  */
-function render_footer($contactHint = '')
+
+/**
+ * Outputs the portal shell closing tags (when $inShell is true), toast container, global Help chat widget, and </body></html>.
+ * Used in: index.php, index_user.php
+ */
+function render_footer($contactHint = '', $inShell = false)
 {
+    if ($inShell) {
+        echo "    </main>\n  </div>\n</div>\n";
+    }
     ?>
 <div id="abptToastContainer" class="toast-container" aria-live="polite"></div>
 
 <div id="abptGlobalHelpWrap" class="abpt-help-wrap">
   <div id="abptGlobalHelpWin" class="abpt-help-win" role="dialog" aria-label="ABPTOne Connect Help">
     <div class="abpt-help-head">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <span style="width:9px;height:9px;border-radius:50%;background:#34d399;display:inline-block;"></span>
+      <div class="help-head-left">
+        <span class="help-online-dot"></span>
         <div>
-          <div style="font-size:13px;font-weight:700;line-height:1.2;">ABPTOne Connect Help</div>
-          <div style="font-size:10.5px;color:#C2C6D4;">Portal Assistance &amp; Admin Support</div>
+          <div class="help-head-title">ABPTOne Connect Help</div>
+          <div class="help-head-sub">Portal Assistance &amp; Admin Support</div>
         </div>
       </div>
-      <button type="button" onclick="ABPT_HELP.toggle(false)" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;" aria-label="Close help">&times;</button>
+      <button type="button" class="help-close-btn" onclick="ABPT_HELP.toggle(false)" aria-label="Close help">&times;</button>
     </div>
     <div id="abptGlobalHelpMsgs" class="abpt-help-msgs">
       <div class="abpt-hb bot">Hi! Need help with orders, invoices, or account access? Ask a question below or contact your System Administrator.</div>
@@ -40,39 +48,41 @@ function render_footer($contactHint = '')
 </div>
 <script>
   window.ABPT_HELP = {
-    contact: <?= json_encode($contactHint) ?>,
-    toggle(force) {
-      const win = document.getElementById('abptGlobalHelpWin');
-      const open = typeof force === 'boolean' ? force : !win.classList.contains('open');
+    contact: <?php echo json_encode($contactHint); ?>,
+    toggle: function (force) {
+      var win = document.getElementById('abptGlobalHelpWin');
+      var open = typeof force === 'boolean' ? force : !win.classList.contains('open');
       win.classList.toggle('open', open);
-      if (open) setTimeout(() => document.getElementById('abptGlobalHelpInput').focus(), 40);
+      if (open) setTimeout(function () { document.getElementById('abptGlobalHelpInput').focus(); }, 40);
     },
-    append(text, isUser) {
-      const box = document.getElementById('abptGlobalHelpMsgs');
-      const div = document.createElement('div');
+    append: function (text, isUser) {
+      var box = document.getElementById('abptGlobalHelpMsgs');
+      var div = document.createElement('div');
       div.className = 'abpt-hb ' + (isUser ? 'usr' : 'bot');
       div.textContent = text;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     },
-    async send(msg) {
-      this.append(msg, true);
-      const emailInp = document.getElementById('login-email');
-      const contact = (emailInp && emailInp.value.trim()) ? emailInp.value.trim() : (this.contact || 'Portal User');
-      const d = await ABPT.api('/api/auth', {
+    send: function (msg) {
+      var self = this;
+      self.append(msg, true);
+      var emailInp = document.getElementById('login-email');
+      var contact = (emailInp && emailInp.value.trim()) ? emailInp.value.trim() : (self.contact || 'Portal User');
+      return ABPT.api('/chk_login.php', {
         method: 'POST',
         silent: true,
-        body: { action: 'help_chat', message: msg, contact },
+        body: { action: 'help_chat', message: msg, contact: contact }
+      }).then(function (d) {
+        self.append(d.reply || 'Thanks! Please contact your System Administrator for further assistance.', false);
       });
-      this.append(d.reply || 'Thanks! Please contact your System Administrator for further assistance.', false);
     },
-    async submit(e) {
+    submit: function (e) {
       e.preventDefault();
-      const inp = document.getElementById('abptGlobalHelpInput');
-      const v = inp.value.trim();
+      var inp = document.getElementById('abptGlobalHelpInput');
+      var v = inp.value.trim();
       if (!v) return;
       inp.value = '';
-      await this.send(v);
+      this.send(v);
     }
   };
 </script>

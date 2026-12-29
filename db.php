@@ -1,10 +1,16 @@
 <?php
+/*
+ * db.php — Single Database Connection (PDO), .env Loader, and Common Helpers
+ * Compatible with PHP 5.4+ and PHP 8.x.
+ * Keep this file in the project root (matches new3/db.php style).
+ */
+
 if (!defined('ABPT_ENV_LOADED')) {
     define('ABPT_ENV_LOADED', true);
     date_default_timezone_set('Asia/Kolkata');
 
     // Load .env from project root if present
-    $envPath = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
+    $envPath = __DIR__ . DIRECTORY_SEPARATOR . '.env';
     if (is_file($envPath) && is_readable($envPath)) {
         $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         if (is_array($lines)) {
@@ -30,9 +36,9 @@ if (!defined('ABPT_ENV_LOADED')) {
         }
     }
 
-    // Subdirectory-safe APP_BASE (e.g. '/connect' or '/abpt-crm' when deployed inside public_html/)
-    $realProj = realpath(dirname(__DIR__));
-    $projRoot = str_replace('\\', '/', $realProj ? $realProj : dirname(__DIR__));
+    // Subdirectory-safe APP_BASE (e.g. '/connect' or '/abpt-crm' inside public_html/)
+    $realProj = realpath(__DIR__);
+    $projRoot = str_replace('\\', '/', $realProj ? $realProj : __DIR__);
     $docRootRaw = isset($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : '';
     $realDoc = $docRootRaw !== '' ? realpath($docRootRaw) : false;
     $docRoot = str_replace('\\', '/', $realDoc ? $realDoc : '');
@@ -41,8 +47,9 @@ if (!defined('ABPT_ENV_LOADED')) {
         $appBase = substr($projRoot, strlen($docRoot));
     } else {
         $scriptName = str_replace('\\', '/', isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '');
-        if (strlen($scriptName) >= 10 && substr($scriptName, -10) === '/index.php') {
-            $appBase = substr($scriptName, 0, -10);
+        $baseFile = basename($scriptName);
+        if (in_array($baseFile, array('index.php', 'index_user.php', 'chk_login.php', 'logout.php'), true)) {
+            $appBase = dirname($scriptName);
         }
     }
     if ($appBase === '/' || $appBase === '.' || $appBase === '\\') {
@@ -51,9 +58,11 @@ if (!defined('ABPT_ENV_LOADED')) {
     define('APP_BASE', rtrim($appBase, '/'));
 }
 
+require_once __DIR__ . '/include/tables.php';
+
 /**
  * PHP 5.4+ safe timing-constant string comparison polyfill.
- * Used in: db/connection.php (verify_password_abpt)
+ * Used in: db.php (verify_password_abpt)
  */
 function abpt_hash_equals($known, $user)
 {
@@ -75,7 +84,7 @@ function abpt_hash_equals($known, $user)
 
 /**
  * PHP 5.4+ safe random hex token generator.
- * Used in: db/sessions.php (sessions_create)
+ * Used in: include/queries.php (sessions_create)
  */
 function abpt_random_hex($bytes = 24)
 {
@@ -90,7 +99,7 @@ function abpt_random_hex($bytes = 24)
 
 /**
  * Reads an environment variable from $_ENV / getenv(), falling back to $default.
- * Used in: db/connection.php (db_config)
+ * Used in: db.php (db_config)
  */
 function app_env($key, $default = '')
 {
@@ -100,7 +109,7 @@ function app_env($key, $default = '')
 
 /**
  * Builds a subdirectory-safe URL prefixed with APP_BASE.
- * Used in: index.php, api/customer/invoices.php, includes/header.php, pages/login.php, pages/customer/components/layout.php
+ * Used in: index.php, chk_login.php, logout.php, index_user.php, include/session.php, include/header.php
  */
 function app_url($path = '/')
 {
@@ -112,7 +121,7 @@ function app_url($path = '/')
 
 /**
  * Escapes a value for safe HTML output (UTF-8, ENT_QUOTES).
- * Used in: index.php, includes/header.php, pages/login.php, pages/customer/components/layout.php
+ * Used in: index.php, include/header.php, include/footer.php
  */
 function e($val)
 {
@@ -121,7 +130,7 @@ function e($val)
 
 /**
  * Sends a JSON response with HTTP status and no-cache headers, then exits.
- * Used in: index.php, api/auth.php, includes/auth.php (json_ok, json_err)
+ * Used in: index.php, chk_login.php, index_user.php, include/session.php (json_ok, json_err)
  */
 function json_out(array $data, $status = 200)
 {
@@ -134,22 +143,22 @@ function json_out(array $data, $status = 200)
 
 /**
  * Returns MySQL connection settings resolved from .env.
- * Used in: db/connection.php (get_pdo)
+ * Used in: db.php (get_pdo)
  */
 function db_config()
 {
-    return [
+    return array(
         'host' => app_env('DB_HOST', 'localhost'),
         'port' => (int)app_env('DB_PORT', '3306'),
         'database' => app_env('DB_NAME', 'rahulrsk_abptone'),
         'user' => app_env('DB_USER', ''),
         'password' => app_env('DB_PASS', ''),
-    ];
+    );
 }
 
 /**
  * Converts a database Exception into a user-friendly code, message, and hint.
- * Used in: api/auth.php, pages/login.php
+ * Used in: index.php, chk_login.php
  */
 function format_db_error(Exception $e)
 {
@@ -163,12 +172,12 @@ function format_db_error(Exception $e)
     } elseif (stripos($msg, '1049') !== false || stripos($msg, 'Unknown database') !== false) {
         $hint = 'Database does not exist. Verify DB_NAME in .env.';
     }
-    return ['code' => $code ? $code : 'DB_ERROR', 'message' => $msg, 'hint' => $hint];
+    return array('code' => $code ? $code : 'DB_ERROR', 'message' => $msg, 'hint' => $hint);
 }
 
 /**
  * Returns the shared singleton PDO connection to the portal MySQL database.
- * Used in: db/tables.php (ensure_db)
+ * Used in: include/tables.php (ensure_db)
  */
 function get_pdo()
 {
@@ -181,19 +190,19 @@ function get_pdo()
         throw new RuntimeException('MySQL credentials are not configured (missing DB_USER in .env).');
     }
     $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $cfg['host'], $cfg['port'], $cfg['database']);
-    $pdo = new PDO($dsn, $cfg['user'], $cfg['password'], [
+    $pdo = new PDO($dsn, $cfg['user'], $cfg['password'], array(
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         PDO::ATTR_EMULATE_PREPARES => true,
         PDO::ATTR_TIMEOUT => 10,
         PDO::MYSQL_ATTR_FOUND_ROWS => true,
-    ]);
+    ));
     return $pdo;
 }
 
 /**
  * Binds positional params with proper PDO types (int/bool -> PARAM_INT, null -> PARAM_NULL) and executes.
- * Used in: db/connection.php (query_all, exec_run)
+ * Used in: db.php (query_all, exec_run)
  */
 function db_bind_execute(PDOStatement $stmt, array $params)
 {
@@ -206,9 +215,9 @@ function db_bind_execute(PDOStatement $stmt, array $params)
 
 /**
  * Runs a parameterized SELECT query and returns all matching rows.
- * Used in: db/connection.php (query_one), db/invoices.php, db/invoice_details.php, db/logs.php, db/orders.php, db/sessions.php
+ * Used in: db.php (query_one), include/queries.php
  */
-function query_all($sql, array $params = [])
+function query_all($sql, array $params = array())
 {
     $stmt = ensure_db()->prepare($sql);
     db_bind_execute($stmt, $params);
@@ -217,9 +226,9 @@ function query_all($sql, array $params = [])
 
 /**
  * Runs a parameterized SELECT query and returns the first row or null.
- * Used in: db/invoices.php, db/sessions.php, db/users.php
+ * Used in: include/queries.php
  */
-function query_one($sql, array $params = [])
+function query_one($sql, array $params = array())
 {
     $rows = query_all($sql, $params);
     return isset($rows[0]) ? $rows[0] : null;
@@ -227,25 +236,25 @@ function query_one($sql, array $params = [])
 
 /**
  * Runs a parameterized INSERT/UPDATE/DELETE and returns insertId and affectedRows.
- * Used in: db/logs.php, db/sessions.php
+ * Used in: include/queries.php
  */
-function exec_run($sql, array $params = [])
+function exec_run($sql, array $params = array())
 {
     $pdo = ensure_db();
     $stmt = $pdo->prepare($sql);
     db_bind_execute($stmt, $params);
-    return ['insertId' => (int)$pdo->lastInsertId(), 'affectedRows' => (int)$stmt->rowCount()];
+    return array('insertId' => (int)$pdo->lastInsertId(), 'affectedRows' => (int)$stmt->rowCount());
 }
 
 /**
  * Lists and caches column names of $table as lowercase => actual field name.
- * Used in: db/invoice_details.php, db/orders.php
+ * Used in: include/queries.php
  */
 function table_columns($table)
 {
-    static $cache = [];
+    static $cache = array();
     if (!isset($cache[$table])) {
-        $map = [];
+        $map = array();
         foreach (ensure_db()->query("SHOW COLUMNS FROM `$table`")->fetchAll() as $row) {
             $f = isset($row['Field']) ? (string)$row['Field'] : '';
             if ($f !== '') {
@@ -258,8 +267,8 @@ function table_columns($table)
 }
 
 /**
- * Verifies a plaintext password against bcrypt/argon2, SHA-256 hex, or plain stored value (PHP 5.4 compatible).
- * Used in: api/auth.php
+ * Verifies a plaintext password against bcrypt/argon2, SHA-256 hex, or plain stored value (PHP 5.4 safe).
+ * Used in: chk_login.php
  */
 function verify_password_abpt($password, $stored)
 {

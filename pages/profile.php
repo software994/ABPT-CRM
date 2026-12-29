@@ -1,28 +1,32 @@
 <?php
-require_once __DIR__ . '/components/layout.php';
-
-$ctx = require_customer_page();
-render_customer_start($ctx, 'profile', 'My Profile');
+/*
+ * pages/profile.php — My Profile Tab (rendered inside index_user.php?page=profile)
+ * Displays Organization Profile, User Preferences, Customer Sessions, and Customer Audit Log.
+ */
 ?>
 <script>
-  ABPT.api('/api/customer/profile', { silent: true }).then((d) => {
+  ABPT.api('/index_user.php?ajax=profile', { silent: true }).then(function (d) {
     if (!d.ok) return ABPT.toast(d.error || 'Failed to load profile');
-    const c = d.customer || {};
-    const sessions = d.sessions || [];
-    const logs = d.auditLogs || [];
+    var c = d.customer || {};
+    var sessions = d.sessions || [];
+    var logs = d.auditLogs || [];
 
-    const sessRows = sessions.map((s) => '<tr>'
-      + '<td style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDateTime(s.login_at)) + '</td>'
-      + '<td style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDateTime(s.last_seen_at)) + '</td>'
-      + '<td><code>' + ABPT.esc(s.ip_address) + '</code></td>'
-      + '<td><span class="jstatus-pill ' + (Number(s.is_active) ? 'pill-cyan' : 'pill-gray') + '">' + (Number(s.is_active) ? 'Active' : 'Ended') + '</span></td></tr>').join('');
+    var sessRows = sessions.map(function (s) {
+      return '<tr>'
+        + '<td class="cell-nowrap">' + ABPT.esc(ABPT.fmtDateTime(s.login_at)) + '</td>'
+        + '<td class="cell-nowrap">' + ABPT.esc(ABPT.fmtDateTime(s.last_seen_at)) + '</td>'
+        + '<td><code>' + ABPT.esc(s.ip_address) + '</code></td>'
+        + '<td><span class="jstatus-pill ' + (Number(s.is_active) ? 'pill-cyan' : 'pill-gray') + '">' + (Number(s.is_active) ? 'Active' : 'Ended') + '</span></td></tr>';
+    }).join('');
 
-    const logRows = logs.map((l) => '<tr>'
-      + '<td class="text-muted" style="white-space:nowrap;">' + ABPT.esc(ABPT.fmtDateTime(l.created_at)) + '</td>'
-      + '<td><span class="jstatus-pill pill-info">' + ABPT.esc(l.module) + '</span></td>'
-      + '<td>' + ABPT.esc(l.action) + '</td>'
-      + '<td class="text-muted">' + ABPT.esc(l.desc || '-') + '</td>'
-      + '<td><code>' + ABPT.esc(l.ip_address) + '</code></td></tr>').join('');
+    var logRows = logs.map(function (l) {
+      return '<tr>'
+        + '<td class="text-muted cell-nowrap">' + ABPT.esc(ABPT.fmtDateTime(l.created_at)) + '</td>'
+        + '<td><span class="jstatus-pill pill-info">' + ABPT.esc(l.module) + '</span></td>'
+        + '<td>' + ABPT.esc(l.action) + '</td>'
+        + '<td class="text-muted">' + ABPT.esc(l.desc || '-') + '</td>'
+        + '<td><code>' + ABPT.esc(l.ip_address) + '</code></td></tr>';
+    }).join('');
 
     document.getElementById('custMainBody').innerHTML =
       '<div class="grid-2 mb-12">'
@@ -45,14 +49,13 @@ render_customer_start($ctx, 'profile', 'My Profile');
       + '</div>'
       + '<div class="grid-2">'
         + '<div class="card"><div class="card-header"><h3 class="card-title">Customer Sessions</h3><span class="jstatus-pill pill-info">' + sessions.length + ' Recorded</span></div>'
-        + '<div class="table-wrap" style="box-shadow:none;max-height:300px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Login Time</th><th>Last Seen</th><th>IP Address</th><th>Status</th></tr></thead><tbody>'
-        + (sessRows || '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:18px;">No sessions logged yet.</td></tr>')
+        + '<div class="table-wrap table-card-wrap table-scroll-md"><table class="crm-table"><thead><tr><th>Login Time</th><th>Last Seen</th><th>IP Address</th><th>Status</th></tr></thead><tbody>'
+        + (sessRows || '<tr><td colspan="4" class="text-muted table-empty-sm">No sessions logged yet.</td></tr>')
         + '</tbody></table></div></div>'
         + '<div class="card"><div class="card-header"><h3 class="card-title">Customer Audit Log</h3><span class="jstatus-pill pill-navy">' + logs.length + ' Events</span></div>'
-        + '<div class="table-wrap" style="box-shadow:none;max-height:300px;overflow-y:auto;"><table class="crm-table"><thead><tr><th>Date &amp; Time</th><th>Module</th><th>Action</th><th>Details</th><th>IP</th></tr></thead><tbody>'
-        + (logRows || '<tr><td colspan="5" class="text-muted" style="text-align:center;padding:18px;">No audit events recorded yet.</td></tr>')
+        + '<div class="table-wrap table-card-wrap table-scroll-md"><table class="crm-table"><thead><tr><th>Date &amp; Time</th><th>Module</th><th>Action</th><th>Details</th><th>IP</th></tr></thead><tbody>'
+        + (logRows || '<tr><td colspan="5" class="text-muted table-empty-sm">No audit events recorded yet.</td></tr>')
         + '</tbody></table></div></div>'
       + '</div>';
   });
 </script>
-<?php render_customer_end($ctx); ?>

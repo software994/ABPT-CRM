@@ -1,10 +1,15 @@
 <?php
-require_once dirname(__DIR__) . '/includes/auth.php';
+/*
+ * chk_login.php — Handles Login, Forgot Password, and Help Chat Requests
+ * Matches new3/chk_login.php role.
+ */
+
+require_once __DIR__ . '/include/session.php';
 
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $ctx = get_auth_context();
-        json_ok(['customer' => $ctx['customer'], 'org' => $ctx['org']]);
+        json_ok(array('customer' => $ctx['customer'], 'org' => $ctx['org']));
     }
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -12,7 +17,15 @@ try {
     }
 
     $body = read_json_body();
-    $action = isset($body['action']) ? (string)$body['action'] : '';
+    if (empty($body) && !empty($_POST)) {
+        $body = $_POST;
+    }
+    $action = isset($body['action']) ? (string)$body['action'] : 'login';
+
+    if ($action === 'logout') {
+        require __DIR__ . '/logout.php';
+        exit;
+    }
 
     if ($action === 'login') {
         $user = trim(isset($body['email']) ? (string)$body['email'] : '');
@@ -34,27 +47,14 @@ try {
             logs_add($oid, (int)$row['user_id'], $row['user_name'], 'Auth', 'Failed Login Attempt', 'User', $row['user_name'], 'Invalid password');
             json_err('Invalid username/email or password.', 401);
         }
-        if (!in_array(strtolower(trim((string)$row['user_status'])), ['active', '1', 'yes', 'enabled'], true)) {
+        if (!in_array(strtolower(trim((string)$row['user_status'])), array('active', '1', 'yes', 'enabled'), true)) {
             json_err('Customer portal access is disabled.', 403);
         }
 
         $token = sessions_create($oid, (int)$row['user_id']);
         set_session_cookie($token);
         logs_add($oid, (int)$row['user_id'], $row['user_name'], 'Auth', 'Customer Login', 'Session', $row['user_name'], 'Signed into ABPTOne Connect');
-        json_ok(['customer' => build_customer_profile($row), 'org' => get_seller_org(), 'user_type' => 'customer']);
-    }
-
-    if ($action === 'logout') {
-        $ctx = get_auth_context();
-        if (!empty($ctx['token'])) {
-            sessions_end_by_token($ctx['token']);
-        }
-        if (!empty($ctx['customer'])) {
-            $c = $ctx['customer'];
-            logs_add((int)$c['org_id'], (int)$c['user_id'], $c['user_name'], 'Auth', 'Customer Logout', 'Session', $c['user_name'], 'Signed out of portal');
-        }
-        clear_session_cookie();
-        json_ok();
+        json_ok(array('customer' => build_customer_profile($row), 'org' => get_seller_org(), 'user_type' => 'customer'));
     }
 
     if ($action === 'forgot_password') {
@@ -70,7 +70,7 @@ try {
             }
         } catch (Exception $ignored) {
         }
-        json_ok(['message' => 'Your password reset request has been logged. Please contact your System Administrator if you need immediate credentials assistance.']);
+        json_ok(array('message' => 'Your password reset request has been logged. Please contact your System Administrator if you need immediate credentials assistance.'));
     }
 
     if ($action === 'help_chat') {
@@ -95,11 +95,11 @@ try {
         } else {
             $reply = 'Thanks for reaching out! Your message has been logged. For urgent access or account queries, please contact your System Administrator.';
         }
-        json_ok(['reply' => $reply]);
+        json_ok(array('reply' => $reply));
     }
 
     json_err('Unknown auth action');
 } catch (Exception $e) {
     $info = format_db_error($e);
-    json_out(['ok' => false, 'error' => $info['message'], 'db_code' => $info['code'], 'db_hint' => $info['hint']], 500);
+    json_out(array('ok' => false, 'error' => $info['message'], 'db_code' => $info['code'], 'db_hint' => $info['hint']), 500);
 }

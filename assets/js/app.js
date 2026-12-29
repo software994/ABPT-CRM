@@ -4,6 +4,10 @@
   let loaderDepth = 0;
   let gaugeSeq = 0;
 
+  /**
+   * Prefixes a relative path with APP_BASE (leaves absolute http/https URLs unchanged).
+   * Used in: app.js (api, logout), login.php, dashboard.php, charts.php
+   */
   function url(path) {
     if (!path) return BASE || '/';
     if (/^https?:\/\//i.test(path)) return path;
@@ -11,12 +15,20 @@
     return BASE + (path.startsWith('/') ? path : '/' + path);
   }
 
+  /**
+   * Escapes special HTML characters to prevent XSS when inserting text into templates.
+   * Used in: app.js (loaderHtml), charts.php, dashboard.php, invoices.php, orders.php, analytics.php, profile.php
+   */
   function esc(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  /**
+   * Formats date strings (YYYY-MM-DD, YYYY-MM, DD-MM-YYYY) into "dd Mon yyyy" without dashes.
+   * Used in: charts.php, dashboard.php, invoices.php, orders.php, profile.php
+   */
   function fmtDate(val) {
     const raw = String(val ?? '').trim();
     if (!raw || raw === '-' || raw.startsWith('0000-00-00') || raw === '00-00-0000') return '-';
@@ -30,6 +42,10 @@
     return dMon ? (dMon[1].padStart(2, '0') + ' ' + dMon[2] + ' ' + dMon[3]) : raw;
   }
 
+  /**
+   * Formats a datetime string into "dd Mon yyyy HH:mm".
+   * Used in: dashboard.php, profile.php
+   */
   function fmtDateTime(val) {
     const raw = String(val ?? '').trim();
     if (!raw || raw === '-') return '-';
@@ -39,15 +55,27 @@
     return m[4] ? (d + ' ' + m[4]) : d;
   }
 
+  /**
+   * Formats a numeric amount into Indian Rupee format (e.g. ₹1,84,685).
+   * Used in: charts.php, dashboard.php, invoices.php, analytics.php
+   */
   function inr(n) {
     return '₹' + Math.round(Number(n || 0)).toLocaleString('en-IN');
   }
 
+  /**
+   * Formats quantity as integer when whole, otherwise trimmed to 2 decimals.
+   * Used in: dashboard.php, orders.php, analytics.php
+   */
   function fmtQty(v) {
     const n = Number(v || 0);
     return Number.isInteger(n) ? String(n) : String(parseFloat(n.toFixed(2)));
   }
 
+  /**
+   * Maps invoice status to its badge CSS class (Paid=green, Overdue=red, Partial=blue, Unpaid=yellow).
+   * Used in: dashboard.php, invoices.php
+   */
   function invPill(st) {
     const s = String(st || '').toLowerCase();
     if (s === 'paid' || s === 'closed') return 'pill-cyan';
@@ -56,10 +84,18 @@
     return 'pill-amber';
   }
 
+  /**
+   * Strips phone numbers and numeric parentheses from sales_person so only the name is shown.
+   * Used in: invoices.php
+   */
   function fmtSalesPerson(v) {
     return String(v || '').replace(/\s*\([^)]*\d+[^)]*\)/g, '').replace(/\s*\+?\d[\d\s\-]{7,}/g, '').trim() || '-';
   }
 
+  /**
+   * Returns the animated ABPTOne Industrial Gauge Loader inline SVG markup.
+   * Used in: app.js (loaderHtml, showLoader)
+   */
   function gaugeLoaderSvg(size) {
     const px = Number(size || 120);
     const id = ++gaugeSeq;
@@ -86,10 +122,18 @@
     '</svg>';
   }
 
+  /**
+   * Wraps the Industrial Gauge Loader SVG with an optional centered label.
+   * Used in: invoices.php (PDF modal iframe loader)
+   */
   function loaderHtml(label, size) {
     return '<div class="abpt-inline-loader">' + gaugeLoaderSvg(size || 108) + (label ? '<div class="abpt-loader-label">' + esc(label) + '</div>' : '') + '</div>';
   }
 
+  /**
+   * Displays the full-screen Industrial Gauge Loader overlay (ref-counted for nested calls).
+   * Used in: app.js (api)
+   */
   function showLoader(label) {
     loaderDepth++;
     let ov = document.getElementById('abptGlobalLoaderOverlay');
@@ -104,6 +148,10 @@
     ov.classList.add('open');
   }
 
+  /**
+   * Decrements the loader depth counter and hides the global overlay when idle.
+   * Used in: app.js (api)
+   */
   function hideLoader(force) {
     loaderDepth = force ? 0 : Math.max(0, loaderDepth - 1);
     if (loaderDepth === 0) {
@@ -112,6 +160,10 @@
     }
   }
 
+  /**
+   * Shows a temporary toast notification message at the bottom center (auto-hides in 3s).
+   * Used in: app.js (toggleLayout), login.php, dashboard.php, invoices.php, orders.php, analytics.php, profile.php
+   */
   function toast(msg) {
     let box = document.getElementById('abptToastContainer');
     if (!box) {
@@ -127,6 +179,10 @@
     setTimeout(() => item.remove(), 3000);
   }
 
+  /**
+   * Sends a JSON fetch request to a backend API path with optional global loader handling.
+   * Used in: app.js (toggleLayout, logout), footer.php, login.php, dashboard.php, invoices.php, orders.php, analytics.php, profile.php
+   */
   async function api(path, options) {
     const opts = Object.assign({ cache: 'no-store' }, options || {});
     const useLoader = !opts.silent && opts.loader !== false;
@@ -148,6 +204,10 @@
     }
   }
 
+  /**
+   * Toggles between horizontal topbar and vertical sidebar layout via /api/preferences and reloads.
+   * Used in: pages/customer/components/layout.php, pages/customer/profile.php
+   */
   async function toggleLayout(current) {
     const next = current === 'vertical' ? 'horizontal' : 'vertical';
     const d = await api('/api/preferences', { method: 'POST', body: { header_layout: next } });
@@ -157,6 +217,10 @@
     }
   }
 
+  /**
+   * Calls POST /api/auth (logout) to end the active session and redirects to /login.
+   * Used in: pages/customer/components/layout.php, pages/customer/profile.php
+   */
   async function logout() {
     await api('/api/auth', { method: 'POST', body: { action: 'logout' }, loader: 'Signing out...', keepLoaderOnSuccess: true });
     window.location.href = url('/login');

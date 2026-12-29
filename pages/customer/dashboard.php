@@ -11,11 +11,19 @@ require __DIR__ . '/components/charts.php';
   let dashData = null;
   let billingMode = 'yoy';
 
+  /**
+   * Switches the Dashboard Billing Analytics chart period ('yoy' | 'quarterly' | 'monthly') and re-renders.
+   * Used in: pages/customer/dashboard.php (Billing Analytics period tab onclick)
+   */
   function setDashPeriod(m) {
     billingMode = m;
     renderDash();
   }
 
+  /**
+   * Renders the Dashboard welcome banner, KPI tiles, Billing Analytics, Recent Invoices, Ongoing Orders, and Latest Updates.
+   * Used in: pages/customer/dashboard.php (setDashPeriod, initial API load)
+   */
   function renderDash() {
     if (!dashData) return;
     const k = dashData.kpis || {};

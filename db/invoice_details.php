@@ -4,6 +4,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/tables.php';
 require_once __DIR__ . '/orders.php';
 
+/**
+ * Aggregates item-wise invoice count and total qty from invoice_details joined with all_invoices for a customer, sorted by highest qty.
+ * Used in: api/customer/analytics.php
+ */
 function invoice_details_item_counts(int $orgId, string $custName): array
 {
     $cols = table_columns(TBL_INVOICE_DETAILS);

@@ -4,6 +4,10 @@ declare(strict_types=1);
 require_once dirname(__DIR__, 3) . '/includes/header.php';
 require_once dirname(__DIR__, 3) . '/includes/footer.php';
 
+/**
+ * Auth guard for customer portal pages; redirects unauthenticated visitors to /login.
+ * Used in: pages/customer/dashboard.php, invoices.php, orders.php, analytics.php, profile.php
+ */
 function require_customer_page(): array
 {
     try {
@@ -19,6 +23,10 @@ function require_customer_page(): array
     return $ctx;
 }
 
+/**
+ * Renders the customer portal shell header (horizontal topbar or vertical sidebar, mobile nav, profile menu, and page loader).
+ * Used in: pages/customer/dashboard.php, invoices.php, orders.php, analytics.php, profile.php
+ */
 function render_customer_start(array $ctx, string $activeTab, string $pageTitle): void
 {
     $customer = $ctx['customer'];
@@ -131,6 +139,10 @@ function render_customer_start(array $ctx, string $activeTab, string $pageTitle)
 <script>
   const CUST_ACCT_NAME = <?= json_encode($custName) ?>;
   const CUST_LAYOUT = <?= json_encode($customer['header_layout'] ?? 'horizontal') ?>;
+  /**
+   * Toggles the top-right profile mega dropdown open/closed.
+   * Used in: pages/customer/components/layout.php (avatar button onclick)
+   */
   function toggleProfileMenu(ev) {
     const el = document.getElementById('custProfileMega');
     if (!el) return;
@@ -145,6 +157,10 @@ function render_customer_start(array $ctx, string $activeTab, string $pageTitle)
 <?php
 }
 
+/**
+ * Closes the customer portal page by rendering the global footer and Help widget.
+ * Used in: pages/customer/dashboard.php, invoices.php, orders.php, analytics.php, profile.php
+ */
 function render_customer_end(array $ctx): void
 {
     render_footer((string)($ctx['customer']['user_name'] ?? 'Customer'));

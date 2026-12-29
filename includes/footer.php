@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+/**
+ * Outputs the global toast container, floating Help chat widget (with ABPT_HELP JS), and closing </body></html> tags.
+ * Used in: pages/login.php, pages/customer/components/layout.php
+ */
 function render_footer(string $contactHint = ''): void
 {
     ?>

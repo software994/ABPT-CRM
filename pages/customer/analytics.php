@@ -11,11 +11,19 @@ require __DIR__ . '/components/charts.php';
   let analyticsData = null;
   let analyticsPeriod = 'yoy';
 
+  /**
+   * Switches the Analytics Billing chart period ('yoy' | 'quarterly' | 'monthly') and re-renders.
+   * Used in: pages/customer/analytics.php (Billing Analytics period tab onclick)
+   */
   function setAnalyticsPeriod(m) {
     analyticsPeriod = m;
     renderAnalytics();
   }
 
+  /**
+   * Renders the 2-column Analytics view: Col 1 (Billing Analytics + FY Summary) and Col 2 (Most Ordered Items).
+   * Used in: pages/customer/analytics.php (setAnalyticsPeriod, initial API load)
+   */
   function renderAnalytics() {
     if (!analyticsData) return;
     const billing = analyticsData.billing || {};

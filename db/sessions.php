@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/tables.php';
 
+/**
+ * Finds the active customer user record linked to a valid session token.
+ * Used in: includes/auth.php (get_auth_context)
+ */
 function sessions_find_active_user(string $token): ?array
 {
     return query_one(
@@ -15,6 +19,10 @@ function sessions_find_active_user(string $token): ?array
     );
 }
 
+/**
+ * Creates a new active session token in customer_sessions and returns the token string.
+ * Used in: api/auth.php (login)
+ */
 function sessions_create(int $orgId, int $userId): string
 {
     $token = bin2hex(random_bytes(24));
@@ -27,16 +35,28 @@ function sessions_create(int $orgId, int $userId): string
     return $token;
 }
 
+/**
+ * Updates last_seen_at to NOW() for an active session token.
+ * Used in: includes/auth.php (get_auth_context)
+ */
 function sessions_touch(string $token): void
 {
     exec_run('UPDATE ' . TBL_SESSIONS . ' SET last_seen_at = NOW() WHERE session_token = ?', [$token]);
 }
 
+/**
+ * Marks a session inactive by its token (logout).
+ * Used in: api/auth.php (logout)
+ */
 function sessions_end_by_token(string $token): void
 {
     exec_run('UPDATE ' . TBL_SESSIONS . ' SET is_active = 0 WHERE session_token = ?', [$token]);
 }
 
+/**
+ * Returns the most recent login sessions for a customer (default limit 30).
+ * Used in: api/customer/profile.php
+ */
 function sessions_list_by_customer(int $userId, int $limit = 30): array
 {
     return query_all(

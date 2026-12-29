@@ -10,6 +10,10 @@ render_customer_start($ctx, 'orders', 'Ongoing Orders');
   let allOrders = [];
   let ordQuery = '';
 
+  /**
+   * Filters and renders the Ongoing Orders table (Case No, PO No, Item Name, Item Desc, Qty, Expected Date).
+   * Used in: pages/customer/orders.php (search input, Reset button, initial API load)
+   */
   function renderOrders() {
     const q = ordQuery.trim().toLowerCase();
     const list = allOrders.filter((o) => {

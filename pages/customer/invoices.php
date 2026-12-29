@@ -24,12 +24,20 @@ render_customer_start($ctx, 'invoices', 'Invoices');
   let allInvoices = [];
   let invQuery = '';
 
+  /**
+   * Renders the compact red PDF action button for an invoice row.
+   * Used in: pages/customer/invoices.php (renderInvoices)
+   */
   function pdfBtn(invNo) {
     return '<button type="button" class="pdf-icon-btn" title="Open Invoice PDF" onclick="openInvoice(' + ABPT.esc(JSON.stringify(invNo)) + ')">'
       + '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h1.5a1.5 1.5 0 0 0 0-3H9v5"/><path d="M14 12v5"/><path d="M17 12v5h1.5a1.5 1.5 0 0 0 0-3H17"/></svg>'
       + '<span>PDF</span></button>';
   }
 
+  /**
+   * Checks PDF availability via POST /api/customer/invoices and displays the proxied PDF iframe (or Invoice Not Found).
+   * Used in: pages/customer/invoices.php (pdfBtn onclick)
+   */
   async function openInvoice(invNo) {
     const d = await ABPT.api('/api/customer/invoices', { method: 'POST', body: { action: 'invoice_detail', invoice_no: invNo } });
     document.getElementById('ciTitle').textContent = 'Invoice PDF — ' + (invNo || '');
@@ -53,6 +61,10 @@ render_customer_start($ctx, 'invoices', 'Invoices');
     document.getElementById('custInvModal').style.display = 'flex';
   }
 
+  /**
+   * Filters and renders the Invoices table (with Transporter Name, Tracking No, Status pills, and PDF button).
+   * Used in: pages/customer/invoices.php (search input, Reset button, initial API load)
+   */
   function renderInvoices() {
     const q = invQuery.trim().toLowerCase();
     const list = allInvoices.filter((inv) => {

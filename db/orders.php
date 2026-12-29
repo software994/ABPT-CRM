@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/tables.php';
 
+/**
+ * Builds a parameterized SQL condition matching all_invoices.caseno to the customer's orders in all_orders.
+ * Used in: db/invoices.php, db/invoice_details.php
+ */
 function orders_caseno_subquery(int $orgId, string $custName): array
 {
     $cols = table_columns(TBL_ORDERS);
@@ -33,6 +37,10 @@ function orders_caseno_subquery(int $orgId, string $custName): array
     ];
 }
 
+/**
+ * Fetches ongoing (open/incomplete) orders from all_orders using dynamic column detection and fills missing PO numbers from invoices.
+ * Used in: api/customer/dashboard.php, api/customer/orders.php, api/customer/analytics.php
+ */
 function orders_list_ongoing(int $orgId, string $custName, string $custUser, array $invoices = []): array
 {
     $cols = table_columns(TBL_ORDERS);
@@ -150,6 +158,10 @@ function orders_list_ongoing(int $orgId, string $custName, string $custUser, arr
     return $ongoing;
 }
 
+/**
+ * Counts distinct caseno values among ongoing orders (used for the Ongoing Orders KPI tile).
+ * Used in: api/customer/dashboard.php
+ */
 function orders_distinct_case_count(array $ongoingOrders): int
 {
     $seen = [];
@@ -163,6 +175,10 @@ function orders_distinct_case_count(array $ongoingOrders): int
     return count($seen);
 }
 
+/**
+ * Fallback item-wise count and total qty computed from ongoing orders when invoice_details is empty.
+ * Used in: api/customer/analytics.php
+ */
 function orders_item_fallback_counts(array $ongoingOrders): array
 {
     $map = [];

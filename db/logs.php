@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/tables.php';
 
+/**
+ * Inserts an audit log entry into all_logs with client IP and description.
+ * Used in: api/auth.php, api/preferences.php, api/customer/invoices.php
+ */
 function logs_add(int $orgId, ?int $userId, string $actorName, string $module, string $action, string $entityType = '', string $entityId = '', string $details = ''): void
 {
     $ip = $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
@@ -16,6 +20,10 @@ function logs_add(int $orgId, ?int $userId, string $actorName, string $module, s
     );
 }
 
+/**
+ * Lists recent audit log events for a specific customer org/user (default limit 60).
+ * Used in: api/customer/profile.php
+ */
 function logs_list_by_customer(int $orgId, int $userId, string $userName, int $limit = 60): array
 {
     return query_all(

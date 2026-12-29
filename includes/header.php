@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/auth.php';
 
+/**
+ * Returns an inline Lucide-style SVG icon by name (size in px).
+ * Used in: pages/customer/components/layout.php
+ */
 function icon_svg(string $name, int $size = 14): string
 {
     static $paths = [
@@ -20,6 +24,10 @@ function icon_svg(string $name, int $size = 14): string
     return '<svg width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:middle;">' . ($paths[$name] ?? '') . '</svg>';
 }
 
+/**
+ * Renders the official ABPTOne Connect SVG logo paired with optional title/subtitle text.
+ * Used in: pages/login.php, pages/customer/components/layout.php
+ */
 function brand_logo_html(int $size = 30, string $title = 'ABPTOne Connect', string $subtitle = '', bool $darkBg = true): string
 {
     $titleSize = $size > 34 ? '17px' : '13.5px';
@@ -44,6 +52,10 @@ function brand_logo_html(int $size = 30, string $title = 'ABPTOne Connect', stri
         . '</div></div>';
 }
 
+/**
+ * Renders the server-side Industrial Gauge Loader HTML shown while page data is loading.
+ * Used in: pages/customer/components/layout.php
+ */
 function abpt_gauge_loader_html(string $label = 'Loading...', int $size = 108): string
 {
     static $seq = 0;
@@ -76,6 +88,10 @@ function abpt_gauge_loader_html(string $label = 'Loading...', int $size = 108): 
         . '</svg>' . $lblHtml . '</div>';
 }
 
+/**
+ * Outputs the shared HTML5 doctype, <head> (fonts, app.css, APP_BASE, app.js), and opening <body> tag.
+ * Used in: pages/customer/components/layout.php
+ */
 function render_header(string $title): void
 {
     ?><!doctype html>

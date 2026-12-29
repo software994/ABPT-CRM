@@ -6,6 +6,10 @@ require_once dirname(__DIR__, 3) . '/db/invoices.php';
 require_once dirname(__DIR__, 3) . '/db/invoice_details.php';
 require_once dirname(__DIR__, 3) . '/db/orders.php';
 
+/**
+ * Auth guard for all customer API endpoints; returns customer/org/oid/uid/name/user or exits with 401 JSON.
+ * Used in: api/customer/dashboard.php, api/customer/invoices.php, api/customer/orders.php, api/customer/analytics.php, api/customer/profile.php
+ */
 function require_customer_api(): array
 {
     $ctx = get_auth_context();
@@ -23,6 +27,10 @@ function require_customer_api(): array
     ];
 }
 
+/**
+ * Formats a YYYY-MM-DD date string into "dd Mon yyyy" without dashes (returns "-" when empty/zero).
+ * Used in: api/customer/dashboard.php
+ */
 function fmt_date_abpt(?string $val): string
 {
     $raw = trim((string)$val);
@@ -39,6 +47,10 @@ function fmt_date_abpt(?string $val): string
     return $raw;
 }
 
+/**
+ * Formats a number as an Indian Rupee string with Indian comma grouping (e.g. ₹1,84,685).
+ * Used in: api/customer/dashboard.php
+ */
 function inr_fmt($num): string
 {
     $n = round((float)($num ?? 0));

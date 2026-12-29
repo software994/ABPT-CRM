@@ -10,6 +10,10 @@ const TBL_INVOICE_DETAILS = 'invoice_details';
 const TBL_ORDERS = 'all_orders';
 const TBL_LOGS = 'all_logs';
 
+/**
+ * Ensures required portal tables and columns exist once per request and returns the PDO instance.
+ * Used in: db/connection.php (query_all, exec_run, table_columns)
+ */
 function ensure_db(): PDO
 {
     static $ready = false;
@@ -37,6 +41,10 @@ function ensure_db(): PDO
     return $pdo;
 }
 
+/**
+ * Adds a column to $table if it does not already exist in the current database.
+ * Used in: db/tables.php (ensure_db)
+ */
 function ensure_column(PDO $pdo, string $table, string $column, string $definition): void
 {
     $stmt = $pdo->prepare(
@@ -49,6 +57,10 @@ function ensure_column(PDO $pdo, string $table, string $column, string $definiti
     }
 }
 
+/**
+ * Creates all core portal tables if missing (all_users, customer_sessions, all_invoices, invoice_details, all_orders, all_logs).
+ * Used in: db/tables.php (ensure_db)
+ */
 function init_schema(PDO $pdo): void
 {
     $ddl = [

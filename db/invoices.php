@@ -4,6 +4,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/tables.php';
 require_once __DIR__ . '/orders.php';
 
+/**
+ * Normalizes raw invoice status into Paid, Partial, Overdue, or Unpaid using balance/total.
+ * Used in: db/invoices.php (invoices_list_for_customer)
+ */
 function invoices_normalize_status(string $rawStatus, float $total, float $balance): string
 {
     $s = strtolower(trim($rawStatus));
@@ -19,6 +23,10 @@ function invoices_normalize_status(string $rawStatus, float $total, float $balan
     return 'Unpaid';
 }
 
+/**
+ * Fetches all invoices for a customer (matched by customer_name or linked caseno) with normalized status and due_date.
+ * Used in: api/customer/dashboard.php, api/customer/invoices.php, api/customer/orders.php, api/customer/analytics.php
+ */
 function invoices_list_for_customer(int $orgId, string $custName, string $custUser): array
 {
     $sub = orders_caseno_subquery($orgId, $custName);
@@ -46,12 +54,20 @@ function invoices_list_for_customer(int $orgId, string $custName, string $custUs
     return $rows;
 }
 
+/**
+ * Returns the customer_name from the latest invoice (fallback when account_name is blank).
+ * Used in: includes/auth.php (build_customer_profile)
+ */
 function invoices_latest_customer_name(): string
 {
     $row = query_one('SELECT customer_name FROM ' . TBL_INVOICES . ' ORDER BY invoice_date DESC LIMIT 1');
     return (string)($row['customer_name'] ?? '');
 }
 
+/**
+ * Finds a single invoice by invoice_no scoped to the given customer.
+ * Used in: api/customer/invoices.php
+ */
 function invoices_find_for_customer(string $invoiceNo, int $orgId, string $custName): ?array
 {
     $sub = orders_caseno_subquery($orgId, $custName);
@@ -63,6 +79,10 @@ function invoices_find_for_customer(string $invoiceNo, int $orgId, string $custN
     );
 }
 
+/**
+ * Aggregates FY-based YoY (5 FYs), Quarterly (8 FY quarters), and Monthly (12 FY months) billing totals (subtotal * exchange_rate) plus overall totals and YoY growth %.
+ * Used in: api/customer/dashboard.php, api/customer/analytics.php
+ */
 function invoices_compute_billing_summary(array $invoices): array
 {
     $now = new DateTimeImmutable('first day of this month');

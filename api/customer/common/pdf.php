@@ -5,6 +5,10 @@ declare(strict_types=1);
 const INVOICE_PDF_BASE_PATH = 'https://www.abptone.com/new3/pdf_files/trading_invoice/';
 const SO_PDF_BASE_PATH = 'https://www.abptone.com/new3/pdf_files/trading_so/';
 
+/**
+ * Builds ordered candidate remote PDF URLs (primary: trading_invoice/, fallback: trading_so/).
+ * Used in: api/customer/common/pdf.php (pdf_find_available, pdf_stream_for_invoice)
+ */
 function pdf_candidates(array $inv): array
 {
     $urls = [];
@@ -32,6 +36,10 @@ function pdf_candidates(array $inv): array
     return array_values(array_unique($urls));
 }
 
+/**
+ * Checks (HEAD / byte-range) or downloads (GET) a remote PDF via cURL (or file_get_contents fallback).
+ * Used in: api/customer/common/pdf.php (pdf_find_available, pdf_stream_for_invoice)
+ */
 function fetch_pdf(string $url, bool $withBody = false): array
 {
     if (function_exists('curl_init')) {
@@ -81,6 +89,10 @@ function fetch_pdf(string $url, bool $withBody = false): array
     return ['ok' => (bool)(preg_match('/^HTTP\/\S+\s+200\b/im', $hdr) && stripos($hdr, 'pdf') !== false), 'body' => ''];
 }
 
+/**
+ * Returns true if any candidate remote PDF exists for the given invoice row.
+ * Used in: api/customer/invoices.php (POST invoice_detail)
+ */
 function pdf_find_available(array $inv): bool
 {
     foreach (pdf_candidates($inv) as $url) {
@@ -91,6 +103,10 @@ function pdf_find_available(array $inv): bool
     return false;
 }
 
+/**
+ * Fetches and streams the invoice PDF inline with PDF headers (or sends 404 "Invoice Not Found").
+ * Used in: api/customer/invoices.php (GET ?pdf=1&invoice_no=...)
+ */
 function pdf_stream_for_invoice(array $inv): void
 {
     $invNo = trim((string)($inv['invoice_no'] ?? 'invoice'));

@@ -50,12 +50,20 @@ if (!defined('ABPT_ENV_LOADED')) {
     define('APP_BASE', rtrim($appBase, '/'));
 }
 
+/**
+ * Reads an environment variable from $_ENV / getenv(), falling back to $default.
+ * Used in: db/connection.php (db_config)
+ */
 function app_env(string $key, string $default = ''): string
 {
     $v = $_ENV[$key] ?? getenv($key);
     return ($v === false || $v === null || $v === '') ? $default : (string)$v;
 }
 
+/**
+ * Builds a subdirectory-safe URL prefixed with APP_BASE.
+ * Used in: index.php, api/customer/invoices.php, includes/header.php, pages/login.php, pages/customer/components/layout.php
+ */
 function app_url(string $path = '/'): string
 {
     if ($path === '' || $path[0] !== '/') {
@@ -64,11 +72,19 @@ function app_url(string $path = '/'): string
     return APP_BASE . $path;
 }
 
+/**
+ * Escapes a value for safe HTML output (UTF-8, ENT_QUOTES).
+ * Used in: index.php, includes/header.php, pages/login.php, pages/customer/components/layout.php
+ */
 function e($val): string
 {
     return htmlspecialchars((string)($val ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/**
+ * Sends a JSON response with HTTP status and no-cache headers, then exits.
+ * Used in: index.php, api/auth.php, includes/auth.php (json_ok, json_err)
+ */
 function json_out(array $data, int $status = 200): void
 {
     http_response_code($status);
@@ -78,6 +94,10 @@ function json_out(array $data, int $status = 200): void
     exit;
 }
 
+/**
+ * Returns MySQL connection settings resolved from .env.
+ * Used in: db/connection.php (get_pdo)
+ */
 function db_config(): array
 {
     return [
@@ -89,6 +109,10 @@ function db_config(): array
     ];
 }
 
+/**
+ * Converts a database Throwable into a user-friendly code, message, and hint.
+ * Used in: api/auth.php, pages/login.php
+ */
 function format_db_error(Throwable $e): array
 {
     $msg = $e->getMessage();
@@ -104,6 +128,10 @@ function format_db_error(Throwable $e): array
     return ['code' => $code ?: 'DB_ERROR', 'message' => $msg, 'hint' => $hint];
 }
 
+/**
+ * Returns the shared singleton PDO connection to the portal MySQL database.
+ * Used in: db/tables.php (ensure_db)
+ */
 function get_pdo(): PDO
 {
     static $pdo = null;
@@ -125,6 +153,10 @@ function get_pdo(): PDO
     return $pdo;
 }
 
+/**
+ * Binds positional params with proper PDO types (int/bool -> PARAM_INT, null -> PARAM_NULL) and executes.
+ * Used in: db/connection.php (query_all, exec_run)
+ */
 function db_bind_execute(PDOStatement $stmt, array $params): void
 {
     foreach (array_values($params) as $i => $v) {
@@ -134,6 +166,10 @@ function db_bind_execute(PDOStatement $stmt, array $params): void
     $stmt->execute();
 }
 
+/**
+ * Runs a parameterized SELECT query and returns all matching rows.
+ * Used in: db/connection.php (query_one), db/invoices.php, db/invoice_details.php, db/logs.php, db/orders.php, db/sessions.php
+ */
 function query_all(string $sql, array $params = []): array
 {
     $stmt = ensure_db()->prepare($sql);
@@ -141,11 +177,19 @@ function query_all(string $sql, array $params = []): array
     return $stmt->fetchAll();
 }
 
+/**
+ * Runs a parameterized SELECT query and returns the first row or null.
+ * Used in: db/invoices.php, db/sessions.php, db/users.php
+ */
 function query_one(string $sql, array $params = []): ?array
 {
     return query_all($sql, $params)[0] ?? null;
 }
 
+/**
+ * Runs a parameterized INSERT/UPDATE/DELETE and returns insertId and affectedRows.
+ * Used in: db/logs.php, db/sessions.php
+ */
 function exec_run(string $sql, array $params = []): array
 {
     $pdo = ensure_db();
@@ -154,6 +198,10 @@ function exec_run(string $sql, array $params = []): array
     return ['insertId' => (int)$pdo->lastInsertId(), 'affectedRows' => (int)$stmt->rowCount()];
 }
 
+/**
+ * Lists and caches column names of $table as lowercase => actual field name.
+ * Used in: db/invoice_details.php, db/orders.php
+ */
 function table_columns(string $table): array
 {
     static $cache = [];
@@ -170,6 +218,10 @@ function table_columns(string $table): array
     return $cache[$table];
 }
 
+/**
+ * Verifies a plaintext password against bcrypt/argon2, SHA-256 hex, or plain stored value.
+ * Used in: api/auth.php
+ */
 function verify_password_abpt(string $password, ?string $stored): bool
 {
     if (!$stored) {

@@ -540,6 +540,10 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       }
     };
 
+    /**
+     * Switches login form between Customer and Vendor tabs and updates URL query param.
+     * Used in: pages/login.php (Customer / Vendor tab buttons onclick)
+     */
     function switchPortalTab(role) {
       activePortalMode = role === 'vendor' ? 'vendor' : 'customer';
       const c = portalCopy[activePortalMode];
@@ -561,6 +565,10 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       window.history.replaceState({}, '', ABPT.url('/login?mode=' + encodeURIComponent(activePortalMode)));
     }
 
+    /**
+     * Toggles visibility between the Sign In form and the Forgot Password request form.
+     * Used in: pages/login.php (switchPortalTab, Forgot password link, Back to Sign In)
+     */
     function toggleForgotBox(show) {
       const loginForm = document.getElementById('portalLoginForm');
       const fpForm = document.getElementById('forgotPasswordForm');
@@ -579,6 +587,10 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       }
     }
 
+    /**
+     * Submits a password reset request to POST /api/auth (forgot_password) and displays confirmation.
+     * Used in: pages/login.php (forgotPasswordForm onsubmit)
+     */
     async function submitForgotPassword(e) {
       e.preventDefault();
       const msgEl = document.getElementById('fpMsg');
@@ -599,6 +611,10 @@ $mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
       msgEl.classList.remove('hidden');
     }
 
+    /**
+     * Submits Customer/Vendor login credentials to POST /api/auth (login) and redirects to /customer on success.
+     * Used in: pages/login.php (portalLoginForm onsubmit)
+     */
     async function submitPortalLogin(e) {
       e.preventDefault();
       const errEl = document.getElementById('portalErr');

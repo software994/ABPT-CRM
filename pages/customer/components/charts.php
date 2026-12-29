@@ -1,4 +1,8 @@
 <script>
+  /**
+   * Builds an animated responsive SVG bar chart for FY YoY, Quarterly, or Monthly business values.
+   * Used in: pages/customer/components/charts.php (abptBillingCardHtml)
+   */
   function abptBillingBarChartSvg(rows) {
     if (!rows.length) {
       return '<div class="text-muted fs-12" style="padding:28px;text-align:center;">No business volume data yet.</div>';
@@ -53,6 +57,10 @@
     return '<div class="abpt-chart-scroll"><svg viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;min-width:' + (rows.length > 8 ? (rows.length * 46) + 'px' : '100%') + ';height:auto;max-height:220px;display:block;">' + defs + grid + bars + '</svg></div>';
   }
 
+  /**
+   * Renders the complete Billing Analytics card with YoY / Quarterly / Monthly tabs and bar chart.
+   * Used in: pages/customer/dashboard.php, pages/customer/analytics.php
+   */
   function abptBillingCardHtml(billing, mode, onSwitchFn) {
     const rows = mode === 'quarterly' ? (billing.quarterlyBilling || []) : (mode === 'monthly' ? (billing.monthlyBilling || []) : (billing.yearlyBilling || []));
     const yoy = Number(billing.yoyGrowthPct || 0);

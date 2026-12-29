@@ -1,6 +1,4 @@
 <?php
-declare(strict_types=1);
-
 require_once dirname(__DIR__) . '/includes/auth.php';
 
 try {
@@ -14,15 +12,16 @@ try {
     }
 
     $body = read_json_body();
-    $action = (string)($body['action'] ?? '');
+    $action = isset($body['action']) ? (string)$body['action'] : '';
 
     if ($action === 'login') {
-        $user = trim((string)($body['email'] ?? ''));
-        $password = (string)($body['password'] ?? '');
+        $user = trim(isset($body['email']) ? (string)$body['email'] : '');
+        $password = isset($body['password']) ? (string)$body['password'] : '';
         if ($user === '' || $password === '') {
             json_err('Username / Email and password are required.');
         }
-        if (strtolower(trim((string)($body['portal_type'] ?? ''))) === 'vendor') {
+        $portalType = strtolower(trim(isset($body['portal_type']) ? (string)$body['portal_type'] : ''));
+        if ($portalType === 'vendor') {
             json_err('Invalid credentials.', 401);
         }
 
@@ -30,7 +29,7 @@ try {
         if (!$row) {
             json_err('Invalid username/email or password.', 401);
         }
-        $oid = (int)($row['org_id'] ?: 1);
+        $oid = !empty($row['org_id']) ? (int)$row['org_id'] : 1;
         if (!verify_password_abpt($password, $row['user_pwd'])) {
             logs_add($oid, (int)$row['user_id'], $row['user_name'], 'Auth', 'Failed Login Attempt', 'User', $row['user_name'], 'Invalid password');
             json_err('Invalid username/email or password.', 401);
@@ -59,38 +58,39 @@ try {
     }
 
     if ($action === 'forgot_password') {
-        $ident = trim((string)($body['email'] ?? $body['username'] ?? ''));
+        $ident = trim(isset($body['email']) ? (string)$body['email'] : (isset($body['username']) ? (string)$body['username'] : ''));
         if ($ident === '') {
             json_err('Please enter your Username or Email.');
         }
         try {
             $row = users_find_by_username($ident);
             if ($row) {
-                logs_add((int)($row['org_id'] ?: 1), (int)$row['user_id'], $row['user_name'], 'Security', 'Password Reset Requested', 'User', $row['user_name'], trim((string)($body['note'] ?? '')) ?: 'Requested from login page');
+                $note = trim(isset($body['note']) ? (string)$body['note'] : '');
+                logs_add(!empty($row['org_id']) ? (int)$row['org_id'] : 1, (int)$row['user_id'], $row['user_name'], 'Security', 'Password Reset Requested', 'User', $row['user_name'], $note !== '' ? $note : 'Requested from login page');
             }
-        } catch (Throwable $ignored) {
+        } catch (Exception $ignored) {
         }
         json_ok(['message' => 'Your password reset request has been logged. Please contact your System Administrator if you need immediate credentials assistance.']);
     }
 
     if ($action === 'help_chat') {
-        $msg = trim((string)($body['message'] ?? ''));
+        $msg = trim(isset($body['message']) ? (string)$body['message'] : '');
         if ($msg === '') {
             json_err('Please enter a message.');
         }
         try {
             $ctx = get_auth_context();
             $c = $ctx['customer'];
-            $actor = $c['user_name'] ?? trim((string)($body['contact'] ?? 'Portal Visitor'));
-            logs_add((int)($c['org_id'] ?? 1), isset($c['user_id']) ? (int)$c['user_id'] : null, $actor, 'Help', 'Help Chat Query', 'Support', $actor, $msg);
-        } catch (Throwable $ignored) {
+            $actor = isset($c['user_name']) ? $c['user_name'] : trim(isset($body['contact']) ? (string)$body['contact'] : 'Portal Visitor');
+            logs_add(isset($c['org_id']) ? (int)$c['org_id'] : 1, isset($c['user_id']) ? (int)$c['user_id'] : null, $actor, 'Help', 'Help Chat Query', 'Support', $actor, $msg);
+        } catch (Exception $ignored) {
         }
         $lc = strtolower($msg);
-        if (str_contains($lc, 'password') || str_contains($lc, 'forgot') || str_contains($lc, 'reset')) {
+        if (strpos($lc, 'password') !== false || strpos($lc, 'forgot') !== false || strpos($lc, 'reset') !== false) {
             $reply = 'Use the "Forgot password?" link above Sign In to log a reset request, or contact your System Administrator to issue a new password.';
-        } elseif (str_contains($lc, 'vendor')) {
+        } elseif (strpos($lc, 'vendor') !== false) {
             $reply = 'Vendor partner accounts must be activated by your ABPTOne System Administrator. Switch to the Vendor tab once your credentials are active.';
-        } elseif (str_contains($lc, 'invoice') || str_contains($lc, 'case') || str_contains($lc, 'order') || str_contains($lc, 'track')) {
+        } elseif (strpos($lc, 'invoice') !== false || strpos($lc, 'case') !== false || strpos($lc, 'order') !== false || strpos($lc, 'track') !== false) {
             $reply = 'Open Invoices or Ongoing Orders from the header navigation to search orders, check delivered/ordered qty, and view formatted Tax Invoice PDFs.';
         } else {
             $reply = 'Thanks for reaching out! Your message has been logged. For urgent access or account queries, please contact your System Administrator.';
@@ -99,7 +99,7 @@ try {
     }
 
     json_err('Unknown auth action');
-} catch (Throwable $e) {
+} catch (Exception $e) {
     $info = format_db_error($e);
     json_out(['ok' => false, 'error' => $info['message'], 'db_code' => $info['code'], 'db_hint' => $info['hint']], 500);
 }

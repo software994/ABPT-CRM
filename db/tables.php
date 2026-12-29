@@ -1,20 +1,18 @@
 <?php
-declare(strict_types=1);
-
 require_once __DIR__ . '/connection.php';
 
-const TBL_USERS = 'all_users';
-const TBL_SESSIONS = 'customer_sessions';
-const TBL_INVOICES = 'all_invoices';
-const TBL_INVOICE_DETAILS = 'invoice_details';
-const TBL_ORDERS = 'all_orders';
-const TBL_LOGS = 'all_logs';
+define('TBL_USERS', 'all_users');
+define('TBL_SESSIONS', 'customer_sessions');
+define('TBL_INVOICES', 'all_invoices');
+define('TBL_INVOICE_DETAILS', 'invoice_details');
+define('TBL_ORDERS', 'all_orders');
+define('TBL_LOGS', 'all_logs');
 
 /**
  * Ensures required portal tables and columns exist once per request and returns the PDO instance.
  * Used in: db/connection.php (query_all, exec_run, table_columns)
  */
-function ensure_db(): PDO
+function ensure_db()
 {
     static $ready = false;
     $pdo = get_pdo();
@@ -22,11 +20,12 @@ function ensure_db(): PDO
         return $pdo;
     }
 
-    $cnt = (int)($pdo->query(
+    $row = $pdo->query(
         "SELECT COUNT(*) AS cnt FROM information_schema.tables
          WHERE table_schema = DATABASE()
            AND table_name IN ('all_users', 'all_invoices', 'invoice_details', 'all_orders', 'customer_sessions', 'all_logs')"
-    )->fetch()['cnt'] ?? 0);
+    )->fetch();
+    $cnt = isset($row['cnt']) ? (int)$row['cnt'] : 0;
     if ($cnt < 6) {
         init_schema($pdo);
     }
@@ -45,14 +44,15 @@ function ensure_db(): PDO
  * Adds a column to $table if it does not already exist in the current database.
  * Used in: db/tables.php (ensure_db)
  */
-function ensure_column(PDO $pdo, string $table, string $column, string $definition): void
+function ensure_column(PDO $pdo, $table, $column, $definition)
 {
     $stmt = $pdo->prepare(
         "SELECT COUNT(*) AS cnt FROM information_schema.columns
          WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?"
     );
     $stmt->execute([$table, $column]);
-    if ((int)($stmt->fetch()['cnt'] ?? 0) === 0) {
+    $row = $stmt->fetch();
+    if ((isset($row['cnt']) ? (int)$row['cnt'] : 0) === 0) {
         $pdo->exec("ALTER TABLE `$table` ADD COLUMN `$column` $definition");
     }
 }
@@ -61,7 +61,7 @@ function ensure_column(PDO $pdo, string $table, string $column, string $definiti
  * Creates all core portal tables if missing (all_users, customer_sessions, all_invoices, invoice_details, all_orders, all_logs).
  * Used in: db/tables.php (ensure_db)
  */
-function init_schema(PDO $pdo): void
+function init_schema(PDO $pdo)
 {
     $ddl = [
         "CREATE TABLE IF NOT EXISTS " . TBL_USERS . " (

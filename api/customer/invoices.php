@@ -1,6 +1,4 @@
 <?php
-declare(strict_types=1);
-
 require_once __DIR__ . '/common/helpers.php';
 require_once __DIR__ . '/common/pdf.php';
 
@@ -8,7 +6,7 @@ try {
     $c = require_customer_api();
 
     if ($_SERVER['REQUEST_METHOD'] === 'GET' && !empty($_GET['pdf'])) {
-        $invNo = trim((string)($_GET['invoice_no'] ?? ''));
+        $invNo = trim(isset($_GET['invoice_no']) ? (string)$_GET['invoice_no'] : '');
         $inv = $invNo !== '' ? invoices_find_for_customer($invNo, $c['oid'], $c['name']) : null;
         if (!$inv) {
             http_response_code(404);
@@ -23,10 +21,10 @@ try {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $body = read_json_body();
-        if (($body['action'] ?? '') !== 'invoice_detail') {
+        if (!isset($body['action']) || $body['action'] !== 'invoice_detail') {
             json_err('Unknown invoice action');
         }
-        $invNo = trim((string)($body['invoice_no'] ?? $body['id'] ?? ''));
+        $invNo = trim(isset($body['invoice_no']) ? (string)$body['invoice_no'] : (isset($body['id']) ? (string)$body['id'] : ''));
         $inv = $invNo !== '' ? invoices_find_for_customer($invNo, $c['oid'], $c['name']) : null;
         if (!$inv) {
             json_err('Invoice not found.', 404);
@@ -40,6 +38,6 @@ try {
     }
 
     json_err('Method not allowed', 405);
-} catch (Throwable $e) {
+} catch (Exception $e) {
     json_err($e->getMessage(), 500);
 }

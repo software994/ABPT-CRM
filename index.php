@@ -1,12 +1,14 @@
 <?php
-declare(strict_types=1);
-
 require_once __DIR__ . '/db/connection.php';
 
-$reqUri = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-$relPath = (APP_BASE !== '' && str_starts_with($reqUri, APP_BASE)) ? substr($reqUri, strlen(APP_BASE)) : $reqUri;
+$reqUriRaw = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
+$reqUri = parse_url($reqUriRaw, PHP_URL_PATH);
+if (!$reqUri) {
+    $reqUri = '/';
+}
+$relPath = (APP_BASE !== '' && strpos($reqUri, APP_BASE) === 0) ? substr($reqUri, strlen(APP_BASE)) : $reqUri;
 $relPath = '/' . ltrim($relPath, '/');
-if ($relPath !== '/' && str_ends_with($relPath, '/')) {
+if ($relPath !== '/' && substr($relPath, -1) === '/') {
     $relPath = rtrim($relPath, '/');
 }
 
@@ -28,7 +30,7 @@ if (isset($apiRoutes[$relPath])) {
     require __DIR__ . $apiRoutes[$relPath];
     exit;
 }
-if (str_starts_with($relPath, '/api/')) {
+if (strpos($relPath, '/api/') === 0) {
     json_out(['ok' => false, 'error' => 'API endpoint not found'], 404);
 }
 
@@ -36,11 +38,12 @@ if (str_starts_with($relPath, '/api/')) {
 if ($relPath === '/' || $relPath === '/dashboard') {
     require_once __DIR__ . '/includes/auth.php';
     try {
-        if (!empty(get_auth_context()['customer'])) {
+        $ctx = get_auth_context();
+        if (!empty($ctx['customer'])) {
             header('Location: ' . app_url('/customer'));
             exit;
         }
-    } catch (Throwable $ignored) {
+    } catch (Exception $ignored) {
     }
     header('Location: ' . app_url('/login'));
     exit;
@@ -63,11 +66,12 @@ $custPages = [
     'profile' => 'profile.php',
 ];
 if ($relPath === '/customer') {
-    $tab = strtolower(trim((string)($_GET['tab'] ?? 'overview')));
-    require __DIR__ . '/pages/customer/' . ($custPages[$tab] ?? 'dashboard.php');
+    $tab = strtolower(trim(isset($_GET['tab']) ? (string)$_GET['tab'] : 'overview'));
+    $targetPage = isset($custPages[$tab]) ? $custPages[$tab] : 'dashboard.php';
+    require __DIR__ . '/pages/customer/' . $targetPage;
     exit;
 }
-if (str_starts_with($relPath, '/customer/')) {
+if (strpos($relPath, '/customer/') === 0) {
     $sub = strtolower(trim(substr($relPath, 10)));
     if (isset($custPages[$sub])) {
         require __DIR__ . '/pages/customer/' . $custPages[$sub];
@@ -81,7 +85,7 @@ http_response_code(404);
 <head>
   <meta charset="utf-8" />
   <title>404 — ABPTOne Connect</title>
-  <link rel="stylesheet" href="<?= e(app_url('/assets/css/app.css')) ?>?v=20261228o" />
+  <link rel="stylesheet" href="<?= e(app_url('/assets/css/app.css')) ?>?v=20261228p" />
 </head>
 <body style="display:flex;align-items:center;justify-content:center;min-height:100vh;">
   <div class="card card-body" style="max-width:420px;text-align:center;">

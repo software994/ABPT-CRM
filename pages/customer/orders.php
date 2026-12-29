@@ -1,6 +1,4 @@
 <?php
-declare(strict_types=1);
-
 require_once __DIR__ . '/components/layout.php';
 
 $ctx = require_customer_page();

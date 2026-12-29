@@ -1,13 +1,11 @@
 <?php
-declare(strict_types=1);
-
 require_once __DIR__ . '/tables.php';
 
 /**
  * Builds a parameterized SQL condition matching all_invoices.caseno to the customer's orders in all_orders.
  * Used in: db/invoices.php, db/invoice_details.php
  */
-function orders_caseno_subquery(int $orgId, string $custName): array
+function orders_caseno_subquery($orgId, $custName)
 {
     $cols = table_columns(TBL_ORDERS);
     if (!isset($cols['caseno'])) {
@@ -21,11 +19,11 @@ function orders_caseno_subquery(int $orgId, string $custName): array
     }
     if (isset($cols['org_id'])) {
         $parts[] = '`' . $cols['org_id'] . '` = ?';
-        $params[] = $orgId;
+        $params[] = (int)$orgId;
     }
     if (isset($cols['acct_id'])) {
         $parts[] = '`' . $cols['acct_id'] . '` = ?';
-        $params[] = $orgId;
+        $params[] = (int)$orgId;
     }
     if (!$parts) {
         return ['sql' => '0=1', 'params' => []];
@@ -41,14 +39,17 @@ function orders_caseno_subquery(int $orgId, string $custName): array
  * Fetches ongoing (open/incomplete) orders from all_orders using dynamic column detection and fills missing PO numbers from invoices.
  * Used in: api/customer/dashboard.php, api/customer/orders.php, api/customer/analytics.php
  */
-function orders_list_ongoing(int $orgId, string $custName, string $custUser, array $invoices = []): array
+function orders_list_ongoing($orgId, $custName, $custUser, array $invoices = [])
 {
     $cols = table_columns(TBL_ORDERS);
-    $has = static fn(string $c): bool => isset($cols[strtolower($c)]);
-    $pick = static function (array $names, string $fallback = "''") use ($cols): string {
+    $has = function ($c) use ($cols) {
+        return isset($cols[strtolower($c)]);
+    };
+    $pick = function (array $names, $fallback = "''") use ($cols) {
         foreach ($names as $n) {
-            if (isset($cols[strtolower($n)])) {
-                return 'ao.`' . $cols[strtolower($n)] . '`';
+            $ln = strtolower($n);
+            if (isset($cols[$ln])) {
+                return 'ao.`' . $cols[$ln] . '`';
             }
         }
         return $fallback;
@@ -62,11 +63,11 @@ function orders_list_ongoing(int $orgId, string $custName, string $custUser, arr
     }
     if ($has('org_id')) {
         $where[] = 'ao.`' . $cols['org_id'] . '` = ?';
-        $params[] = $orgId;
+        $params[] = (int)$orgId;
     }
     if ($has('acct_id')) {
         $where[] = 'ao.`' . $cols['acct_id'] . '` = ?';
-        $params[] = $orgId;
+        $params[] = (int)$orgId;
     }
     if ($has('customer_code')) {
         $where[] = 'LOWER(TRIM(ao.`' . $cols['customer_code'] . '`)) = LOWER(TRIM(?))';
@@ -125,9 +126,9 @@ function orders_list_ongoing(int $orgId, string $custName, string $custUser, arr
     $invPoByCase = [];
     $invPoBySo = [];
     foreach ($invoices as $inv) {
-        $po = trim((string)($inv['customer_po_no'] ?? $inv['po_no'] ?? ''));
-        $cs = trim((string)($inv['caseno'] ?? ''));
-        $so = trim((string)($inv['so_no'] ?? ''));
+        $po = trim(isset($inv['customer_po_no']) ? (string)$inv['customer_po_no'] : (isset($inv['po_no']) ? (string)$inv['po_no'] : ''));
+        $cs = trim(isset($inv['caseno']) ? (string)$inv['caseno'] : '');
+        $so = trim(isset($inv['so_no']) ? (string)$inv['so_no'] : '');
         if ($po !== '' && $cs !== '' && !isset($invPoByCase[$cs])) {
             $invPoByCase[$cs] = $po;
         }
@@ -138,21 +139,21 @@ function orders_list_ongoing(int $orgId, string $custName, string $custUser, arr
 
     $ongoing = [];
     foreach ($rows as $r) {
-        $st = strtolower(str_replace('_', ' ', trim((string)($r['order_status'] ?? 'Open'))));
+        $st = strtolower(str_replace('_', ' ', trim(isset($r['order_status']) ? (string)$r['order_status'] : 'Open')));
         if (in_array($st, ['void', 'cancelled', 'canceled', 'draft', 'delivered', 'closed', 'invoiced', 'fulfilled', 'completed'], true)) {
             continue;
         }
-        $oq = (float)($r['order_qty'] ?? 0);
-        $dq = (float)($r['delivery_qty'] ?? 0);
+        $oq = isset($r['order_qty']) ? (float)$r['order_qty'] : 0.0;
+        $dq = isset($r['delivery_qty']) ? (float)$r['delivery_qty'] : 0.0;
         if ($oq > 0 && $dq >= $oq) {
             continue;
         }
-        if (trim((string)($r['po_no'] ?? '')) === '') {
-            $rSo = trim((string)($r['order_no'] ?? ''));
-            $rCs = trim((string)($r['caseno'] ?? ''));
+        if (trim(isset($r['po_no']) ? (string)$r['po_no'] : '') === '') {
+            $rSo = trim(isset($r['order_no']) ? (string)$r['order_no'] : '');
+            $rCs = trim(isset($r['caseno']) ? (string)$r['caseno'] : '');
             $r['po_no'] = ($rSo !== '' && isset($invPoBySo[$rSo])) ? $invPoBySo[$rSo] : (($rCs !== '' && isset($invPoByCase[$rCs])) ? $invPoByCase[$rCs] : '');
         }
-        $r['stage'] = ucwords($st ?: 'open');
+        $r['stage'] = ucwords($st ? $st : 'open');
         $ongoing[] = $r;
     }
     return $ongoing;
@@ -162,13 +163,14 @@ function orders_list_ongoing(int $orgId, string $custName, string $custUser, arr
  * Counts distinct caseno values among ongoing orders (used for the Ongoing Orders KPI tile).
  * Used in: api/customer/dashboard.php
  */
-function orders_distinct_case_count(array $ongoingOrders): int
+function orders_distinct_case_count(array $ongoingOrders)
 {
     $seen = [];
     foreach ($ongoingOrders as $idx => $o) {
-        $key = trim((string)($o['caseno'] ?? ''));
+        $key = trim(isset($o['caseno']) ? (string)$o['caseno'] : '');
         if ($key === '') {
-            $key = trim((string)($o['order_no'] ?? '')) ?: ('row_' . $idx);
+            $ord = trim(isset($o['order_no']) ? (string)$o['order_no'] : '');
+            $key = $ord !== '' ? $ord : ('row_' . $idx);
         }
         $seen[strtolower($key)] = true;
     }
@@ -179,18 +181,26 @@ function orders_distinct_case_count(array $ongoingOrders): int
  * Fallback item-wise count and total qty computed from ongoing orders when invoice_details is empty.
  * Used in: api/customer/analytics.php
  */
-function orders_item_fallback_counts(array $ongoingOrders): array
+function orders_item_fallback_counts(array $ongoingOrders)
 {
     $map = [];
     foreach ($ongoingOrders as $o) {
-        $k = trim((string)($o['item_name'] ?: $o['order_no'] ?: 'General Order'));
+        $k = trim(!empty($o['item_name']) ? $o['item_name'] : (!empty($o['order_no']) ? $o['order_no'] : 'General Order'));
         if (!isset($map[$k])) {
             $map[$k] = ['label' => $k, 'orders_count' => 0, 'order_qty' => 0.0];
         }
         $map[$k]['orders_count']++;
-        $map[$k]['order_qty'] += (float)($o['order_qty'] ?? 0);
+        $map[$k]['order_qty'] += isset($o['order_qty']) ? (float)$o['order_qty'] : 0.0;
     }
     $list = array_values($map);
-    usort($list, static fn($a, $b) => ($b['order_qty'] <=> $a['order_qty']) ?: ($b['orders_count'] <=> $a['orders_count']));
+    usort($list, function ($a, $b) {
+        if ($a['order_qty'] != $b['order_qty']) {
+            return $a['order_qty'] < $b['order_qty'] ? 1 : -1;
+        }
+        if ($a['orders_count'] != $b['orders_count']) {
+            return $a['orders_count'] < $b['orders_count'] ? 1 : -1;
+        }
+        return 0;
+    });
     return $list;
 }

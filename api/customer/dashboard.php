@@ -1,6 +1,4 @@
 <?php
-declare(strict_types=1);
-
 require_once __DIR__ . '/common/helpers.php';
 
 try {
@@ -12,11 +10,11 @@ try {
     $ongoing = orders_list_ongoing($c['oid'], $c['name'], $c['user'], $invoices);
     $billing = invoices_compute_billing_summary($invoices);
 
-    $validTime = static function (?string $ts, ?string $fallback): string {
+    $validTime = function ($ts, $fallback) {
         $t = trim((string)$ts);
-        if ($t === '' || str_starts_with($t, '0000-00-00')) {
+        if ($t === '' || strpos($t, '0000-00-00') === 0) {
             $fb = trim((string)$fallback);
-            return ($fb !== '' && !str_starts_with($fb, '0000-00-00')) ? substr($fb, 0, 16) : date('Y-m-d H:i');
+            return ($fb !== '' && strpos($fb, '0000-00-00') !== 0) ? substr($fb, 0, 16) : date('Y-m-d H:i');
         }
         return substr($t, 0, 16);
     };
@@ -24,20 +22,22 @@ try {
     $updates = [];
     foreach (array_slice($ongoing, 0, 6) as $o) {
         $updates[] = [
-            'time' => $validTime($o['updated_at'] ?? '', $o['order_date'] ?? ''),
+            'time' => $validTime(isset($o['updated_at']) ? $o['updated_at'] : '', isset($o['order_date']) ? $o['order_date'] : ''),
             'message' => 'Your Case ' . $o['caseno'] . ' (' . $o['item_name'] . ') is now at ' . $o['stage'] . ' stage.',
         ];
     }
     foreach (array_slice($invoices, 0, 6) as $inv) {
         $msg = $inv['status'] === 'Paid'
             ? 'Invoice ' . $inv['invoice_no'] . ' has been marked as Paid.'
-            : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $inv['status'] . ' (Due: ' . fmt_date_abpt((string)($inv['due_date'] ?? '')) . ').';
+            : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $inv['status'] . ' (Due: ' . fmt_date_abpt(isset($inv['due_date']) ? (string)$inv['due_date'] : '') . ').';
         $updates[] = [
-            'time' => $validTime($inv['created_at'] ?? '', $inv['invoice_date'] ?? ''),
+            'time' => $validTime(isset($inv['created_at']) ? $inv['created_at'] : '', isset($inv['invoice_date']) ? $inv['invoice_date'] : ''),
             'message' => $msg,
         ];
     }
-    usort($updates, static fn($a, $b) => strcmp($b['time'], $a['time']));
+    usort($updates, function ($a, $b) {
+        return strcmp($b['time'], $a['time']);
+    });
 
     json_ok([
         'kpis' => [
@@ -51,6 +51,6 @@ try {
         'ongoingOrders' => $ongoing,
         'latestUpdates' => array_slice($updates, 0, 6),
     ]);
-} catch (Throwable $e) {
+} catch (Exception $e) {
     json_err($e->getMessage(), 500);
 }

@@ -1,6 +1,4 @@
 <?php
-declare(strict_types=1);
-
 require_once dirname(__DIR__) . '/includes/header.php';
 require_once dirname(__DIR__) . '/includes/footer.php';
 
@@ -11,11 +9,12 @@ try {
         header('Location: ' . app_url('/customer'));
         exit;
     }
-} catch (Throwable $e) {
+} catch (Exception $e) {
     $dbError = format_db_error($e);
 }
 
-$mode = (($_GET['mode'] ?? 'customer') === 'vendor') ? 'vendor' : 'customer';
+$modeRaw = isset($_GET['mode']) ? $_GET['mode'] : 'customer';
+$mode = ($modeRaw === 'vendor') ? 'vendor' : 'customer';
 ?>
 <!DOCTYPE html>
 <html lang="en">

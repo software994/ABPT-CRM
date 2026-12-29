@@ -1,6 +1,4 @@
 <?php
-declare(strict_types=1);
-
 require_once __DIR__ . '/tables.php';
 require_once __DIR__ . '/orders.php';
 
@@ -8,9 +6,9 @@ require_once __DIR__ . '/orders.php';
  * Normalizes raw invoice status into Paid, Partial, Overdue, or Unpaid using balance/total.
  * Used in: db/invoices.php (invoices_list_for_customer)
  */
-function invoices_normalize_status(string $rawStatus, float $total, float $balance): string
+function invoices_normalize_status($rawStatus, $total, $balance)
 {
-    $s = strtolower(trim($rawStatus));
+    $s = strtolower(trim((string)$rawStatus));
     if ($balance <= 0.01 || $s === 'paid' || $s === 'closed') {
         return 'Paid';
     }
@@ -27,7 +25,7 @@ function invoices_normalize_status(string $rawStatus, float $total, float $balan
  * Fetches all invoices for a customer (matched by customer_name or linked caseno) with normalized status and due_date.
  * Used in: api/customer/dashboard.php, api/customer/invoices.php, api/customer/orders.php, api/customer/analytics.php
  */
-function invoices_list_for_customer(int $orgId, string $custName, string $custUser): array
+function invoices_list_for_customer($orgId, $custName, $custUser)
 {
     $sub = orders_caseno_subquery($orgId, $custName);
     $rows = query_all(
@@ -46,7 +44,11 @@ function invoices_list_for_customer(int $orgId, string $custName, string $custUs
     );
 
     foreach ($rows as &$r) {
-        $st = invoices_normalize_status((string)($r['invoice_status'] ?? 'Unpaid'), (float)($r['invoice_total'] ?? 0), (float)($r['invoice_balance'] ?? 0));
+        $st = invoices_normalize_status(
+            isset($r['invoice_status']) ? $r['invoice_status'] : 'Unpaid',
+            isset($r['invoice_total']) ? (float)$r['invoice_total'] : 0.0,
+            isset($r['invoice_balance']) ? (float)$r['invoice_balance'] : 0.0
+        );
         $r['invoice_status'] = $st;
         $r['status'] = $st;
     }
@@ -58,17 +60,17 @@ function invoices_list_for_customer(int $orgId, string $custName, string $custUs
  * Returns the customer_name from the latest invoice (fallback when account_name is blank).
  * Used in: includes/auth.php (build_customer_profile)
  */
-function invoices_latest_customer_name(): string
+function invoices_latest_customer_name()
 {
     $row = query_one('SELECT customer_name FROM ' . TBL_INVOICES . ' ORDER BY invoice_date DESC LIMIT 1');
-    return (string)($row['customer_name'] ?? '');
+    return isset($row['customer_name']) ? (string)$row['customer_name'] : '';
 }
 
 /**
  * Finds a single invoice by invoice_no scoped to the given customer.
  * Used in: api/customer/invoices.php
  */
-function invoices_find_for_customer(string $invoiceNo, int $orgId, string $custName): ?array
+function invoices_find_for_customer($invoiceNo, $orgId, $custName)
 {
     $sub = orders_caseno_subquery($orgId, $custName);
     return query_one(
@@ -83,9 +85,9 @@ function invoices_find_for_customer(string $invoiceNo, int $orgId, string $custN
  * Aggregates FY-based YoY (5 FYs), Quarterly (8 FY quarters), and Monthly (12 FY months) billing totals (subtotal * exchange_rate) plus overall totals and YoY growth %.
  * Used in: api/customer/dashboard.php, api/customer/analytics.php
  */
-function invoices_compute_billing_summary(array $invoices): array
+function invoices_compute_billing_summary(array $invoices)
 {
-    $now = new DateTimeImmutable('first day of this month');
+    $now = new DateTime('first day of this month');
     $currFy = ((int)$now->format('n') >= 4) ? (int)$now->format('Y') : ((int)$now->format('Y') - 1);
 
     $yearly = [];
@@ -106,9 +108,11 @@ function invoices_compute_billing_summary(array $invoices): array
     }
 
     $monthly = [];
-    $fyStart = new DateTimeImmutable(sprintf('%04d-04-01', $currFy));
+    $fyStart = new DateTime(sprintf('%04d-04-01', $currFy));
     for ($m = 0; $m < 12; $m++) {
-        $k = $fyStart->modify("+{$m} months")->format('Y-m');
+        $dtObj = clone $fyStart;
+        $dtObj->modify("+{$m} months");
+        $k = $dtObj->format('Y-m');
         $monthly[$k] = ['month' => $k, 'billed' => 0.0, 'grand' => 0.0, 'paid' => 0.0, 'balance' => 0.0, 'count' => 0];
     }
 
@@ -116,18 +120,18 @@ function invoices_compute_billing_summary(array $invoices): array
     $totalPaid = 0.0;
 
     foreach ($invoices as $inv) {
-        $ex = (float)($inv['exchange_rate'] ?? 1.0);
+        $ex = isset($inv['exchange_rate']) ? (float)$inv['exchange_rate'] : 1.0;
         if ($ex <= 0) {
             $ex = 1.0;
         }
-        $subInr = round((float)($inv['invoice_subtotal'] ?? 0) * $ex, 2);
-        $gt = (float)($inv['invoice_total'] ?? 0);
-        $bal = max(0.0, (float)($inv['invoice_balance'] ?? 0));
+        $subInr = round((isset($inv['invoice_subtotal']) ? (float)$inv['invoice_subtotal'] : 0.0) * $ex, 2);
+        $gt = isset($inv['invoice_total']) ? (float)$inv['invoice_total'] : 0.0;
+        $bal = max(0.0, isset($inv['invoice_balance']) ? (float)$inv['invoice_balance'] : 0.0);
         $pd = max(0.0, $gt - $bal);
         $totalBilled += $gt;
         $totalPaid += $pd;
 
-        $dt = (string)($inv['invoice_date'] ?? date('Y-m-d'));
+        $dt = isset($inv['invoice_date']) ? (string)$inv['invoice_date'] : date('Y-m-d');
         $ym = substr($dt, 0, 7);
         $yr = (int)substr($dt, 0, 4);
         $mn = max(1, min(12, (int)substr($dt, 5, 2)));
@@ -136,14 +140,26 @@ function invoices_compute_billing_summary(array $invoices): array
         $qNum = $mn >= 4 ? (int)ceil(($mn - 3) / 3) : 4;
         $qKey = 'FY' . substr((string)$fy, -2) . '-' . substr((string)($fy + 1), -2) . ' Q' . $qNum;
 
-        foreach ([['map' => &$monthly, 'key' => $ym], ['map' => &$quarterly, 'key' => $qKey], ['map' => &$yearly, 'key' => $fyKey]] as $b) {
-            if (isset($b['map'][$b['key']])) {
-                $b['map'][$b['key']]['billed'] += $subInr;
-                $b['map'][$b['key']]['grand'] += $gt;
-                $b['map'][$b['key']]['paid'] += $pd;
-                $b['map'][$b['key']]['balance'] += $bal;
-                $b['map'][$b['key']]['count']++;
-            }
+        if (isset($monthly[$ym])) {
+            $monthly[$ym]['billed'] += $subInr;
+            $monthly[$ym]['grand'] += $gt;
+            $monthly[$ym]['paid'] += $pd;
+            $monthly[$ym]['balance'] += $bal;
+            $monthly[$ym]['count']++;
+        }
+        if (isset($quarterly[$qKey])) {
+            $quarterly[$qKey]['billed'] += $subInr;
+            $quarterly[$qKey]['grand'] += $gt;
+            $quarterly[$qKey]['paid'] += $pd;
+            $quarterly[$qKey]['balance'] += $bal;
+            $quarterly[$qKey]['count']++;
+        }
+        if (isset($yearly[$fyKey])) {
+            $yearly[$fyKey]['billed'] += $subInr;
+            $yearly[$fyKey]['grand'] += $gt;
+            $yearly[$fyKey]['paid'] += $pd;
+            $yearly[$fyKey]['balance'] += $bal;
+            $yearly[$fyKey]['count']++;
         }
     }
 

@@ -1,6 +1,4 @@
 <?php
-declare(strict_types=1);
-
 if (!defined('ABPT_ENV_LOADED')) {
     define('ABPT_ENV_LOADED', true);
     date_default_timezone_set('Asia/Kolkata');
@@ -32,16 +30,19 @@ if (!defined('ABPT_ENV_LOADED')) {
         }
     }
 
-    // Subdirectory-safe APP_BASE (e.g. '/abpt-crm' when deployed inside public_html/abpt-crm)
-    $projRoot = str_replace('\\', '/', realpath(dirname(__DIR__)) ?: dirname(__DIR__));
-    $docRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: '');
+    // Subdirectory-safe APP_BASE (e.g. '/connect' or '/abpt-crm' when deployed inside public_html/)
+    $realProj = realpath(dirname(__DIR__));
+    $projRoot = str_replace('\\', '/', $realProj ? $realProj : dirname(__DIR__));
+    $docRootRaw = isset($_SERVER['DOCUMENT_ROOT']) ? $_SERVER['DOCUMENT_ROOT'] : '';
+    $realDoc = $docRootRaw !== '' ? realpath($docRootRaw) : false;
+    $docRoot = str_replace('\\', '/', $realDoc ? $realDoc : '');
     $appBase = '';
     if ($docRoot !== '' && stripos($projRoot, $docRoot) === 0) {
         $appBase = substr($projRoot, strlen($docRoot));
     } else {
-        $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
-        if (str_ends_with($scriptName, '/index.php')) {
-            $appBase = substr($scriptName, 0, -strlen('/index.php'));
+        $scriptName = str_replace('\\', '/', isset($_SERVER['SCRIPT_NAME']) ? $_SERVER['SCRIPT_NAME'] : '');
+        if (strlen($scriptName) >= 10 && substr($scriptName, -10) === '/index.php') {
+            $appBase = substr($scriptName, 0, -10);
         }
     }
     if ($appBase === '/' || $appBase === '.' || $appBase === '\\') {
@@ -51,12 +52,49 @@ if (!defined('ABPT_ENV_LOADED')) {
 }
 
 /**
+ * PHP 5.4+ safe timing-constant string comparison polyfill.
+ * Used in: db/connection.php (verify_password_abpt)
+ */
+function abpt_hash_equals($known, $user)
+{
+    if (function_exists('hash_equals')) {
+        return hash_equals($known, $user);
+    }
+    $known = (string)$known;
+    $user = (string)$user;
+    if (strlen($known) !== strlen($user)) {
+        return false;
+    }
+    $res = $known ^ $user;
+    $ret = 0;
+    for ($i = strlen($res) - 1; $i >= 0; $i--) {
+        $ret |= ord($res[$i]);
+    }
+    return $ret === 0;
+}
+
+/**
+ * PHP 5.4+ safe random hex token generator.
+ * Used in: db/sessions.php (sessions_create)
+ */
+function abpt_random_hex($bytes = 24)
+{
+    if (function_exists('random_bytes')) {
+        return bin2hex(random_bytes($bytes));
+    }
+    if (function_exists('openssl_random_pseudo_bytes')) {
+        return bin2hex(openssl_random_pseudo_bytes($bytes));
+    }
+    return substr(hash('sha256', uniqid(mt_rand(), true) . microtime(true)), 0, $bytes * 2);
+}
+
+/**
  * Reads an environment variable from $_ENV / getenv(), falling back to $default.
  * Used in: db/connection.php (db_config)
  */
-function app_env(string $key, string $default = ''): string
+function app_env($key, $default = '')
 {
-    $v = $_ENV[$key] ?? getenv($key);
+    $v = isset($_ENV[$key]) ? $_ENV[$key] : getenv($key);
     return ($v === false || $v === null || $v === '') ? $default : (string)$v;
 }
 
@@ -64,7 +102,7 @@ function app_env(string $key, string $default = ''): string
  * Builds a subdirectory-safe URL prefixed with APP_BASE.
  * Used in: index.php, api/customer/invoices.php, includes/header.php, pages/login.php, pages/customer/components/layout.php
  */
-function app_url(string $path = '/'): string
+function app_url($path = '/')
 {
     if ($path === '' || $path[0] !== '/') {
         $path = '/' . $path;
@@ -76,16 +114,16 @@ function app_url(string $path = '/'): string
  * Escapes a value for safe HTML output (UTF-8, ENT_QUOTES).
  * Used in: index.php, includes/header.php, pages/login.php, pages/customer/components/layout.php
  */
-function e($val): string
+function e($val)
 {
-    return htmlspecialchars((string)($val ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return htmlspecialchars((string)(isset($val) ? $val : ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 /**
  * Sends a JSON response with HTTP status and no-cache headers, then exits.
  * Used in: index.php, api/auth.php, includes/auth.php (json_ok, json_err)
  */
-function json_out(array $data, int $status = 200): void
+function json_out(array $data, $status = 200)
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -98,7 +136,7 @@ function json_out(array $data, int $status = 200): void
  * Returns MySQL connection settings resolved from .env.
  * Used in: db/connection.php (get_pdo)
  */
-function db_config(): array
+function db_config()
 {
     return [
         'host' => app_env('DB_HOST', 'localhost'),
@@ -110,10 +148,10 @@ function db_config(): array
 }
 
 /**
- * Converts a database Throwable into a user-friendly code, message, and hint.
+ * Converts a database Exception into a user-friendly code, message, and hint.
  * Used in: api/auth.php, pages/login.php
  */
-function format_db_error(Throwable $e): array
+function format_db_error(Exception $e)
 {
     $msg = $e->getMessage();
     $code = (string)$e->getCode();
@@ -125,14 +163,14 @@ function format_db_error(Throwable $e): array
     } elseif (stripos($msg, '1049') !== false || stripos($msg, 'Unknown database') !== false) {
         $hint = 'Database does not exist. Verify DB_NAME in .env.';
     }
-    return ['code' => $code ?: 'DB_ERROR', 'message' => $msg, 'hint' => $hint];
+    return ['code' => $code ? $code : 'DB_ERROR', 'message' => $msg, 'hint' => $hint];
 }
 
 /**
  * Returns the shared singleton PDO connection to the portal MySQL database.
  * Used in: db/tables.php (ensure_db)
  */
-function get_pdo(): PDO
+function get_pdo()
 {
     static $pdo = null;
     if ($pdo instanceof PDO) {
@@ -157,10 +195,10 @@ function get_pdo(): PDO
  * Binds positional params with proper PDO types (int/bool -> PARAM_INT, null -> PARAM_NULL) and executes.
  * Used in: db/connection.php (query_all, exec_run)
  */
-function db_bind_execute(PDOStatement $stmt, array $params): void
+function db_bind_execute(PDOStatement $stmt, array $params)
 {
     foreach (array_values($params) as $i => $v) {
-        $type = is_int($v) || is_bool($v) ? PDO::PARAM_INT : ($v === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $type = (is_int($v) || is_bool($v)) ? PDO::PARAM_INT : ($v === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $stmt->bindValue($i + 1, is_bool($v) ? ($v ? 1 : 0) : $v, $type);
     }
     $stmt->execute();
@@ -170,7 +208,7 @@ function db_bind_execute(PDOStatement $stmt, array $params): void
  * Runs a parameterized SELECT query and returns all matching rows.
  * Used in: db/connection.php (query_one), db/invoices.php, db/invoice_details.php, db/logs.php, db/orders.php, db/sessions.php
  */
-function query_all(string $sql, array $params = []): array
+function query_all($sql, array $params = [])
 {
     $stmt = ensure_db()->prepare($sql);
     db_bind_execute($stmt, $params);
@@ -181,16 +219,17 @@ function query_all(string $sql, array $params = []): array
  * Runs a parameterized SELECT query and returns the first row or null.
  * Used in: db/invoices.php, db/sessions.php, db/users.php
  */
-function query_one(string $sql, array $params = []): ?array
+function query_one($sql, array $params = [])
 {
-    return query_all($sql, $params)[0] ?? null;
+    $rows = query_all($sql, $params);
+    return isset($rows[0]) ? $rows[0] : null;
 }
 
 /**
  * Runs a parameterized INSERT/UPDATE/DELETE and returns insertId and affectedRows.
  * Used in: db/logs.php, db/sessions.php
  */
-function exec_run(string $sql, array $params = []): array
+function exec_run($sql, array $params = [])
 {
     $pdo = ensure_db();
     $stmt = $pdo->prepare($sql);
@@ -202,13 +241,13 @@ function exec_run(string $sql, array $params = []): array
  * Lists and caches column names of $table as lowercase => actual field name.
  * Used in: db/invoice_details.php, db/orders.php
  */
-function table_columns(string $table): array
+function table_columns($table)
 {
     static $cache = [];
     if (!isset($cache[$table])) {
         $map = [];
         foreach (ensure_db()->query("SHOW COLUMNS FROM `$table`")->fetchAll() as $row) {
-            $f = (string)($row['Field'] ?? '');
+            $f = isset($row['Field']) ? (string)$row['Field'] : '';
             if ($f !== '') {
                 $map[strtolower($f)] = $f;
             }
@@ -219,19 +258,22 @@ function table_columns(string $table): array
 }
 
 /**
- * Verifies a plaintext password against bcrypt/argon2, SHA-256 hex, or plain stored value.
+ * Verifies a plaintext password against bcrypt/argon2, SHA-256 hex, or plain stored value (PHP 5.4 compatible).
  * Used in: api/auth.php
  */
-function verify_password_abpt(string $password, ?string $stored): bool
+function verify_password_abpt($password, $stored)
 {
     if (!$stored) {
         return false;
     }
-    if (str_starts_with($stored, '$2y$') || str_starts_with($stored, '$2a$') || str_starts_with($stored, '$argon2')) {
-        return password_verify($password, $stored);
+    if (strpos($stored, '$2y$') === 0 || strpos($stored, '$2a$') === 0 || strpos($stored, '$argon2') === 0) {
+        if (function_exists('password_verify')) {
+            return password_verify($password, $stored);
+        }
+        return abpt_hash_equals($stored, crypt($password, $stored));
     }
     if (strlen($stored) === 64 && ctype_xdigit($stored)) {
-        return hash_equals(strtolower($stored), hash('sha256', $password));
+        return abpt_hash_equals(strtolower($stored), hash('sha256', $password));
     }
-    return hash_equals($stored, $password);
+    return abpt_hash_equals($stored, $password);
 }

@@ -1,13 +1,11 @@
 <?php
-declare(strict_types=1);
-
 require_once __DIR__ . '/auth.php';
 
 /**
  * Returns an inline Lucide-style SVG icon by name (size in px).
  * Used in: pages/customer/components/layout.php
  */
-function icon_svg(string $name, int $size = 14): string
+function icon_svg($name, $size = 14)
 {
     static $paths = [
         'chevron-down' => '<path d="m6 9 6 6 6-6"/>',
@@ -21,15 +19,17 @@ function icon_svg(string $name, int $size = 14): string
         'logout' => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
         'trending' => '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
     ];
-    return '<svg width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:middle;">' . ($paths[$name] ?? '') . '</svg>';
+    $d = isset($paths[$name]) ? $paths[$name] : '';
+    return '<svg width="' . (int)$size . '" height="' . (int)$size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;vertical-align:middle;">' . $d . '</svg>';
 }
 
 /**
  * Renders the official ABPTOne Connect SVG logo paired with optional title/subtitle text.
  * Used in: pages/login.php, pages/customer/components/layout.php
  */
-function brand_logo_html(int $size = 30, string $title = 'ABPTOne Connect', string $subtitle = '', bool $darkBg = true): string
+function brand_logo_html($size = 30, $title = 'ABPTOne Connect', $subtitle = '', $darkBg = true)
 {
+    $size = (int)$size;
     $titleSize = $size > 34 ? '17px' : '13.5px';
     $titleColor = $darkBg ? '#ffffff' : 'var(--ev-blue-700)';
     $subColor = $darkBg ? 'rgba(255,255,255,0.75)' : 'var(--ev-ink-500)';
@@ -56,7 +56,7 @@ function brand_logo_html(int $size = 30, string $title = 'ABPTOne Connect', stri
  * Renders the server-side Industrial Gauge Loader HTML shown while page data is loading.
  * Used in: pages/customer/components/layout.php
  */
-function abpt_gauge_loader_html(string $label = 'Loading...', int $size = 108): string
+function abpt_gauge_loader_html($label = 'Loading...', $size = 108)
 {
     static $seq = 0;
     $seq++;
@@ -65,7 +65,7 @@ function abpt_gauge_loader_html(string $label = 'Loading...', int $size = 108): 
     $g = 'abptGlowSsr_' . $seq;
     $lblHtml = $label !== '' ? '<div class="abpt-loader-label">' . e($label) . '</div>' : '';
     return '<div class="abpt-inline-loader">'
-        . '<svg class="abpt-gauge-loader" style="width:' . $size . 'px;height:' . $size . 'px;" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="status" aria-label="Loading">'
+        . '<svg class="abpt-gauge-loader" style="width:' . (int)$size . 'px;height:' . (int)$size . 'px;" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" role="status" aria-label="Loading">'
         . '<defs>'
         . '<radialGradient id="' . $d . '" cx="50%" cy="45%" r="55%"><stop offset="0%" stop-color="#0C3D7A"/><stop offset="100%" stop-color="#062B5B"/></radialGradient>'
         . '<linearGradient id="' . $r . '" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38BDF8"/><stop offset="55%" stop-color="#10B981"/><stop offset="100%" stop-color="#FF6B2B"/></linearGradient>'
@@ -92,7 +92,7 @@ function abpt_gauge_loader_html(string $label = 'Loading...', int $size = 108): 
  * Outputs the shared HTML5 doctype, <head> (fonts, app.css, APP_BASE, app.js), and opening <body> tag.
  * Used in: pages/customer/components/layout.php
  */
-function render_header(string $title): void
+function render_header($title)
 {
     ?><!doctype html>
 <html lang="en">

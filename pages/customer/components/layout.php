@@ -1,18 +1,17 @@
 <?php
-declare(strict_types=1);
-
-require_once dirname(__DIR__, 3) . '/includes/header.php';
-require_once dirname(__DIR__, 3) . '/includes/footer.php';
+$abptPagesRoot = dirname(dirname(dirname(__DIR__)));
+require_once $abptPagesRoot . '/includes/header.php';
+require_once $abptPagesRoot . '/includes/footer.php';
 
 /**
  * Auth guard for customer portal pages; redirects unauthenticated visitors to /login.
  * Used in: pages/customer/dashboard.php, invoices.php, orders.php, analytics.php, profile.php
  */
-function require_customer_page(): array
+function require_customer_page()
 {
     try {
         $ctx = get_auth_context();
-    } catch (Throwable $e) {
+    } catch (Exception $e) {
         header('Location: ' . app_url('/login'));
         exit;
     }
@@ -27,13 +26,19 @@ function require_customer_page(): array
  * Renders the customer portal shell header (horizontal topbar or vertical sidebar, mobile nav, profile menu, and page loader).
  * Used in: pages/customer/dashboard.php, invoices.php, orders.php, analytics.php, profile.php
  */
-function render_customer_start(array $ctx, string $activeTab, string $pageTitle): void
+function render_customer_start(array $ctx, $activeTab, $pageTitle)
 {
     $customer = $ctx['customer'];
-    $isVertical = (($customer['header_layout'] ?? 'horizontal') === 'vertical');
-    $custName = trim((string)($customer['full_name'] ?: $customer['acct_name'] ?: 'Customer'));
-    $words = preg_split('/\s+/', $custName) ?: ['CU'];
-    $initials = strtoupper(substr($words[0] ?? 'C', 0, 1) . substr($words[1] ?? ($words[0][1] ?? 'U'), 0, 1));
+    $isVertical = ((isset($customer['header_layout']) ? $customer['header_layout'] : 'horizontal') === 'vertical');
+    $custNameRaw = !empty($customer['full_name']) ? $customer['full_name'] : (!empty($customer['acct_name']) ? $customer['acct_name'] : 'Customer');
+    $custName = trim((string)$custNameRaw);
+    $words = preg_split('/\s+/', $custName);
+    if (!$words) {
+        $words = ['CU'];
+    }
+    $w0 = isset($words[0]) ? $words[0] : 'C';
+    $w1 = isset($words[1]) ? $words[1] : (isset($w0[1]) ? $w0[1] : 'U');
+    $initials = strtoupper(substr($w0, 0, 1) . substr($w1, 0, 1));
     $tabs = [
         'overview' => ['label' => 'Dashboard', 'icon' => 'dashboard', 'href' => '/customer?tab=overview'],
         'invoices' => ['label' => 'Invoices', 'icon' => 'file', 'href' => '/customer?tab=invoices'],
@@ -65,7 +70,7 @@ function render_customer_start(array $ctx, string $activeTab, string $pageTitle)
             <div class="fw-700" style="font-size:12.5px;line-height:1.3;word-break:break-word;"><?= e($custName) ?></div>
           </div>
         </div>
-        <div class="ev-profile-meta-row"><span>Code</span><strong><?= e($customer['acct_code'] ?? '-') ?></strong></div>
+        <div class="ev-profile-meta-row"><span>Code</span><strong><?= e(isset($customer['acct_code']) ? $customer['acct_code'] : '-') ?></strong></div>
       </div>
       <div class="ev-profile-right">
         <a class="dropdown-item" href="<?= e(app_url('/customer?tab=profile')) ?>"><span>My Profile</span><?= icon_svg('contact', 13) ?></a>
@@ -138,7 +143,7 @@ function render_customer_start(array $ctx, string $activeTab, string $pageTitle)
 </div>
 <script>
   const CUST_ACCT_NAME = <?= json_encode($custName) ?>;
-  const CUST_LAYOUT = <?= json_encode($customer['header_layout'] ?? 'horizontal') ?>;
+  const CUST_LAYOUT = <?= json_encode(isset($customer['header_layout']) ? $customer['header_layout'] : 'horizontal') ?>;
   /**
    * Toggles the top-right profile mega dropdown open/closed.
    * Used in: pages/customer/components/layout.php (avatar button onclick)
@@ -161,7 +166,7 @@ function render_customer_start(array $ctx, string $activeTab, string $pageTitle)
  * Closes the customer portal page by rendering the global footer and Help widget.
  * Used in: pages/customer/dashboard.php, invoices.php, orders.php, analytics.php, profile.php
  */
-function render_customer_end(array $ctx): void
+function render_customer_end(array $ctx)
 {
-    render_footer((string)($ctx['customer']['user_name'] ?? 'Customer'));
+    render_footer(isset($ctx['customer']['user_name']) ? (string)$ctx['customer']['user_name'] : 'Customer');
 }

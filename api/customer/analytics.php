@@ -1,6 +1,4 @@
 <?php
-declare(strict_types=1);
-
 require_once __DIR__ . '/common/helpers.php';
 
 try {
@@ -16,7 +14,7 @@ try {
     try {
         $items = invoice_details_item_counts($c['oid'], $c['name']);
         $fromInvoices = count($items) > 0;
-    } catch (Throwable $ignored) {
+    } catch (Exception $ignored) {
     }
     if (!$fromInvoices) {
         $ongoing = orders_list_ongoing($c['oid'], $c['name'], $c['user'], $invoices);
@@ -28,6 +26,6 @@ try {
         'items' => $items,
         'fromInvoices' => $fromInvoices,
     ]);
-} catch (Throwable $e) {
+} catch (Exception $e) {
     json_err($e->getMessage(), 500);
 }

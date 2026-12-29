@@ -193,7 +193,7 @@ function render_portal_header(array $session, $activePage, $pageTitle)
           <a class="ev-vnav-item<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(app_url($t['href'])); ?>"><?php echo icon_svg($t['icon'], 14); ?> <?php echo e($t['label']); ?></a>
         <?php endforeach; ?>
         <div class="ev-vnav-group">Account</div>
-        <a class="ev-vnav-item<?php echo $activePage === 'profile' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>"><?php echo icon_svg('contact', 14); ?> My Profile</a>
+        <a class="ev-vnav-item<?php echo $activePage === 'user' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>"><?php echo icon_svg('contact', 14); ?> My Profile</a>
         <button type="button" class="ev-vnav-item" onclick="ABPT.toggleLayout(CUST_LAYOUT)"><?php echo icon_svg('rows', 14); ?> Top Header Mode</button>
         <button type="button" class="ev-vnav-item" onclick="ABPT.logout()"><?php echo icon_svg('logout', 14); ?> Sign Out</button>
       </nav>
@@ -227,7 +227,7 @@ function render_portal_header(array $session, $activePage, $pageTitle)
       <?php foreach ($tabs as $key => $t): ?>
         <a class="ev-mobile-tab<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(app_url($t['href'])); ?>"><?php echo e($t['label']); ?></a>
       <?php endforeach; ?>
-      <a class="ev-mobile-tab<?php echo $activePage === 'profile' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>">My Profile</a>
+      <a class="ev-mobile-tab<?php echo $activePage === 'user' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>">My Profile</a>
     </nav>
 
     <main class="main-viewport">

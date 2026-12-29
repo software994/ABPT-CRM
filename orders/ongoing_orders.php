@@ -1,9 +1,16 @@
 <?php
 /*
  * orders/ongoing_orders.php — Ongoing Orders Module Page
- * Loaded by index_user.php?page=orders&subpage=ongoing_orders
- * Search-only toolbar with delivered/ordered Qty format and Expected Date.
+ * Handles both AJAX (?ajax=orders) and HTML/JS view (?page=orders&subpage=ongoing_orders).
  */
+
+if (isset($ajax) && $ajax === 'orders') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        json_err('Method not allowed', 405);
+    }
+    $invoices = invoices_list_for_customer($oid, $custName, $custUser);
+    json_ok(array('orders' => orders_list_ongoing($oid, $custName, $custUser, $invoices)));
+}
 ?>
 <script>
   var allOrders = [];

@@ -1,10 +1,19 @@
 <?php
 /*
  * user/user_profile.php — User Profile Module Page
- * Loaded by index_user.php?page=user&subpage=user_profile
- * Matches new3/user/user_profile.php path.
- * Displays Organization Profile, User Preferences, Customer Sessions, and Customer Audit Log.
+ * Handles both AJAX (?ajax=profile) and HTML/JS view (?page=user&subpage=user_profile).
  */
+
+if (isset($ajax) && $ajax === 'profile') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        json_err('Method not allowed', 405);
+    }
+    json_ok(array(
+        'customer' => $customer,
+        'sessions' => sessions_list_by_customer($uid),
+        'auditLogs' => logs_list_by_customer($oid, $uid, $custUser),
+    ));
+}
 ?>
 <script>
   ABPT.api('/index_user.php?ajax=profile', { silent: true }).then(function (d) {

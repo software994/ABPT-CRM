@@ -1,9 +1,68 @@
 <?php
 /*
  * dashboard/customer.php — Dashboard for Role: 'customer'
- * Matches new3/dashboard/<role>.php pattern.
- * Shows Welcome banner, 3 KPIs, Billing Analytics, Recent Invoices (5), Ongoing Orders, Latest Updates (6).
+ * Handles both AJAX data (?ajax=dashboard) and HTML/JS view (?page=dashboard&subpage=customer).
  */
+
+if (isset($ajax) && $ajax === 'dashboard') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        json_err('Method not allowed', 405);
+    }
+    $invoices = invoices_list_for_customer($oid, $custName, $custUser);
+    $ongoing  = orders_list_ongoing($oid, $custName, $custUser, $invoices);
+    $billing  = invoices_compute_billing_summary($invoices);
+
+    $updates = array();
+    foreach (array_slice($ongoing, 0, 6) as $o) {
+        $t = trim(isset($o['updated_at']) ? (string)$o['updated_at'] : '');
+        if ($t === '' || strpos($t, '0000-00-00') === 0) {
+            $fb = trim(isset($o['order_date']) ? (string)$o['order_date'] : '');
+            $t = ($fb !== '' && strpos($fb, '0000-00-00') !== 0) ? substr($fb, 0, 16) : date('Y-m-d H:i');
+        } else {
+            $t = substr($t, 0, 16);
+        }
+        $updates[] = array(
+            'time' => $t,
+            'message' => 'Your Case ' . $o['caseno'] . ' (' . $o['item_name'] . ') is now at ' . $o['stage'] . ' stage.',
+        );
+    }
+    foreach (array_slice($invoices, 0, 6) as $inv) {
+        $t = trim(isset($inv['created_at']) ? (string)$inv['created_at'] : '');
+        if ($t === '' || strpos($t, '0000-00-00') === 0) {
+            $fb = trim(isset($inv['invoice_date']) ? (string)$inv['invoice_date'] : '');
+            $t = ($fb !== '' && strpos($fb, '0000-00-00') !== 0) ? substr($fb, 0, 16) : date('Y-m-d H:i');
+        } else {
+            $t = substr($t, 0, 16);
+        }
+        $msg = $inv['status'] === 'Paid'
+            ? 'Invoice ' . $inv['invoice_no'] . ' has been marked as Paid.'
+            : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $inv['status'] . ' (Due: ' . fmt_date_abpt(isset($inv['due_date']) ? (string)$inv['due_date'] : '') . ').';
+        $updates[] = array('time' => $t, 'message' => $msg);
+    }
+    usort($updates, 'sort_updates_desc');
+
+    json_ok(array(
+        'kpis' => array(
+            'invoiceCount' => count($invoices),
+            'totalBilled' => $billing['totalBilled'],
+            'balanceDue' => $billing['balanceDue'],
+            'activeCasesCount' => orders_distinct_case_count($ongoing),
+        ),
+        'billing' => $billing,
+        'recentInvoices' => array_slice($invoices, 0, 5),
+        'ongoingOrders' => $ongoing,
+        'latestUpdates' => array_slice($updates, 0, 6),
+    ));
+}
+
+/**
+ * Comparator sorting dashboard update items newest-first by timestamp string.
+ * Used in: dashboard/customer.php (ajax=dashboard)
+ */
+function sort_updates_desc($a, $b)
+{
+    return strcmp($b['time'], $a['time']);
+}
 ?>
 <script>
   var dashData = null;

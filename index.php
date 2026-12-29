@@ -49,14 +49,11 @@ if (strpos($relPath, '/api/') === 0) {
     json_out(array('ok' => false, 'error' => 'API endpoint not found'), 404);
 }
 if ($relPath === '/customer' || $relPath === '/dashboard') {
-    $tab = isset($_GET['tab']) ? strtolower(trim((string)$_GET['tab'])) : 'dashboard';
-    $_GET['page'] = $tab;
-    require __DIR__ . '/index_user.php';
+    header('Location: ' . app_url('/index_user.php?page=dashboard&subpage=customer'));
     exit;
 }
 if (strpos($relPath, '/customer/') === 0) {
-    $_GET['page'] = strtolower(trim(substr($relPath, 10)));
-    require __DIR__ . '/index_user.php';
+    header('Location: ' . app_url('/index_user.php?page=dashboard&subpage=customer'));
     exit;
 }
 
@@ -82,7 +79,7 @@ $dbError = null;
 try {
     $ctx = get_auth_context();
     if (!empty($ctx['customer'])) {
-        header('Location: ' . app_url('/index_user.php'));
+        header('Location: ' . app_url('/index_user.php?page=dashboard&subpage=customer'));
         exit;
     }
 } catch (Exception $e) {
@@ -597,7 +594,7 @@ render_html_head('ABPTOne Connect — Customer & Vendor Portal Login', 'login-bo
         }
         if (d.customer) {
           ABPT.toast('Welcome, ' + (d.customer.account_name || d.customer.acct_name) + ' (' + (d.customer.acct_code || d.customer.user_name) + ')');
-          window.location.href = ABPT.url('/index_user.php');
+          window.location.href = ABPT.url('/index_user.php?page=dashboard&subpage=customer');
         }
       });
     }

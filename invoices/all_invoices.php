@@ -1,9 +1,47 @@
 <?php
 /*
  * invoices/all_invoices.php — Invoices Module Page
- * Loaded by index_user.php?page=invoices&subpage=all_invoices
- * Features universal search, Transporter Name, Tracking No, Status badges, and backend-proxied PDF modal.
+ * Handles both AJAX (?ajax=invoices|invoice_detail|invoice_pdf) and HTML/JS view (?page=invoices&subpage=all_invoices).
  */
+
+if (isset($ajax) && $ajax !== '') {
+    if ($ajax === 'invoices') {
+        if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+            json_err('Method not allowed', 405);
+        }
+        json_ok(array('invoices' => invoices_list_for_customer($oid, $custName, $custUser)));
+    }
+
+    if ($ajax === 'invoice_detail') {
+        require_once(dirname(__DIR__) . '/include/pdf_helper.php');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            json_err('Method not allowed', 405);
+        }
+        $body = read_json_body();
+        $invNo = trim(isset($body['invoice_no']) ? (string)$body['invoice_no'] : (isset($body['id']) ? (string)$body['id'] : ''));
+        $inv = $invNo !== '' ? invoices_find_for_customer($invNo, $oid, $custName) : null;
+        if (!$inv) {
+            json_err('Invoice not found.', 404);
+        }
+        $found = pdf_find_available($inv);
+        logs_add($oid, $uid, $custUser, 'Invoices', 'Viewed Invoice PDF', 'Invoice', $invNo, 'Opened Invoice PDF view');
+        json_ok(array(
+            'pdf_available' => $found,
+            'pdf_proxy_url' => $found ? app_url('/index_user.php?ajax=invoice_pdf&invoice_no=' . rawurlencode($invNo)) : '',
+        ));
+    }
+
+    if ($ajax === 'invoice_pdf') {
+        require_once(dirname(__DIR__) . '/include/pdf_helper.php');
+        $invNo = trim(isset($_GET['invoice_no']) ? (string)$_GET['invoice_no'] : '');
+        $inv = $invNo !== '' ? invoices_find_for_customer($invNo, $oid, $custName) : null;
+        if (!$inv) {
+            http_response_code(404);
+            exit('Invoice Not Found');
+        }
+        pdf_stream_for_invoice($inv);
+    }
+}
 ?>
 <div id="custInvModal" class="modal-backdrop is-hidden">
   <div class="modal-card wide modal-card-pdf">

@@ -1,9 +1,34 @@
 <?php
 /*
  * analytics/analytics.php — Analytics Module Page
- * Loaded by index_user.php?page=analytics&subpage=analytics
- * 2-column layout: Col 1 (Billing Analytics + FY Summary) | Col 2 (Most Ordered Items from invoice_details).
+ * Handles both AJAX (?ajax=analytics) and HTML/JS view (?page=analytics&subpage=analytics).
  */
+
+if (isset($ajax) && $ajax === 'analytics') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+        json_err('Method not allowed', 405);
+    }
+    $invoices = invoices_list_for_customer($oid, $custName, $custUser);
+    $billing  = invoices_compute_billing_summary($invoices);
+
+    $items = array();
+    $fromInvoices = false;
+    try {
+        $items = invoice_details_item_counts($oid, $custName);
+        $fromInvoices = count($items) > 0;
+    } catch (Exception $ignored) {
+    }
+    if (!$fromInvoices) {
+        $ongoing = orders_list_ongoing($oid, $custName, $custUser, $invoices);
+        $items = orders_item_fallback_counts($ongoing);
+    }
+
+    json_ok(array(
+        'billing' => $billing,
+        'items' => $items,
+        'fromInvoices' => $fromInvoices,
+    ));
+}
 ?>
 <script>
   var analyticsData = null;

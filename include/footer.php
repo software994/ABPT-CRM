@@ -45,6 +45,7 @@ function render_footer($inShell = false)
         <div class="abpt-help-person">
           <div class="abpt-help-person-name">Ms. Harshali Jamge</div>
           <div class="abpt-help-contact-row">
+            <a class="abpt-help-link" href="tel:+919730783088">+91 9730783088</a>
             <a class="abpt-help-link" href="mailto:salesdesk@abprocesstech.com">salesdesk@abprocesstech.com</a>
           </div>
         </div>

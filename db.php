@@ -84,7 +84,7 @@ function abpt_hash_equals($known, $user)
 
 /**
  * PHP 5.4+ safe random hex token generator.
- * Used in: include/queries.php (sessions_create)
+ * Used in: chk_login.php
  */
 function abpt_random_hex($bytes = 24)
 {

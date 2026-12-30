@@ -174,4 +174,4 @@ switch ($page) {
   });
 </script>
 <?php
-render_footer($custUser, true);
+render_footer(true);

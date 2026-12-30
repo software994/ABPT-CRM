@@ -18,7 +18,7 @@ ABPT-CRM/
 │   └── db_viewer.html          # Browser-viewable Mermaid diagram viewer
 ├── db.php                      # PDO DB connection, .env loader, query_all/query_one/exec_run, APP_BASE
 ├── index.php                   # Login page + 404 handler (redirects active session to dashboard)
-├── chk_login.php               # Handles POST login, forgot_password, help_chat
+├── chk_login.php               # Handles POST login and forgot_password
 ├── logout.php                  # Ends DB session, logs audit event, clears cookie -> index.php
 ├── index_user.php              # ONE central session guard + shared preferences + ?page/?ajax router
 ├── include/
@@ -30,7 +30,7 @@ ABPT-CRM/
 │   ├── header.php              # HTML <head>, SVG icons/logo/loader helpers, topbar/sidebar/mobile shell
 │   ├── header/
 │   │   └── customer.php        # Navigation tabs array ($header_tabs) for role = 'customer'
-│   └── footer.php              # Toast container + Global Help Chat Widget + closing tags
+│   └── footer.php              # Toast container + Global Support Contacts Help widget + closing tags
 ├── info/
 │   └── user_home.php           # Role -> default dashboard router (when ?page is omitted)
 ├── dashboard/
@@ -60,13 +60,13 @@ ABPT-CRM/
 | Database table names / auto-columns | `include/tables.php` |
 | SQL queries (Users, Sessions, Logs, Orders, Invoices, Items) | `include/queries.php` |
 | Login UI / Forgot password form | `index.php` |
-| Login validation / Vendor block / Help chat bot replies | `chk_login.php` |
+| Login validation / Vendor block | `chk_login.php` |
 | Session timeout/cookie / central `require_login()` | `include/session.php` |
 | Logout redirect or audit log action | `logout.php` |
 | Header logo, topbar icons, sidebar layout, My Profile link | `include/header.php` |
 | Which navigation tabs a role sees | `include/header/<role>.php` (e.g. `include/header/customer.php`) |
 | Which default dashboard a role lands on | `info/user_home.php` + `dashboard/<role>.php` |
-| Footer toast / Global Help chat UI & quick chips | `include/footer.php` |
+| Footer toast / Global Help support contacts | `include/footer.php` |
 | Dashboard KPIs, Recent Invoices (5), Ongoing Orders preview, Latest Updates | `dashboard/customer.php` |
 | Invoices table columns, search fields, PDF modal | `invoices/all_invoices.php` |
 | Invoice / SO PDF base URLs (`trading_invoice/`, `trading_so/`) | `include/pdf_helper.php` |
@@ -176,13 +176,11 @@ Example in **`invoices/all_invoices.php`** (`renderInvoices()`):
 
 ---
 
-### SOP 5: How to Change Footer & Global Help Chat Widget
-- **Toast container & Help Widget UI / Quick-Reply Chips (`Orders & Invoices`, `Forgot Password`, `Contact Admin`):**
+### SOP 5: How to Change Footer & Global Support Contacts Help Widget
+- **Toast container & Support Contacts UI (Order & Quote / Invoice & Dispatch contacts):**
   - Open `include/footer.php`.
-  - Edit the `#abptGlobalHelpWin` HTML markup or the `window.ABPT_HELP` JavaScript object.
-  - Because `index.php` (Login) and `index_user.php` (Portal) both call `render_footer()`, changes apply **across the entire web app** automatically.
-- **Help Bot Auto-Reply Logic & Audit Logging:**
-  - Open `chk_login.php` and edit the `if ($action === 'help_chat')` block.
+  - Edit the `#abptGlobalHelpWin` HTML markup (names, phone `tel:` links, email `mailto:` links).
+  - Because `index.php` (Login) and `index_user.php` (Portal) both call `render_footer()`, changes apply **across the entire web app** automatically without logging Help clicks.
 
 ---
 

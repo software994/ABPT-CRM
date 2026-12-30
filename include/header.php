@@ -5,7 +5,7 @@
  */
 
 if (!defined('ABPT_ASSET_VER')) {
-    define('ABPT_ASSET_VER', '20261230a');
+    define('ABPT_ASSET_VER', '20261230b');
 }
 
 /**

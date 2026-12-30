@@ -60,31 +60,6 @@ try {
         json_ok(array('message' => 'Your password reset request has been logged. Please contact your System Administrator if you need immediate credentials assistance.'));
     }
 
-    if ($action === 'help_chat') {
-        $msg = trim(isset($body['message']) ? (string)$body['message'] : '');
-        if ($msg === '') {
-            json_err('Please enter a message.');
-        }
-        try {
-            $ctx = get_auth_context();
-            $c = $ctx['customer'];
-            $actor = isset($c['user_name']) ? $c['user_name'] : trim(isset($body['contact']) ? (string)$body['contact'] : 'Portal Visitor');
-            logs_add(isset($c['org_id']) ? (int)$c['org_id'] : 1, isset($c['user_id']) ? (int)$c['user_id'] : null, $actor, 'Help', 'Help Chat Query', 'Support', $actor, $msg);
-        } catch (Exception $ignored) {
-        }
-        $lc = strtolower($msg);
-        if (strpos($lc, 'password') !== false || strpos($lc, 'forgot') !== false || strpos($lc, 'reset') !== false) {
-            $reply = 'Use the "Forgot password?" link above Sign In to log a reset request, or contact your System Administrator to issue a new password.';
-        } elseif (strpos($lc, 'vendor') !== false) {
-            $reply = 'Vendor partner accounts must be activated by your ABPTOne System Administrator. Switch to the Vendor tab once your credentials are active.';
-        } elseif (strpos($lc, 'invoice') !== false || strpos($lc, 'case') !== false || strpos($lc, 'order') !== false || strpos($lc, 'track') !== false) {
-            $reply = 'Open Invoices or Ongoing Orders from the header navigation to search orders, check delivered/ordered qty, and view formatted Tax Invoice PDFs.';
-        } else {
-            $reply = 'Thanks for reaching out! Your message has been logged. For urgent access or account queries, please contact your System Administrator.';
-        }
-        json_ok(array('reply' => $reply));
-    }
-
     json_err('Unknown auth action');
 } catch (Exception $e) {
     $info = format_db_error($e);

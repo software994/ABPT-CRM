@@ -420,29 +420,21 @@ code {
   background: #062B5B; color: #ffffff; padding: 11px 14px;
   display: flex; align-items: center; justify-content: space-between;
 }
-.abpt-help-msgs {
-  padding: 12px; background: #F4F7FB; height: 230px; overflow-y: auto;
-  display: flex; flex-direction: column; gap: 8px; font-size: 12px;
+.abpt-help-body {
+  padding: 12px; background: #F4F7FB;
+  display: flex; flex-direction: column; gap: 10px;
 }
-.abpt-hb { max-width: 85%; padding: 8px 11px; border-radius: 8px; line-height: 1.4; }
-.abpt-hb.bot { align-self: flex-start; background: #ffffff; color: #181C1F; border: 1px solid #DCE4F0; border-top-left-radius: 2px; }
-.abpt-hb.usr { align-self: flex-end; background: #00478F; color: #ffffff; border-top-right-radius: 2px; }
-.abpt-help-chips { padding: 7px 10px; background: #ffffff; border-top: 1px solid #E5E8EC; display: flex; flex-wrap: wrap; gap: 5px; }
-.abpt-hchip {
-  border: none; border-radius: 999px; background: #D7E2FF; color: #00478F;
-  font-size: 11px; font-weight: 600; padding: 4px 9px; cursor: pointer;
+.abpt-help-card {
+  background: #ffffff; border: 1px solid #DCE4F0; border-left: 3px solid #00478F;
+  border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
 }
-.abpt-hchip:hover { background: #C2D4FF; }
-.abpt-help-form { padding: 8px 10px; background: #ffffff; border-top: 1px solid #C2C6D4; display: flex; gap: 6px; }
-.abpt-help-input {
-  flex: 1; padding: 6px 10px; border: 1px solid #C2C6D4; border-radius: 6px;
-  font-size: 12px; color: #181C1F; outline: none;
-}
-.abpt-help-input:focus { border-color: #00478F; }
-.abpt-help-send {
-  padding: 6px 12px; border: none; border-radius: 6px; background: #00478F;
-  color: #ffffff; font-size: 12px; font-weight: 600; cursor: pointer;
-}
+.abpt-help-card-title { font-size: 12.5px; font-weight: 700; color: #062B5B; }
+.abpt-help-card-note { font-size: 11.5px; line-height: 1.4; color: #424752; }
+.abpt-help-person { padding-top: 6px; border-top: 1px solid #EDF2F7; display: flex; flex-direction: column; gap: 2px; }
+.abpt-help-person-name { font-size: 12px; font-weight: 700; color: #181C1F; }
+.abpt-help-contact-row { display: flex; flex-direction: column; gap: 2px; }
+.abpt-help-link { font-size: 11.5px; font-weight: 600; color: #00478F; word-break: break-word; }
+.abpt-help-link:hover { text-decoration: underline; }
 
 /* PDF Viewer, Updates, Profile & Billing Chart */
 .ev-stack-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }

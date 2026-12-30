@@ -555,4 +555,4 @@ render_html_head('ABPTOne Connect — Customer & Vendor Portal Login', 'login-bo
       });
     }
   </script>
-<?php render_footer('Guest', false); ?>
+<?php render_footer(false); ?>

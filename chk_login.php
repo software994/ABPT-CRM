@@ -25,7 +25,7 @@ try {
             json_err('Invalid credentials.', 401);
         }
 
-        $row = users_find_by_username($user);
+        $row = db_one('*', tbl_users, 'LOWER(user_name) = LOWER(?)', '', array($user));
         if (!$row) {
             json_err('Invalid username/email or password.', 401);
         }
@@ -38,7 +38,17 @@ try {
             json_err('Customer portal access is disabled.', 403);
         }
 
-        $token = sessions_create($oid, (int)$row['user_id']);
+        $token = abpt_random_hex(24);
+        $ip = isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '127.0.0.1');
+        $ua = substr((string)(isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : 'Browser'), 0, 200);
+        db_insert(tbl_sessions, array(
+            'org_id'        => $oid,
+            'customer_id'   => (int)$row['user_id'],
+            'session_token' => $token,
+            'ip_address'    => $ip,
+            'user_agent'    => $ua,
+            'is_active'     => 1,
+        ));
         set_session_cookie($token);
         logs_add($oid, (int)$row['user_id'], $row['user_name'], 'Auth', 'Customer Login', 'Session', $row['user_name'], 'Signed into ABPTOne Connect');
         $profile = build_customer_profile($row);
@@ -51,7 +61,7 @@ try {
             json_err('Please enter your Username or Email.');
         }
         try {
-            $row = users_find_by_username($ident);
+            $row = db_one('*', tbl_users, 'LOWER(user_name) = LOWER(?)', '', array($ident));
             if ($row) {
                 $note = trim(isset($body['note']) ? (string)$body['note'] : '');
                 logs_add(!empty($row['org_id']) ? (int)$row['org_id'] : 1, (int)$row['user_id'], $row['user_name'], 'Security', 'Password Reset Requested', 'User', $row['user_name'], $note !== '' ? $note : 'Requested from login page');

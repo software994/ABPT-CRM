@@ -9,7 +9,7 @@ if (isset($ajax) && $ajax !== '') {
         if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
             json_err('Method not allowed', 405);
         }
-        json_ok(array('invoices' => invoices_list_for_customer($oid, $custName)));
+        json_ok(array('invoices' => get_customer_invoices($oid, $custName)));
     }
 
     if ($ajax === 'invoice_detail') {
@@ -19,7 +19,8 @@ if (isset($ajax) && $ajax !== '') {
         }
         $body = read_json_body();
         $invNo = trim(isset($body['invoice_no']) ? (string)$body['invoice_no'] : (isset($body['id']) ? (string)$body['id'] : ''));
-        $inv = $invNo !== '' ? invoices_find_for_customer($invNo, $oid, $custName) : null;
+        $invRows = $invNo !== '' ? get_customer_invoices($oid, $custName, 1, 'ai.invoice_no = ?', array($invNo)) : array();
+        $inv = isset($invRows[0]) ? $invRows[0] : null;
         if (!$inv) {
             json_err('Invoice not found.', 404);
         }
@@ -34,7 +35,8 @@ if (isset($ajax) && $ajax !== '') {
     if ($ajax === 'invoice_pdf') {
         require_once(dirname(__DIR__) . '/include/pdf_helper.php');
         $invNo = trim(isset($_GET['invoice_no']) ? (string)$_GET['invoice_no'] : '');
-        $inv = $invNo !== '' ? invoices_find_for_customer($invNo, $oid, $custName) : null;
+        $invRows = $invNo !== '' ? get_customer_invoices($oid, $custName, 1, 'ai.invoice_no = ?', array($invNo)) : array();
+        $inv = isset($invRows[0]) ? $invRows[0] : null;
         if (!$inv) {
             http_response_code(404);
             exit('Invoice Not Found');

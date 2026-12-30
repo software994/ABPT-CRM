@@ -8,8 +8,8 @@ if (isset($ajax) && $ajax === 'dashboard') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
         json_err('Method not allowed', 405);
     }
-    $invoices = invoices_list_for_customer($oid, $custName);
-    $ongoing  = orders_list_ongoing($oid, $custName, $custUser, $invoices);
+    $invoices = get_customer_invoices($oid, $custName);
+    $ongoing  = get_customer_orders($oid, $custName, $custUser, $invoices);
     $billing  = invoices_compute_billing_summary($invoices);
 
     $updates = array();

@@ -41,8 +41,8 @@ function build_customer_profile(array $row)
     $userName = (string)$row['user_name'];
     $acctName = trim(isset($row['account_name']) ? (string)$row['account_name'] : '');
     if ($acctName === '') {
-        $latest = invoices_latest_customer_name();
-        $acctName = $latest !== '' ? $latest : $userName;
+        $latest = db_one('customer_name', tbl_invoices, '', 'invoice_date DESC');
+        $acctName = isset($latest['customer_name']) ? (string)$latest['customer_name'] : $userName;
     }
 
     $prefs = read_ui_prefs_cookie();
@@ -71,11 +71,17 @@ function get_auth_context()
     if ($token === '') {
         return array('customer' => null, 'token' => '');
     }
-    $row = sessions_find_active_user($token);
+    $row = db_one(
+        'u.*',
+        tbl_sessions . ' cs JOIN ' . tbl_users . ' u ON u.user_id = cs.customer_id',
+        "cs.session_token = ? AND cs.is_active = 1 AND LOWER(u.user_status) IN ('active', '1', 'yes', 'enabled')",
+        '',
+        array($token)
+    );
     if (!$row) {
         return array('customer' => null, 'token' => '');
     }
-    sessions_touch($token);
+    db_update(tbl_sessions, array('last_seen_at' => array('__raw' => 'NOW()')), 'session_token = ?', array($token));
     return array('customer' => build_customer_profile($row), 'token' => $token);
 }
 

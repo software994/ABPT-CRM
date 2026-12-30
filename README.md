@@ -16,7 +16,7 @@ ABPT-CRM/
 ├── architecture/               # DB Architecture ERD & FK relationship diagrams (Mermaid.js)
 │   ├── db_architecture.md      # Markdown Mermaid ER Diagram & FK/Join reference table
 │   └── db_viewer.html          # Browser-viewable Mermaid diagram viewer
-├── db.php                      # PDO DB connection, .env loader, query_all/query_one/exec_run, APP_BASE
+├── db.php                      # PDO connection, .env loader, universal db_list/db_one/db_insert/db_update
 ├── index.php                   # Login page + 404 handler (redirects active session to dashboard)
 ├── chk_login.php               # Handles POST login and forgot_password
 ├── logout.php                  # Ends DB session, logs audit event, clears cookie -> index.php
@@ -25,7 +25,7 @@ ABPT-CRM/
 │   ├── .htaccess               # Denies direct browser access to include/
 │   ├── tables.php              # Table constants (tbl_users, tbl_invoices, tbl_orders, etc.) & schema guard
 │   ├── session.php             # require_login(), get_auth_context(), cookie/JSON/date/INR helpers
-│   ├── queries.php             # ALL SQL queries in one flat file, grouped by table
+│   ├── queries.php             # Portal data helpers built on universal db_list() / db_insert()
 │   ├── pdf_helper.php          # Backend-only Invoice / SO PDF URL builder & stream proxy
 │   ├── header.php              # HTML <head>, SVG icons/logo/loader helpers, topbar/sidebar/mobile shell
 │   ├── header/
@@ -70,9 +70,9 @@ ABPT-CRM/
 | Dashboard KPIs, Recent Invoices (5), Ongoing Orders preview, Latest Updates | `dashboard/customer.php` |
 | Invoices table columns, search fields, PDF modal | `invoices/all_invoices.php` |
 | Invoice / SO PDF base URLs (`trading_invoice/`, `trading_so/`) | `include/pdf_helper.php` |
-| Ongoing Orders / Order Report columns, search, filtering | `orders/ongoing_orders.php` + `include/queries.php` (`orders_list_ongoing`) |
-| Analytics charts, FY summary, Most Ordered Items | `analytics/analytics.php` + `include/queries.php` (`invoices_compute_billing_summary`, `invoice_details_item_counts`) |
-| My Profile / Customer Sessions / Audit Log | `user/user_profile.php` + `include/queries.php` |
+| Ongoing Orders / Order Report columns, search, filtering | `orders/ongoing_orders.php` + `include/queries.php` (`get_customer_orders`) |
+| Analytics charts, FY summary, Most Ordered Items | `analytics/analytics.php` + `include/queries.php` (`invoices_compute_billing_summary`, `get_customer_item_counts`) |
+| My Profile / Customer Sessions / Audit Log | `user/user_profile.php` (`db_list()`) |
 | Billing Bar Chart SVG, Date (`dd Mon yyyy`), INR (`₹`), Qty formatting | `assets/js/app.js` (`window.ABPT`) |
 | Colors, fonts, table dividers/11px font size, responsive mobile CSS | `assets/css/app.css` + bump `ABPT_ASSET_VER` in `include/header.php` |
 
@@ -85,24 +85,26 @@ Each module file has **two parts inside the same file** (so you never have to hu
 1. **Top PHP block (`if (isset($ajax) && ...)`)** — runs ONLY when JS fetches `index_user.php?ajax=<endpoint>` and exits with `json_ok(...)`.
 2. **Bottom HTML + JS block** — renders inside `#custMainBody` when `index_user.php?page=<module>&subpage=<file>` is opened.
 
+**Universal Database Functions (`db.php`):**
+For any table, reuse these 4 generic helpers instead of writing new query boilerplate:
+- `db_list($cols = '*', $table = '', $where = '', $limit = '', $groupBy = '', $orderBy = '', $params = array())`
+- `db_one($cols = '*', $table = '', $where = '', $orderBy = '', $params = array())`
+- `db_insert($table, $data)`
+- `db_update($table, $data, $where = '', $params = array())`
+
 **To change backend data on a page:**
 - **Dashboard (`dashboard/customer.php`):**
-  - Edit the `if (isset($ajax) && $ajax === 'dashboard')` block (lines 7–56) to add/remove KPIs, change the number of Recent Invoices (`array_slice($invoices, 0, 5)`), or change Latest Updates formatting/limit (`array_slice($updates, 0, 6)`).
-  - If the underlying SQL needs a new column or filter, edit `invoices_list_for_customer()` or `orders_list_ongoing()` in `include/queries.php`.
+  - Edit the `if (isset($ajax) && $ajax === 'dashboard')` block to add/remove KPIs, change Recent Invoices (`array_slice($invoices, 0, 5)`), or Latest Updates (`array_slice($updates, 0, 6)`). Uses the **same** `get_customer_invoices()` and `get_customer_orders()` functions as the Invoices & Orders pages.
+  - To change invoice SQL globally (used by ALL pages), edit `get_customer_invoices()` in `include/queries.php`.
 - **Invoices (`invoices/all_invoices.php`):**
-  - Edit `if ($ajax === 'invoices')` to modify what invoice fields are returned.
-  - Edit `if ($ajax === 'invoice_detail')` or `if ($ajax === 'invoice_pdf')` for PDF availability check & audit logging.
-  - Remote PDF folders are defined **only** in `include/pdf_helper.php`:
-    - `INVOICE_PDF_BASE_PATH` (`.../trading_invoice/`)
-    - `SO_PDF_BASE_PATH` (`.../trading_so/`)
+  - Uses `get_customer_invoices($oid, $custName)` for the full list and `get_customer_invoices($oid, $custName, 1, 'ai.invoice_no = ?', array($invNo))` for single-invoice PDF lookup.
+  - Remote PDF folders are defined **only** in `include/pdf_helper.php` (`INVOICE_PDF_BASE_PATH`, `SO_PDF_BASE_PATH`).
 - **Ongoing Orders / Order Report (`orders/ongoing_orders.php`):**
-  - Edit `if (isset($ajax) && $ajax === 'orders')` in `orders/ongoing_orders.php`.
-  - Edit `orders_list_ongoing()` in `include/queries.php` to change SQL columns, PO fallback, expected date fallback, or which order statuses are excluded as completed (`void`, `cancelled`, `delivered`, `closed`, `invoiced`, `fulfilled`, `completed`, or `qty_invoiced >= qty_ordered`).
+  - Edit `if (isset($ajax) && $ajax === 'orders')` or `get_customer_orders()` in `include/queries.php`.
 - **Analytics (`analytics/analytics.php`):**
-  - Edit `invoices_compute_billing_summary()` in `include/queries.php` for YoY / Quarterly / Monthly FY calculations (`invoice_subtotal * exchange_rate`).
-  - Edit `invoice_details_item_counts()` (and fallback `orders_item_fallback_counts()`) in `include/queries.php` for Most Ordered Items.
+  - Edit `invoices_compute_billing_summary()` and `get_customer_item_counts()` in `include/queries.php`.
 - **Profile, Sessions & Audit Log (`user/user_profile.php`):**
-  - Edit `if (isset($ajax) && $ajax === 'profile')` in `user/user_profile.php`, or `sessions_list_by_customer()` / `logs_list_by_customer()` in `include/queries.php`.
+  - Directly calls `db_list(...)` on `tbl_sessions` and `tbl_logs`.
 
 **To add a completely new `?ajax=<name>` endpoint:**
 1. Add the `case '<name>': require_once(__DIR__ . '/<module>/<file>.php'); break;` inside the `switch ($ajax)` block in `index_user.php`.
@@ -114,7 +116,7 @@ Each module file has **two parts inside the same file** (so you never have to hu
 Depending on whether you want to change the **backend filter/columns** or the **frontend UI**:
 
 1. **Change which orders are hidden/shown (e.g. include/exclude a status):**
-   - Open `include/queries.php` → find `orders_list_ongoing()`.
+   - Open `include/queries.php` → find `get_customer_orders()`.
    - Update the excluded status list:
      ```php
      if (in_array($st, array('void', 'cancelled', 'canceled', 'draft', 'delivered', 'closed', 'invoiced', 'fulfilled', 'completed'), true)) {
@@ -122,8 +124,8 @@ Depending on whether you want to change the **backend filter/columns** or the **
      }
      ```
 2. **Add a new SQL column from `all_orders` (e.g. `sales_person` or `customer_po_date`):**
-   - Open `include/queries.php` → `orders_list_ongoing()`.
-   - Add it to the `SELECT` list using `pick_existing_col($cols, 'ao', array('sales_person')) AS sales_person`.
+   - Open `include/queries.php` → `get_customer_orders()`.
+   - Add it to `$selectCols` using `pick_existing_col($cols, 'ao', array('sales_person')) . ' AS sales_person'`.
 3. **Change the Ongoing Orders KPI count on Dashboard:**
    - Open `include/queries.php` → `orders_distinct_case_count()` (currently counts distinct `caseno` values).
 4. **Update the Ongoing Orders page UI (`orders/ongoing_orders.php`):**

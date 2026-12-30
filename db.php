@@ -236,7 +236,7 @@ function query_one($sql, array $params = array())
 
 /**
  * Runs a parameterized INSERT/UPDATE/DELETE and returns insertId and affectedRows.
- * Used in: include/queries.php
+ * Used in: db.php (db_insert, db_update)
  */
 function exec_run($sql, array $params = array())
 {
@@ -244,6 +244,132 @@ function exec_run($sql, array $params = array())
     $stmt = $pdo->prepare($sql);
     db_bind_execute($stmt, $params);
     return array('insertId' => (int)$pdo->lastInsertId(), 'affectedRows' => (int)$stmt->rowCount());
+}
+
+/**
+ * Normalizes a WHERE argument (SQL string or key=>value array) into SQL + bound params.
+ * Used in: db.php (db_list, db_update)
+ */
+function db_build_where($where, array $params = array())
+{
+    if (is_array($where)) {
+        if (empty($where)) {
+            return array('sql' => '', 'params' => $params);
+        }
+        $clauses = array();
+        $bind = array();
+        foreach ($where as $col => $val) {
+            if ($val === null) {
+                $clauses[] = '`' . str_replace('`', '', (string)$col) . '` IS NULL';
+            } else {
+                $clauses[] = '`' . str_replace('`', '', (string)$col) . '` = ?';
+                $bind[] = $val;
+            }
+        }
+        return array('sql' => implode(' AND ', $clauses), 'params' => array_merge($bind, $params));
+    }
+    return array('sql' => trim((string)$where), 'params' => $params);
+}
+
+/**
+ * Universal SELECT list helper across any table:
+ *   db_list($cols = '*', $table = '', $where = '', $limit = '', $groupBy = '', $orderBy = '', $params = array())
+ *
+ * Examples:
+ *   db_list('*', tbl_invoices, 'customer_name = ?', 5, '', 'invoice_date DESC', array($name))
+ *   db_list(array('user_id', 'user_name'), tbl_users, array('user_status' => 'active'))
+ *
+ * Used in: db.php (db_one), include/queries.php, user/user_profile.php
+ */
+function db_list($cols = '*', $table = '', $where = '', $limit = '', $groupBy = '', $orderBy = '', array $params = array())
+{
+    if (trim((string)$table) === '') {
+        throw new InvalidArgumentException('Table name is required for db_list().');
+    }
+    $colSql = is_array($cols) ? implode(', ', $cols) : trim((string)$cols);
+    if ($colSql === '') {
+        $colSql = '*';
+    }
+
+    $w = db_build_where($where, $params);
+    $sql = 'SELECT ' . $colSql . ' FROM ' . $table;
+    if ($w['sql'] !== '') {
+        $sql .= ' WHERE ' . $w['sql'];
+    }
+    if (trim((string)$groupBy) !== '') {
+        $sql .= ' GROUP BY ' . trim((string)$groupBy);
+    }
+    if (trim((string)$orderBy) !== '') {
+        $sql .= ' ORDER BY ' . trim((string)$orderBy);
+    }
+    if ($limit !== '' && $limit !== null && $limit !== 0 && $limit !== '0') {
+        if (is_numeric($limit) && (int)$limit > 0) {
+            $sql .= ' LIMIT ' . (int)$limit;
+        } elseif (preg_match('/^\s*(\d+)\s*(?:,\s*(\d+))?\s*$/', (string)$limit, $m)) {
+            $sql .= isset($m[2]) ? (' LIMIT ' . (int)$m[1] . ', ' . (int)$m[2]) : (' LIMIT ' . (int)$m[1]);
+        }
+    }
+
+    return query_all($sql, $w['params']);
+}
+
+/**
+ * Universal single-row SELECT helper built on top of db_list() with LIMIT 1.
+ * Used in: chk_login.php, include/session.php
+ */
+function db_one($cols = '*', $table = '', $where = '', $orderBy = '', array $params = array())
+{
+    $rows = db_list($cols, $table, $where, 1, '', $orderBy, $params);
+    return isset($rows[0]) ? $rows[0] : null;
+}
+
+/**
+ * Universal parameterized INSERT helper for any table.
+ * Supports array('__raw' => 'NOW()') for SQL expressions. Returns insertId and affectedRows.
+ * Used in: chk_login.php, include/queries.php
+ */
+function db_insert($table, array $data)
+{
+    $cols = array();
+    $placeholders = array();
+    $params = array();
+    foreach ($data as $col => $val) {
+        $cols[] = '`' . str_replace('`', '', (string)$col) . '`';
+        if (is_array($val) && isset($val['__raw'])) {
+            $placeholders[] = (string)$val['__raw'];
+        } else {
+            $placeholders[] = '?';
+            $params[] = $val;
+        }
+    }
+    $sql = 'INSERT INTO ' . $table . ' (' . implode(', ', $cols) . ') VALUES (' . implode(', ', $placeholders) . ')';
+    return exec_run($sql, $params);
+}
+
+/**
+ * Universal parameterized UPDATE helper for any table.
+ * Supports array('__raw' => 'NOW()') for SQL expressions. Returns affectedRows.
+ * Used in: include/session.php, logout.php
+ */
+function db_update($table, array $data, $where = '', array $params = array())
+{
+    $sets = array();
+    $bind = array();
+    foreach ($data as $col => $val) {
+        $c = '`' . str_replace('`', '', (string)$col) . '`';
+        if (is_array($val) && isset($val['__raw'])) {
+            $sets[] = $c . ' = ' . (string)$val['__raw'];
+        } else {
+            $sets[] = $c . ' = ?';
+            $bind[] = $val;
+        }
+    }
+    $w = db_build_where($where, $params);
+    $sql = 'UPDATE ' . $table . ' SET ' . implode(', ', $sets);
+    if ($w['sql'] !== '') {
+        $sql .= ' WHERE ' . $w['sql'];
+    }
+    return exec_run($sql, array_merge($bind, $w['params']));
 }
 
 /**

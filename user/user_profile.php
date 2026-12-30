@@ -10,8 +10,24 @@ if (isset($ajax) && $ajax === 'profile') {
     }
     json_ok(array(
         'customer' => $customer,
-        'sessions' => sessions_list_by_customer($uid),
-        'auditLogs' => logs_list_by_customer($oid, $uid, $custUser),
+        'sessions' => db_list(
+            'id, org_id, customer_id, ip_address, user_agent, is_active, login_at, last_seen_at',
+            tbl_sessions,
+            'customer_id = ?',
+            30,
+            '',
+            'id DESC',
+            array((int)$uid)
+        ),
+        'auditLogs' => db_list(
+            'id, user_id, org_id, module, action, `desc`, ip_address, created_at, created_by',
+            tbl_logs,
+            'org_id = ? AND (user_id = ? OR LOWER(created_by) = LOWER(?))',
+            60,
+            '',
+            'id DESC',
+            array((int)$oid, (int)$uid, $custUser)
+        ),
     ));
 }
 ?>

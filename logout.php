@@ -9,7 +9,7 @@ require_once __DIR__ . '/include/session.php';
 try {
     $ctx = get_auth_context();
     if (!empty($ctx['token'])) {
-        sessions_end_by_token($ctx['token']);
+        db_update(tbl_sessions, array('is_active' => 0), 'session_token = ?', array($ctx['token']));
     }
     if (!empty($ctx['customer'])) {
         $c = $ctx['customer'];

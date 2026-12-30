@@ -5,7 +5,7 @@
  */
 
 if (!defined('ABPT_ASSET_VER')) {
-    define('ABPT_ASSET_VER', '20261229a');
+    define('ABPT_ASSET_VER', '20261230a');
 }
 
 /**
@@ -127,7 +127,7 @@ function render_portal_header(array $session, $activePage, $pageTitle)
 {
     $customer = $session['customer'];
     $isVertical = ((isset($customer['header_layout']) ? $customer['header_layout'] : 'horizontal') === 'vertical');
-    $custNameRaw = !empty($customer['full_name']) ? $customer['full_name'] : (!empty($customer['acct_name']) ? $customer['acct_name'] : 'Customer');
+    $custNameRaw = !empty($customer['account_name']) ? $customer['account_name'] : (!empty($customer['user_name']) ? $customer['user_name'] : 'Customer');
     $custName = trim((string)$custNameRaw);
     $words = preg_split('/\s+/', $custName);
     if (!$words) {
@@ -170,7 +170,7 @@ function render_portal_header(array $session, $activePage, $pageTitle)
             <div class="fw-700 profile-name-text"><?php echo e($custName); ?></div>
           </div>
         </div>
-        <div class="ev-profile-meta-row"><span>Code</span><strong><?php echo e(isset($customer['acct_code']) ? $customer['acct_code'] : '-'); ?></strong></div>
+        <div class="ev-profile-meta-row"><span>Code</span><strong><?php echo e(isset($customer['user_name']) ? $customer['user_name'] : '-'); ?></strong></div>
       </div>
       <div class="ev-profile-right">
         <a class="dropdown-item" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>"><span>My Profile</span><?php echo icon_svg('contact', 13); ?></a>

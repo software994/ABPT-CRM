@@ -8,7 +8,7 @@ if (isset($ajax) && $ajax === 'orders') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
         json_err('Method not allowed', 405);
     }
-    $invoices = invoices_list_for_customer($oid, $custName, $custUser);
+    $invoices = invoices_list_for_customer($oid, $custName);
     json_ok(array('orders' => orders_list_ongoing($oid, $custName, $custUser, $invoices)));
 }
 ?>

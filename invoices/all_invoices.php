@@ -9,7 +9,7 @@ if (isset($ajax) && $ajax !== '') {
         if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
             json_err('Method not allowed', 405);
         }
-        json_ok(array('invoices' => invoices_list_for_customer($oid, $custName, $custUser)));
+        json_ok(array('invoices' => invoices_list_for_customer($oid, $custName)));
     }
 
     if ($ajax === 'invoice_detail') {

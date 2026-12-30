@@ -368,9 +368,9 @@ function invoices_normalize_status($rawStatus, $total, $balance)
 
 /**
  * Fetches all invoices for a customer (matched by customer_name or linked caseno) with normalized status and due_date.
- * Used in: index_user.php (ajax=dashboard, invoices, orders, analytics)
+ * Used in: dashboard/customer.php, invoices/all_invoices.php, orders/ongoing_orders.php, analytics/analytics.php
  */
-function invoices_list_for_customer($orgId, $custName, $custUser)
+function invoices_list_for_customer($orgId, $custName)
 {
     $sub = orders_caseno_subquery($orgId, $custName);
     $rows = query_all(

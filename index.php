@@ -1,64 +1,20 @@
 <?php
 /*
  * index.php — Login Page (matches new3/index.php)
- * Also forwards legacy clean URLs (/login, /customer, /api/*) so old bookmarks keep working.
  */
 
 require_once __DIR__ . '/include/session.php';
 
 $reqUriRaw = isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/';
 $reqUri = parse_url($reqUriRaw, PHP_URL_PATH);
-if (!$reqUri) {
-    $reqUri = '/';
-}
-$relPath = (APP_BASE !== '' && strpos($reqUri, APP_BASE) === 0) ? substr($reqUri, strlen(APP_BASE)) : $reqUri;
+$relPath = (APP_BASE !== '' && strpos((string)$reqUri, APP_BASE) === 0) ? substr((string)$reqUri, strlen(APP_BASE)) : (string)$reqUri;
 $relPath = '/' . ltrim($relPath, '/');
 if ($relPath !== '/' && substr($relPath, -1) === '/') {
     $relPath = rtrim($relPath, '/');
 }
 
-if (php_sapi_name() === 'cli-server' && $relPath !== '/' && is_file(__DIR__ . str_replace('/', DIRECTORY_SEPARATOR, $relPath))) {
-    return false;
-}
-
-/* --- Legacy URL compatibility (keeps /api/*, /customer, /login working) --- */
-if ($relPath === '/api/auth') {
-    require __DIR__ . '/chk_login.php';
-    exit;
-}
-$legacyAjaxMap = array(
-    '/api/preferences'        => 'preferences',
-    '/api/customer/dashboard' => 'dashboard',
-    '/api/customer/invoices'  => 'invoices',
-    '/api/customer/orders'    => 'orders',
-    '/api/customer/analytics' => 'analytics',
-    '/api/customer/profile'   => 'profile',
-);
-if (isset($legacyAjaxMap[$relPath])) {
-    if ($relPath === '/api/customer/invoices' && $_SERVER['REQUEST_METHOD'] === 'POST') {
-        $_REQUEST['ajax'] = 'invoice_detail';
-    } elseif ($relPath === '/api/customer/invoices' && !empty($_GET['pdf'])) {
-        $_REQUEST['ajax'] = 'invoice_pdf';
-    } else {
-        $_REQUEST['ajax'] = $legacyAjaxMap[$relPath];
-    }
-    require __DIR__ . '/index_user.php';
-    exit;
-}
-if (strpos($relPath, '/api/') === 0) {
-    json_out(array('ok' => false, 'error' => 'API endpoint not found'), 404);
-}
-if ($relPath === '/customer' || $relPath === '/dashboard') {
-    header('Location: ' . app_url('/index_user.php?page=dashboard&subpage=customer'));
-    exit;
-}
-if (strpos($relPath, '/customer/') === 0) {
-    header('Location: ' . app_url('/index_user.php?page=dashboard&subpage=customer'));
-    exit;
-}
-
 /* --- Unknown route 404 --- */
-if ($relPath !== '/' && $relPath !== '/index.php' && $relPath !== '/login') {
+if ($relPath !== '/' && $relPath !== '/index.php') {
     http_response_code(404);
     require_once __DIR__ . '/include/header.php';
     render_html_head('404 — ABPTOne Connect', 'error-page-body');
@@ -593,7 +549,7 @@ render_html_head('ABPTOne Connect — Customer & Vendor Portal Login', 'login-bo
           return;
         }
         if (d.customer) {
-          ABPT.toast('Welcome, ' + (d.customer.account_name || d.customer.acct_name) + ' (' + (d.customer.acct_code || d.customer.user_name) + ')');
+          ABPT.toast('Welcome, ' + d.customer.account_name + ' (' + d.customer.user_name + ')');
           window.location.href = ABPT.url('/index_user.php?page=dashboard&subpage=customer');
         }
       });

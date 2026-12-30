@@ -7,25 +7,12 @@
 require_once __DIR__ . '/include/session.php';
 
 try {
-    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        $ctx = get_auth_context();
-        json_ok(array('customer' => $ctx['customer'], 'org' => $ctx['org']));
-    }
-
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         json_err('Method not allowed', 405);
     }
 
     $body = read_json_body();
-    if (empty($body) && !empty($_POST)) {
-        $body = $_POST;
-    }
     $action = isset($body['action']) ? (string)$body['action'] : 'login';
-
-    if ($action === 'logout') {
-        require __DIR__ . '/logout.php';
-        exit;
-    }
 
     if ($action === 'login') {
         $user = trim(isset($body['email']) ? (string)$body['email'] : '');
@@ -54,11 +41,11 @@ try {
         $token = sessions_create($oid, (int)$row['user_id']);
         set_session_cookie($token);
         logs_add($oid, (int)$row['user_id'], $row['user_name'], 'Auth', 'Customer Login', 'Session', $row['user_name'], 'Signed into ABPTOne Connect');
-        json_ok(array('customer' => build_customer_profile($row), 'org' => get_seller_org(), 'user_type' => 'customer'));
+        json_ok(array('customer' => build_customer_profile($row)));
     }
 
     if ($action === 'forgot_password') {
-        $ident = trim(isset($body['email']) ? (string)$body['email'] : (isset($body['username']) ? (string)$body['username'] : ''));
+        $ident = trim(isset($body['email']) ? (string)$body['email'] : '');
         if ($ident === '') {
             json_err('Please enter your Username or Email.');
         }

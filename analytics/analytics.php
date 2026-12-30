@@ -8,7 +8,7 @@ if (isset($ajax) && $ajax === 'analytics') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
         json_err('Method not allowed', 405);
     }
-    $invoices = invoices_list_for_customer($oid, $custName, $custUser);
+    $invoices = invoices_list_for_customer($oid, $custName);
     $billing  = invoices_compute_billing_summary($invoices);
 
     $items = array();

@@ -33,30 +33,13 @@ function write_ui_prefs_cookie(array $prefs)
 }
 
 /**
- * Returns static seller organization metadata (A B Process Technologies / INR).
- * Used in: include/session.php (get_auth_context), chk_login.php
- */
-function get_seller_org()
-{
-    return array(
-        'id' => 1,
-        'org_code' => 'ABPTOne',
-        'company_name' => 'A B Process Technologies',
-        'currency' => 'INR',
-    );
-}
-
-/**
  * Builds the normalized customer profile array from an all_users row and UI preferences cookie.
  * Used in: include/session.php (get_auth_context), chk_login.php
  */
 function build_customer_profile(array $row)
 {
-    $userId = (int)$row['user_id'];
-    $orgId = !empty($row['org_id']) ? (int)$row['org_id'] : 1;
     $userName = (string)$row['user_name'];
     $acctName = trim(isset($row['account_name']) ? (string)$row['account_name'] : '');
-
     if ($acctName === '') {
         $latest = invoices_latest_customer_name();
         $acctName = $latest !== '' ? $latest : $userName;
@@ -65,37 +48,33 @@ function build_customer_profile(array $row)
     $prefs = read_ui_prefs_cookie();
     $layout = (isset($prefs['header_layout']) && $prefs['header_layout'] === 'vertical') ? 'vertical' : 'horizontal';
     return array(
-        'user_id' => $userId,
-        'org_id' => $orgId,
-        'user_name' => $userName,
-        'account_name' => $acctName,
-        'acct_name' => $acctName,
-        'acct_code' => $userName,
-        'full_name' => $acctName,
-        'role' => (string)$row['role'],
-        'user_status' => (string)$row['user_status'],
-        'gstin' => '',
-        'created_at' => isset($row['created_at']) ? (string)$row['created_at'] : '',
+        'user_id'       => (int)$row['user_id'],
+        'org_id'        => !empty($row['org_id']) ? (int)$row['org_id'] : 1,
+        'user_name'     => $userName,
+        'account_name'  => $acctName,
+        'role'          => (string)$row['role'],
+        'user_status'   => (string)$row['user_status'],
+        'created_at'    => isset($row['created_at']) ? (string)$row['created_at'] : '',
         'header_layout' => $layout,
     );
 }
 
 /**
- * Validates the abpt_session cookie against customer_sessions, refreshes last_seen_at, and returns customer/org/token.
+ * Validates the abpt_session cookie against customer_sessions, refreshes last_seen_at, and returns customer and token.
  * Used in: index.php, chk_login.php, logout.php, include/session.php (require_login)
  */
 function get_auth_context()
 {
     $token = isset($_COOKIE[SESSION_COOKIE]) ? (string)$_COOKIE[SESSION_COOKIE] : '';
     if ($token === '') {
-        return array('customer' => null, 'org' => get_seller_org(), 'token' => '');
+        return array('customer' => null, 'token' => '');
     }
     $row = sessions_find_active_user($token);
     if (!$row) {
-        return array('customer' => null, 'org' => get_seller_org(), 'token' => '');
+        return array('customer' => null, 'token' => '');
     }
     sessions_touch($token);
-    return array('customer' => build_customer_profile($row), 'org' => get_seller_org(), 'token' => $token);
+    return array('customer' => build_customer_profile($row), 'token' => $token);
 }
 
 /**
@@ -124,12 +103,11 @@ function require_login($isAjax = false)
     $cust = $ctx['customer'];
     return array(
         'customer' => $cust,
-        'org' => $ctx['org'],
-        'token' => $ctx['token'],
-        'oid' => (int)$cust['org_id'],
-        'uid' => (int)$cust['user_id'],
-        'name' => (string)(!empty($cust['acct_name']) ? $cust['acct_name'] : $cust['user_name']),
-        'user' => (string)$cust['user_name'],
+        'token'    => $ctx['token'],
+        'oid'      => (int)$cust['org_id'],
+        'uid'      => (int)$cust['user_id'],
+        'name'     => (string)($cust['account_name'] !== '' ? $cust['account_name'] : $cust['user_name']),
+        'user'     => (string)$cust['user_name'],
     );
 }
 
@@ -157,7 +135,7 @@ function clear_session_cookie()
 
 /**
  * Decodes the JSON request body from php://input into an associative array.
- * Used in: chk_login.php, index_user.php
+ * Used in: chk_login.php, index_user.php, invoices/all_invoices.php
  */
 function read_json_body()
 {
@@ -168,7 +146,7 @@ function read_json_body()
 
 /**
  * Sends a JSON success response with ok=true merged into $data.
- * Used in: chk_login.php, logout.php, index_user.php
+ * Used in: chk_login.php, logout.php, index_user.php, dashboard/, invoices/, orders/, analytics/, user/
  */
 function json_ok(array $data = array(), $status = 200)
 {
@@ -177,7 +155,7 @@ function json_ok(array $data = array(), $status = 200)
 
 /**
  * Sends a JSON error response with ok=false and the given message/status.
- * Used in: chk_login.php, index_user.php, include/session.php (require_login)
+ * Used in: chk_login.php, index_user.php, include/session.php, dashboard/, invoices/, orders/, analytics/, user/
  */
 function json_err($message, $status = 400)
 {
@@ -186,7 +164,7 @@ function json_err($message, $status = 400)
 
 /**
  * Formats a YYYY-MM-DD date string into "dd Mon yyyy" without dashes (returns "-" when empty/zero).
- * Used in: index_user.php (ajax=dashboard)
+ * Used in: dashboard/customer.php
  */
 function fmt_date_abpt($val)
 {
@@ -206,7 +184,7 @@ function fmt_date_abpt($val)
 
 /**
  * Formats a number as an Indian Rupee string with Indian comma grouping (e.g. ₹1,84,685).
- * Used in: index_user.php (ajax=dashboard)
+ * Used in: dashboard/customer.php
  */
 function inr_fmt($num)
 {

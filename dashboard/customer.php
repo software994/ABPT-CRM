@@ -64,7 +64,15 @@ function sort_updates_desc($a, $b)
     return strcmp($b['time'], $a['time']);
 }
 ?>
+<div class="page-header">
+  <h1 class="page-title">Dashboard</h1>
+  <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
+</div>
+<div id="custMainBody" class="page-body">
+  <?php echo abpt_gauge_loader_html('Loading Dashboard...'); ?>
+</div>
 <script>
+  document.title = 'ABPTOne Connect — Dashboard';
   var dashData = null;
   var billingMode = 'yoy';
 

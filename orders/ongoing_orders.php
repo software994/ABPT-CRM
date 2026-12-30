@@ -12,7 +12,15 @@ if (isset($ajax) && $ajax === 'orders') {
     json_ok(array('orders' => orders_list_ongoing($oid, $custName, $custUser, $invoices)));
 }
 ?>
+<div class="page-header">
+  <h1 class="page-title">Ongoing Orders</h1>
+  <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
+</div>
+<div id="custMainBody" class="page-body">
+  <?php echo abpt_gauge_loader_html('Loading Ongoing Orders...'); ?>
+</div>
 <script>
+  document.title = 'ABPTOne Connect — Ongoing Orders';
   var allOrders = [];
   var ordQuery = '';
 

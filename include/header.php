@@ -120,10 +120,11 @@ function render_html_head($title, $bodyClass = '')
 }
 
 /**
- * Renders the full portal shell header (horizontal topbar or vertical sidebar, mobile tabs, profile dropdown, and page loader).
+ * Renders the full portal shell header (horizontal topbar or vertical sidebar, mobile tabs, profile dropdown).
+ * Page titles and content live inside each individual module page.
  * Used in: index_user.php
  */
-function render_portal_header(array $session, $activePage, $pageTitle)
+function render_portal_header(array $session, $activePage)
 {
     $customer = $session['customer'];
     $isVertical = ((isset($customer['header_layout']) ? $customer['header_layout'] : 'horizontal') === 'vertical');
@@ -137,16 +138,16 @@ function render_portal_header(array $session, $activePage, $pageTitle)
     $w1 = isset($words[1]) ? $words[1] : (isset($w0[1]) ? $w0[1] : 'U');
     $initials = strtoupper(substr($w0, 0, 1) . substr($w1, 0, 1));
 
-    $session_user_role = strtolower(trim((string)(isset($customer['role']) ? $customer['role'] : 'customer')));
+    $user_type = isset($session['user_type']) ? $session['user_type'] : 'customer';
     $header_tabs = array();
-    if ($session_user_role == 'customer') {
+    if ($user_type == 'customer') {
         require_once(__DIR__ . '/header/customer.php');
     } else {
         require_once(__DIR__ . '/header/customer.php');
     }
     $tabs = $header_tabs;
 
-    render_html_head('ABPTOne Connect — ' . $pageTitle);
+    render_html_head('ABPTOne Connect');
 
     ob_start();
     ?>
@@ -231,12 +232,5 @@ function render_portal_header(array $session, $activePage, $pageTitle)
     </nav>
 
     <main class="main-viewport">
-      <div class="page-header">
-        <h1 class="page-title"><?php echo e($pageTitle); ?></h1>
-        <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
-      </div>
-      <div id="custMainBody" class="page-body">
-        <?php echo abpt_gauge_loader_html('Loading ' . $pageTitle . '...'); ?>
-      </div>
 <?php
 }

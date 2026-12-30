@@ -30,7 +30,15 @@ if (isset($ajax) && $ajax === 'analytics') {
     ));
 }
 ?>
+<div class="page-header">
+  <h1 class="page-title">Analytics</h1>
+  <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
+</div>
+<div id="custMainBody" class="page-body">
+  <?php echo abpt_gauge_loader_html('Loading Analytics...'); ?>
+</div>
 <script>
+  document.title = 'ABPTOne Connect — Analytics';
   var analyticsData = null;
   var analyticsPeriod = 'yoy';
 

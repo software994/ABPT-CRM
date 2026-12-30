@@ -6,7 +6,7 @@
  * Define here which dashboard opens for each role on login / default route.
  */
 
-$role_key = strtolower(trim((string)(isset($session_user_role) ? $session_user_role : 'customer')));
+$role_key = strtolower(trim((string)(isset($user_type) ? $user_type : 'customer')));
 
 if ($role_key == 'customer') {
     require_once(dirname(__DIR__) . '/dashboard/customer.php');

@@ -18,12 +18,12 @@ $ajax = isset($_REQUEST['ajax']) ? strtolower(trim((string)$_REQUEST['ajax'])) :
  * ========================================================================== */
 $session = require_login($ajax !== '');
 
-$oid               = $session['oid'];
-$uid               = $session['uid'];
-$custName          = $session['name'];
-$custUser          = $session['user'];
-$customer          = $session['customer'];
-$session_user_role = strtolower(trim((string)(isset($customer['role']) ? $customer['role'] : 'customer')));
+$oid      = $session['oid'];
+$uid      = $session['uid'];
+$custName = $session['name'];
+$custUser = $session['user'];
+$customer = $session['customer'];
+$user_type = $session['user_type'];
 
 /* ==========================================================================
  * AJAX DISPATCHER (only the requested module runs — no cross-page overhead)
@@ -86,20 +86,13 @@ if ($ajax !== '') {
 $page    = isset($_GET['page']) ? strtolower(trim((string)$_GET['page'])) : '';
 $subpage = isset($_GET['subpage']) ? strtolower(trim((string)$_GET['subpage'])) : '';
 
-$pageTitles = array(
-    'dashboard' => 'Dashboard',
-    'invoices'  => 'Invoices',
-    'orders'    => 'Ongoing Orders',
-    'analytics' => 'Analytics',
-    'user'      => 'My Profile',
-);
-$activeTab = isset($pageTitles[$page]) ? $page : 'dashboard';
-$pageTitle = $pageTitles[$activeTab];
+$knownTabs = array('dashboard', 'invoices', 'orders', 'analytics', 'user');
+$activeTab = in_array($page, $knownTabs, true) ? $page : 'dashboard';
 
 require_once __DIR__ . '/include/header.php';
 require_once __DIR__ . '/include/footer.php';
 
-render_portal_header($session, $activeTab, $pageTitle);
+render_portal_header($session, $activeTab);
 
 switch ($page) {
     case 'dashboard':

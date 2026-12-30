@@ -47,12 +47,14 @@ function build_customer_profile(array $row)
 
     $prefs = read_ui_prefs_cookie();
     $layout = (isset($prefs['header_layout']) && $prefs['header_layout'] === 'vertical') ? 'vertical' : 'horizontal';
+    $userType = strtolower(trim(isset($row['role']) && $row['role'] !== '' ? (string)$row['role'] : 'customer'));
     return array(
         'user_id'       => (int)$row['user_id'],
         'org_id'        => !empty($row['org_id']) ? (int)$row['org_id'] : 1,
         'user_name'     => $userName,
         'account_name'  => $acctName,
         'role'          => (string)$row['role'],
+        'user_type'     => $userType,
         'user_status'   => (string)$row['user_status'],
         'created_at'    => isset($row['created_at']) ? (string)$row['created_at'] : '',
         'header_layout' => $layout,
@@ -101,13 +103,15 @@ function require_login($isAjax = false)
         exit;
     }
     $cust = $ctx['customer'];
+    $userType = strtolower(trim(isset($cust['user_type']) && $cust['user_type'] !== '' ? (string)$cust['user_type'] : 'customer'));
     return array(
-        'customer' => $cust,
-        'token'    => $ctx['token'],
-        'oid'      => (int)$cust['org_id'],
-        'uid'      => (int)$cust['user_id'],
-        'name'     => (string)($cust['account_name'] !== '' ? $cust['account_name'] : $cust['user_name']),
-        'user'     => (string)$cust['user_name'],
+        'customer'  => $cust,
+        'token'     => $ctx['token'],
+        'oid'       => (int)$cust['org_id'],
+        'uid'       => (int)$cust['user_id'],
+        'name'      => (string)($cust['account_name'] !== '' ? $cust['account_name'] : $cust['user_name']),
+        'user'      => (string)$cust['user_name'],
+        'user_type' => $userType,
     );
 }
 

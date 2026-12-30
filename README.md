@@ -166,13 +166,13 @@ Example in **`invoices/all_invoices.php`** (`renderInvoices()`):
 - **Logo / Title / Topbar Icons / Profile Dropdown (`My Profile`, `Switch Layout`, `Sign Out`):** Open `include/header.php`:
   - `brand_logo_html()` — Official SVG logo and portal title.
   - `icon_svg()` — Add new SVG icon paths here.
-  - `render_portal_header()` — Topbar utility buttons, `#custProfileMega` dropdown, sidebar menu, mobile tabs, and `<h1 class="page-title">` page bar.
+  - `render_portal_header()` — Topbar utility buttons, `#custProfileMega` dropdown, sidebar menu, mobile tabs (each rendered module page sets its own `<div class="page-header">` title & body).
   - `ABPT_ASSET_VER` constant (line 8) — **Always bump this version string** (e.g. `'20261230b'`) whenever you edit `assets/css/app.css` or `assets/js/app.js` so users' browsers immediately load the latest file without cache issues.
 - **How to add a new role (e.g. `vendor`):**
   1. Create `include/header/vendor.php` defining `$header_tabs` for vendor.
-  2. In `include/header.php` (`render_portal_header`), add `else if ($session_user_role == 'vendor') { require_once(__DIR__ . '/header/vendor.php'); }`.
+  2. In `include/header.php` (`render_portal_header`), add `else if ($user_type == 'vendor') { require_once(__DIR__ . '/header/vendor.php'); }`.
   3. Create `dashboard/vendor.php` and add `else if ($role_key == 'vendor') { require_once(dirname(__DIR__) . '/dashboard/vendor.php'); }` in `info/user_home.php`.
-  4. Register any new `?page=` / `?subpage=` routes inside `index_user.php` (`$pageTitles` + `switch ($page)`).
+  4. Register any new `?page=` / `?subpage=` routes inside `index_user.php` (`$knownTabs` + `switch ($page)`).
 
 ---
 

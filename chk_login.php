@@ -41,7 +41,8 @@ try {
         $token = sessions_create($oid, (int)$row['user_id']);
         set_session_cookie($token);
         logs_add($oid, (int)$row['user_id'], $row['user_name'], 'Auth', 'Customer Login', 'Session', $row['user_name'], 'Signed into ABPTOne Connect');
-        json_ok(array('customer' => build_customer_profile($row)));
+        $profile = build_customer_profile($row);
+        json_ok(array('customer' => $profile, 'user_type' => $profile['user_type']));
     }
 
     if ($action === 'forgot_password') {

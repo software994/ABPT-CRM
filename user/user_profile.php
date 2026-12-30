@@ -15,7 +15,15 @@ if (isset($ajax) && $ajax === 'profile') {
     ));
 }
 ?>
+<div class="page-header">
+  <h1 class="page-title">My Profile</h1>
+  <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
+</div>
+<div id="custMainBody" class="page-body">
+  <?php echo abpt_gauge_loader_html('Loading My Profile...'); ?>
+</div>
 <script>
+  document.title = 'ABPTOne Connect — My Profile';
   ABPT.api('/index_user.php?ajax=profile', { silent: true }).then(function (d) {
     if (!d.ok) return ABPT.toast(d.error || 'Failed to load profile');
     var c = d.customer || {};

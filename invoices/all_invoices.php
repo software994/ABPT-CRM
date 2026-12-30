@@ -43,6 +43,13 @@ if (isset($ajax) && $ajax !== '') {
     }
 }
 ?>
+<div class="page-header">
+  <h1 class="page-title">Invoices</h1>
+  <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
+</div>
+<div id="custMainBody" class="page-body">
+  <?php echo abpt_gauge_loader_html('Loading Invoices...'); ?>
+</div>
 <div id="custInvModal" class="modal-backdrop is-hidden">
   <div class="modal-card wide modal-card-pdf">
     <div class="modal-head">
@@ -58,6 +65,7 @@ if (isset($ajax) && $ajax !== '') {
 </div>
 
 <script>
+  document.title = 'ABPTOne Connect — Invoices';
   var allInvoices = [];
   var invQuery = '';
 

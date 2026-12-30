@@ -13,6 +13,9 @@ ABPT-CRM/
 ├── .env                        # Live DB credentials (server-only, never commit)
 ├── .env.example                # Template for .env
 ├── .htaccess                   # Blocks .env & directory listing, routes requests
+├── architecture/               # DB Architecture ERD & FK relationship diagrams (Mermaid.js)
+│   ├── db_architecture.md      # Markdown Mermaid ER Diagram & FK/Join reference table
+│   └── db_viewer.html          # Browser-viewable Mermaid diagram viewer
 ├── db.php                      # PDO DB connection, .env loader, query_all/query_one/exec_run, APP_BASE
 ├── index.php                   # Login page + 404 handler (redirects active session to dashboard)
 ├── chk_login.php               # Handles POST login, forgot_password, help_chat

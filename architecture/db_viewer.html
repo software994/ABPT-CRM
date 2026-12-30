@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABPTOne Connect — Database Architecture Viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      background: #f4f7fb;
+      color: #181c1f;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .head {
+      background: #062b5b;
+      color: #fff;
+      padding: 18px 24px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .head h1 { margin: 0; font-size: 20px; }
+    .head p { margin: 4px 0 0; font-size: 13px; color: #c2c6d4; }
+    .card {
+      background: #fff;
+      border: 1px solid rgba(4, 76, 157, 0.16);
+      border-radius: 8px;
+      padding: 18px 22px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      overflow-x: auto;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 16px; color: #044c9d; }
+    .mermaid { display: flex; justify-content: center; min-width: 640px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>ABPTOne Connect — Database Architecture</h1>
+        <p>Entity-Relationship Diagram &amp; Foreign-Key Join Map (Mermaid.js)</p>
+      </div>
+      <span>DB Tables: 6 Core Tables</span>
+    </div>
+
+    <div class="card">
+      <h2>1. Foreign Key &amp; Module Relationship Flow</h2>
+      <div class="mermaid">
+flowchart LR
+    U["all_users (PK: user_id, UK: user_name)"]
+    CS["customer_sessions (PK: id, UK: session_token)"]
+    LG["all_logs (PK: id)"]
+    OR["all_orders (PK: order_id)"]
+    INV["all_invoices (PK: invoice_no)"]
+    ID["invoice_details (PK: id)"]
+    PDF["Remote PDF Store (trading_invoice / trading_so)"]
+
+    CS -->|"FK: customer_id = user_id"| U
+    LG -->|"FK: user_id = user_id AND org_id = org_id"| U
+    INV -->|"Customer Match: customer_name = account_name"| U
+    OR -->|"Order Match: org_id / customer_name / customer_code"| U
+    OR <-->|"Case & PO Link: caseno = caseno, order_no = so_no"| INV
+    ID -->|"FK: invoice_no = invoice_no"| INV
+    INV -->|"PDF Lookup: invoice_no / so_no"| PDF
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Complete Table Schema &amp; Keys (ER Diagram)</h2>
+      <div class="mermaid">
+erDiagram
+    all_users {
+        int user_id PK "Auto-increment primary user ID"
+        varchar user_name UK "Unique customer login code (e.g. C10331)"
+        varchar account_name "Full customer company name"
+        varchar user_pwd "Hashed or legacy password"
+        varchar role "Portal role (customer)"
+        int org_id "Organization ID (default 1)"
+        varchar user_status "active / disabled"
+        datetime created_at "Account creation timestamp"
+        varchar created_by "Creator actor"
+        datetime updated_at "Last update timestamp"
+        varchar updated_by "Updater actor"
+    }
+
+    customer_sessions {
+        int id PK "Auto-increment session row ID"
+        int org_id FK "Links to all_users.org_id"
+        int customer_id FK "FK -> all_users.user_id"
+        varchar session_token UK "Random 48-char hex cookie token"
+        varchar ip_address "Client IP address"
+        varchar user_agent "Browser user-agent string"
+        tinyint is_active "1 = Active, 0 = Logged out"
+        datetime login_at "Session login timestamp"
+        datetime last_seen_at "Last authenticated request"
+    }
+
+    all_logs {
+        int id PK "Auto-increment audit log ID"
+        int user_id FK "Nullable FK -> all_users.user_id"
+        int org_id FK "Links to all_users.org_id"
+        varchar module "Auth, Security, Help, Invoices, Preferences"
+        varchar action "Event name (Login, Viewed PDF, etc.)"
+        text desc "Human-readable event details"
+        varchar ip_address "Client IP address"
+        datetime created_at "Event timestamp"
+        varchar created_by "Links to all_users.user_name"
+    }
+
+    all_invoices {
+        varchar invoice_no PK "Primary invoice number (e.g. I2627510)"
+        varchar invoice_date "YYYY-MM-DD"
+        varchar due_date "YYYY-MM-DD (fallback +15 days)"
+        varchar invoice_status "Paid, Partial, Overdue, Unpaid"
+        varchar customer_name FK "Links to all_users.account_name"
+        decimal exchange_rate "FX multiplier to INR"
+        varchar so_no "Sales Order No (PDF fallback key)"
+        decimal invoice_subtotal "Subtotal excl. GST (for Billing Analytics)"
+        decimal invoice_total "Grand total incl. GST"
+        decimal invoice_balance "Pending balance amount"
+        varchar sales_person "Assigned sales person name"
+        varchar customer_po_no "Customer PO reference"
+        varchar caseno FK "Links to all_orders.caseno"
+        varchar transporter_name "Logistics transporter name"
+        varchar tracking_no "AWB / LR / Docket tracking no"
+        datetime created_at "Record created timestamp"
+        varchar created_by "Creator actor"
+        datetime updated_at "Record updated timestamp"
+        varchar updated_by "Updater actor"
+    }
+
+    invoice_details {
+        int id PK "Auto-increment line item ID"
+        varchar invoice_no FK "FK -> all_invoices.invoice_no"
+        varchar item_name "Item SKU / part code"
+        text item_desc "Item technical description"
+        decimal qty "Billed item quantity"
+        decimal unit_price "Per-unit price"
+        decimal line_total "Line item total amount"
+    }
+
+    all_orders {
+        int order_id PK "Auto-increment order line ID"
+        varchar order_no "Sales Order No (links to all_invoices.so_no)"
+        int org_id FK "Links to all_users.org_id"
+        varchar order_date "YYYY-MM-DD"
+        varchar item_name "Ordered item SKU / code"
+        text item_desc "Ordered item description"
+        decimal qty_ordered "Total ordered quantity"
+        decimal qty_invoiced "Delivered / invoiced quantity"
+        decimal item_rate "Unit item rate"
+        decimal item_total "Line total"
+        decimal exchange_rate "FX multiplier to INR"
+        decimal order_subtotal "Order subtotal"
+        decimal order_total "Order grand total"
+        varchar sales_person "Sales person name"
+        varchar customer_po_date "PO date"
+        varchar customer_po_no "PO number (also cust_po_no)"
+        varchar caseno "Case number (links to all_invoices.caseno)"
+        decimal invoiced_amt "Already invoiced amount"
+        decimal balance_amt "Remaining order amount"
+        varchar expected_date "Scheduled / expected delivery date"
+        varchar order_status "Open, Confirmed, Delivered, etc."
+        datetime created_at "Record created timestamp"
+        varchar created_by "Creator actor"
+        datetime updated_at "Record updated timestamp"
+        varchar updated_by "Updater actor"
+    }
+
+    all_users ||--o{ customer_sessions : "customer_id -> user_id"
+    all_users ||--o{ all_logs : "user_id -> user_id / org_id"
+    all_users ||--o{ all_invoices : "account_name = customer_name"
+    all_users ||--o{ all_orders : "org_id / customer_name"
+    all_invoices ||--o{ invoice_details : "invoice_no -> invoice_no"
+    all_orders }o--o{ all_invoices : "caseno = caseno / order_no = so_no"
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'default', securityLevel: 'loose' });
+  </script>
+</body>
+</html>

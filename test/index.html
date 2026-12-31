@@ -1,105 +1,387 @@
-<!doctype html> <html lang="en"> <head> <meta charset="utf-8" /> <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <title>ABPTOne</title> <link rel="icon" type="image/svg+xml" href="icon.svg" /> <link rel="preconnect" href="https://fonts.googleapis.com" /> <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" /> <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" /> <link rel="stylesheet" href="css/app.css" /> </head> <body> <div id="appShell" class="app-shell"> <!-- Vertical Sidebar (shown when switched to Vertical Layout) --> <aside id="vSidebar" class="ev-vsidebar is-hidden"> <div class="ev-vsidebar-brand"> <div class="brand-logo-wrap brand-on-dark"> <svg class="brand-logo-svg" width="28" height="28" viewBox="0 0 120 120" fill="none" aria-label="ABPTOne Logo"> <rect width="120" height="120" rx="26" fill="#062B5B"/> <line x1="25" y1="36" x2="50" y2="52" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/> <circle cx="22" cy="34" r="12" fill="#ffffff"/> <line x1="25" y1="87" x2="47" y2="75" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/> <circle cx="22" cy="89" r="12" fill="#ffffff"/> <path fill-rule="evenodd" clip-rule="evenodd" d="M55.2 31.5C57.9 26.8 64.7 26.8 67.4 31.5L86.4 64.5C89.1 69.2 85.7 75 80.3 75H42.3C36.9 75 33.5 69.2 36.2 64.5L55.2 31.5ZM59.4 47.2C60.2 45.8 62.3 45.8 63.1 47.2L70.8 60.6C71.6 62 70.6 63.8 69 63.8H53.6C52 63.8 51 62 51.8 60.6L59.4 47.2Z" fill="#ffffff"/> <line x1="65" y1="56" x2="96" y2="39" stroke="#ff6b1a" stroke-width="10"/> <circle cx="98" cy="38" r="13.5" fill="#ff6b1a"/> <circle cx="98" cy="38" r="7.2" fill="#062B5B"/> </svg> <div class="brand-logo-text"> <div class="brand-logo-title">ABPTOne</div> </div> </div> </div> <nav class="ev-vsidebar-nav"> <div class="ev-vnav-group">Customer Workspace</div> <div class="ev-vnav-group-wrap open"> <button type="button" class="ev-vnav-item active" onclick="toggleSideGroup(this, 'Dashboard')">Dashboards</button> <div class="ev-vnav-sub"> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Overview')">Management Dashboard</button> <div class="ev-vnav-sub-wrap">
-  <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Summary KPIs')"><span>Department Dashboard</span><span class="ev-submenu-arrow">&rsaquo;</span></button>
-  <div class="ev-vnav-sub-l2">
-    <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Dashboard', 'Sales Department')">Sales Department</button>
-    <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Dashboard', 'Service Department')">Service Department</button>
-    <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Dashboard', 'Accounts Department')">Accounts Department</button>
-  </div>
-</div> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Recent Activity')">My Dashboard</button> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Recent Activity')">Approval Dashboard</button> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Recent Activity')">Pending Activities</button> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Recent Activity')">Notifications</button> </div> </div> <div class="ev-vnav-group-wrap"> <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Invoices')">Invoices</button> <div class="ev-vnav-sub"> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Invoices', 'All Invoices')">All Invoices</button> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Invoices', 'Unpaid & Overdue')">Unpaid &amp; Overdue</button> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Invoices', 'Paid History')">Paid History</button> </div> </div> <div class="ev-vnav-group-wrap"> <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Ongoing Orders')">Ongoing Orders</button> <div class="ev-vnav-sub"> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Ongoing Orders', 'Open Cases')">Open Cases</button> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Ongoing Orders', 'Delivery Schedule')">Delivery Schedule</button> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Ongoing Orders', 'Dispatch Status')">Dispatch Status</button> </div> </div> <div class="ev-vnav-group-wrap"> <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Analytics')">Analytics</button> <div class="ev-vnav-sub"> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Analytics', 'Billing Analytics (YoY)')">Billing Analytics (YoY)</button> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Analytics', 'Quarterly & Monthly')">Quarterly &amp; Monthly</button> <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Analytics', 'Most Ordered Items')">Most Ordered Items</button> </div> </div> </nav> </aside> <div class="ev-main-col"> <!-- Top Header Bar (Horizontal Mode) --> <header id="hTopbar" class="ev-topbar"> <div class="ev-topbar-left"> <div class="brand-logo-wrap brand-on-dark"> <svg class="brand-logo-svg" width="30" height="30" viewBox="0 0 120 120" fill="none" aria-label="ABPTOne Connect Logo"> <rect width="120" height="120" rx="26" fill="#062B5B"/> <line x1="25" y1="36" x2="50" y2="52" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/> <circle cx="22" cy="34" r="12" fill="#ffffff"/> <line x1="25" y1="87" x2="47" y2="75" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/> <circle cx="22" cy="89" r="12" fill="#ffffff"/> <path fill-rule="evenodd" clip-rule="evenodd" d="M55.2 31.5C57.9 26.8 64.7 26.8 67.4 31.5L86.4 64.5C89.1 69.2 85.7 75 80.3 75H42.3C36.9 75 33.5 69.2 36.2 64.5L55.2 31.5ZM59.4 47.2C60.2 45.8 62.3 45.8 63.1 47.2L70.8 60.6C71.6 62 70.6 63.8 69 63.8H53.6C52 63.8 51 62 51.8 60.6L59.4 47.2Z" fill="#ffffff"/> <line x1="65" y1="56" x2="96" y2="39" stroke="#ff6b1a" stroke-width="10"/> <circle cx="98" cy="38" r="13.5" fill="#ff6b1a"/> <circle cx="98" cy="38" r="7.2" fill="#062B5B"/> </svg> <div class="brand-logo-text"> <div class="brand-logo-title">ABPTOne</div> </div> </div> <!-- Header Tabs with Sub-Menus --> <nav class="ev-head-nav ev-head-nav-main" aria-label="Primary Navigation">
-  <div class="ev-menu-wrap">
-    <button type="button" class="ev-menu-btn active" onclick="toggleSubMenu(event, this)">
-      <span>Dashboards</span>
-      <svg class="icon-svg ev-menu-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-    </button>
-    <div class="ev-head-dropdown">
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Management Dashboard')">Management Dashboard</button>
-      <div class="ev-submenu-wrap">
-        <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Dashboards', 'Department Dashboard')">Department Dashboard</button>
-        <div class="ev-head-sub-dropdown">
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Sales Department')">Sales Department</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Service Department')">Service Department</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Accounts Department')">Accounts Department</button>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABPTOne</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="appShell" class="app-shell">
+    <!-- Vertical Sidebar (shown when switched to Vertical Layout) -->
+    <aside id="vSidebar" class="ev-vsidebar is-hidden">
+      <div class="ev-vsidebar-brand">
+        <div class="brand-logo-wrap brand-on-dark">
+          <svg class="brand-logo-svg" width="28" height="28" viewBox="0 0 120 120" fill="none" aria-label="ABPTOne Logo">
+            <rect width="120" height="120" rx="26" fill="#062B5B"/>
+            <line x1="25" y1="36" x2="50" y2="52" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="22" cy="34" r="12" fill="#ffffff"/>
+            <line x1="25" y1="87" x2="47" y2="75" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+            <circle cx="22" cy="89" r="12" fill="#ffffff"/>
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M55.2 31.5C57.9 26.8 64.7 26.8 67.4 31.5L86.4 64.5C89.1 69.2 85.7 75 80.3 75H42.3C36.9 75 33.5 69.2 36.2 64.5L55.2 31.5ZM59.4 47.2C60.2 45.8 62.3 45.8 63.1 47.2L70.8 60.6C71.6 62 70.6 63.8 69 63.8H53.6C52 63.8 51 62 51.8 60.6L59.4 47.2Z" fill="#ffffff"/>
+            <line x1="65" y1="56" x2="96" y2="39" stroke="#ff6b1a" stroke-width="10"/>
+            <circle cx="98" cy="38" r="13.5" fill="#ff6b1a"/>
+            <circle cx="98" cy="38" r="7.2" fill="#062B5B"/>
+          </svg>
+          <div class="brand-logo-text">
+            <div class="brand-logo-title">ABPTOne</div>
+          </div>
         </div>
       </div>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'My Dashboard')">My Dashboard</button>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Approval Dashboard')">Approval Dashboard</button>
-      <div class="ev-submenu-wrap">
-        <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Dashboards', 'Pending Activities')">Pending Activities</button>
-        <div class="ev-head-sub-dropdown">
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Pending Quotes')">Pending Quotes</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Pending PO Approvals')">Pending PO Approvals</button>
+
+      <nav class="ev-vsidebar-nav">
+        <div class="ev-vnav-group">Customer Workspace</div>
+        <div class="ev-vnav-group-wrap open">
+          <button type="button" class="ev-vnav-item active" onclick="toggleSideGroup(this, 'Dashboard')">Dashboards</button>
+          <div class="ev-vnav-sub">
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Overview')">Management Dashboard</button>
+            <div class="ev-vnav-sub-wrap">
+              <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Summary KPIs')"><span>Department Dashboard</span><span class="ev-submenu-arrow">&rsaquo;</span></button>
+              <div class="ev-vnav-sub-l2">
+                <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Dashboard', 'Sales Department')">Sales Department</button>
+                <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Dashboard', 'Service Department')">Service Department</button>
+                <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Dashboard', 'Accounts Department')">Accounts Department</button>
+              </div>
+            </div>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Recent Activity')">My Dashboard</button>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Recent Activity')">Approval Dashboard</button>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Recent Activity')">Pending Activities</button>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboard', 'Recent Activity')">Notifications</button>
+          </div>
         </div>
-      </div>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Notifications')">Notifications</button>
+
+        <div class="ev-vnav-group-wrap">
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Invoices')">Invoices</button>
+          <div class="ev-vnav-sub">
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Invoices', 'All Invoices')">All Invoices</button>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Invoices', 'Unpaid & Overdue')">Unpaid &amp; Overdue</button>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Invoices', 'Paid History')">Paid History</button>
+          </div>
+        </div>
+
+        <div class="ev-vnav-group-wrap">
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Ongoing Orders')">Ongoing Orders</button>
+          <div class="ev-vnav-sub">
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Ongoing Orders', 'Open Cases')">Open Cases</button>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Ongoing Orders', 'Delivery Schedule')">Delivery Schedule</button>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Ongoing Orders', 'Dispatch Status')">Dispatch Status</button>
+          </div>
+        </div>
+
+        <div class="ev-vnav-group-wrap">
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Analytics')">Analytics</button>
+          <div class="ev-vnav-sub">
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Analytics', 'Billing Analytics (YoY)')">Billing Analytics (YoY)</button>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Analytics', 'Quarterly & Monthly')">Quarterly &amp; Monthly</button>
+            <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Analytics', 'Most Ordered Items')">Most Ordered Items</button>
+          </div>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="ev-main-col">
+      <!-- Top Header Bar (Horizontal Mode) -->
+      <header id="hTopbar" class="ev-topbar">
+        <div class="ev-topbar-left">
+          <div class="brand-logo-wrap brand-on-dark">
+            <svg class="brand-logo-svg" width="30" height="30" viewBox="0 0 120 120" fill="none" aria-label="ABPTOne Connect Logo">
+              <rect width="120" height="120" rx="26" fill="#062B5B"/>
+              <line x1="25" y1="36" x2="50" y2="52" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+              <circle cx="22" cy="34" r="12" fill="#ffffff"/>
+              <line x1="25" y1="87" x2="47" y2="75" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+              <circle cx="22" cy="89" r="12" fill="#ffffff"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M55.2 31.5C57.9 26.8 64.7 26.8 67.4 31.5L86.4 64.5C89.1 69.2 85.7 75 80.3 75H42.3C36.9 75 33.5 69.2 36.2 64.5L55.2 31.5ZM59.4 47.2C60.2 45.8 62.3 45.8 63.1 47.2L70.8 60.6C71.6 62 70.6 63.8 69 63.8H53.6C52 63.8 51 62 51.8 60.6L59.4 47.2Z" fill="#ffffff"/>
+              <line x1="65" y1="56" x2="96" y2="39" stroke="#ff6b1a" stroke-width="10"/>
+              <circle cx="98" cy="38" r="13.5" fill="#ff6b1a"/>
+              <circle cx="98" cy="38" r="7.2" fill="#062B5B"/>
+            </svg>
+            <div class="brand-logo-text">
+              <div class="brand-logo-title">ABPTOne</div>
+            </div>
+          </div>
+
+          <!-- Header Tabs with Sub-Menus & Child Flyouts -->
+          <nav class="ev-head-nav ev-head-nav-main" aria-label="Primary Navigation">
+            <div class="ev-menu-wrap">
+              <button type="button" class="ev-menu-btn active" onclick="toggleSubMenu(event, this)">
+                <span>Dashboards</span>
+                <svg class="icon-svg ev-menu-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="ev-head-dropdown">
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Management Dashboard')">Management Dashboard</button>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Dashboards', 'Department Dashboard')">Department Dashboard</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Sales Department')">Sales Department</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Service Department')">Service Department</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Accounts Department')">Accounts Department</button>
+                  </div>
+                </div>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'My Dashboard')">My Dashboard</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Approval Dashboard')">Approval Dashboard</button>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Dashboards', 'Pending Activities')">Pending Activities</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Pending Quotes')">Pending Quotes</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Pending PO Approvals')">Pending PO Approvals</button>
+                  </div>
+                </div>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Dashboards', 'Notifications')">Notifications</button>
+              </div>
+            </div>
+
+            <div class="ev-menu-wrap">
+              <button type="button" class="ev-menu-btn" onclick="toggleSubMenu(event, this)">
+                <span>CRM</span>
+                <svg class="icon-svg ev-menu-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="ev-head-dropdown">
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'CRM Dashboard')">CRM Dashboard</button>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('CRM', 'Lead Management')">Lead Management</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'All Leads')">All Leads</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Create Lead')">Create Lead</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Lead Pipeline')">Lead Pipeline</button>
+                  </div>
+                </div>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Lead Follow-ups')">Lead Follow-ups</button>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('CRM', 'Customer Master')">Customer Master</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'All Customers')">All Customers</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Add Customer')">Add Customer</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Categories')">Customer Categories</button>
+                  </div>
+                </div>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Contacts')">Customer Contacts</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Activities')">Customer Activities</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Documents')">Customer Documents</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Complaints')">Customer Complaints</button>
+              </div>
+            </div>
+
+            <div class="ev-menu-wrap">
+              <button type="button" class="ev-menu-btn" onclick="toggleSubMenu(event, this)">
+                <span>Sales</span>
+                <svg class="icon-svg ev-menu-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="ev-head-dropdown">
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Sales Dashboard')">Sales Dashboard</button>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Sales', 'Quotation Management')">Quotation Management</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'All Quotations')">All Quotations</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Pending Approval')">Pending Approval</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Revised Quotes')">Revised Quotes</button>
+                  </div>
+                </div>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Product Catalogues')">Product Catalogues</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Customer POs')">Customer PO's</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Sales Booking')">Sales Booking</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Sales Targets')">Sales Targets</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Customer Outstanding Followup')">Customer Outstanding Followup</button>
+              </div>
+            </div>
+
+            <div class="ev-menu-wrap">
+              <button type="button" class="ev-menu-btn" onclick="toggleSubMenu(event, this)">
+                <span>Purchase</span>
+                <svg class="icon-svg ev-menu-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="ev-head-dropdown">
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Purchase Dashboard')">Purchase Dashboard</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Purchase Requisition / Indent')">Purchase Requisition / Indent</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Material Requirement')">Material Requirement</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Vendor Quotations')">Vendor Quotations</button>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Purchase', 'Purchase Orders')">Purchase Orders</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'All Purchase Orders')">All Purchase Orders</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Create Purchase Order')">Create Purchase Order</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Pending Receipts')">Pending Receipts</button>
+                  </div>
+                </div>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'PO Approval')">PO Approval</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Vendor Bills')">Vendor Bills</button>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Purchase', 'Vendor Master')">Vendor Master</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'All Vendors')">All Vendors</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Vendor Contacts')">Vendor Contacts</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Approved Vendors')">Approved Vendors</button>
+                  </div>
+                </div>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Vendor Registration')">Vendor Registration</button>
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Purchase', 'Vendor Evaluation')">Vendor Evaluation</button>
+              </div>
+            </div>
+          </nav>
+        </div>
+
+        <!-- Right Utility Icons -->
+        <div class="ev-topbar-right">
+          <button type="button" class="ev-head-icon ev-layout-switch-btn" title="Switch Layout" onclick="toggleUiLayout()">
+            <svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 12h18"/></svg>
+          </button>
+          <button type="button" class="ev-head-icon" title="Refresh" onclick="window.location.reload()">
+            <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          </button>
+          <div class="account-wrap">
+            <button type="button" class="ev-user-btn" onclick="toggleProfileMenu(event)" title="Flowserve India Controls Pvt. Ltd_Whitefield">
+              <span class="avatar-circle sm profile-avatar-sky">FI</span>
+              <svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div id="custProfileMega" class="ev-profile-mega is-hidden" onclick="event.stopPropagation()">
+              <div class="ev-profile-left">
+                <div class="flex-center mb-12 profile-name-row">
+                  <span class="avatar-circle md profile-avatar-sky">FI</span>
+                  <div class="min-w-0">
+                    <div class="fw-700 profile-name-text">Flowserve India Controls Pvt. Ltd_Whitefield</div>
+                  </div>
+                </div>
+                <div class="ev-profile-meta-row"><span>Code</span><strong>C10331</strong></div>
+              </div>
+              <div class="ev-profile-right">
+                <button type="button" class="dropdown-item" onclick="selectSubMenu('My Profile', 'Organization Profile')"><span>My Profile</span><svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2"/><rect width="18" height="18" x="3" y="4" rx="2"/><circle cx="12" cy="10" r="2"/><line x1="8" x2="8" y1="2" y2="4"/><line x1="16" x2="16" y1="2" y2="4"/></svg></button>
+                <button type="button" class="dropdown-item" onclick="toggleUiLayout()"><span>Switch Layout</span><svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg></button>
+                <button type="button" class="dropdown-item text-red fw-700 profile-signout-btn" onclick="showToast('Sign Out clicked')"><span>Sign Out</span><span>&rarr;</span></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Vertical Mode Topbar -->
+      <header id="vTopbar" class="ev-vtopbar is-hidden">
+        <div class="flex-center min-w-0">
+          <span class="jstatus-pill pill-navy">Flowserve India Controls Pvt. Ltd_Whitefield</span>
+          <span class="fs-12 text-muted ev-vtopbar-welcome">Welcome, Flowserve India Controls Pvt. Ltd_Whitefield</span>
+        </div>
+        <div class="ev-topbar-right">
+          <button type="button" class="ev-head-icon ev-layout-switch-btn" title="Switch to Horizontal Header" onclick="toggleUiLayout()">
+            <svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg>
+          </button>
+          <button type="button" class="ev-head-icon" title="Refresh" onclick="window.location.reload()">
+            <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Mobile Navigation -->
+      <nav class="ev-mobile-nav" aria-label="Mobile Navigation">
+        <button type="button" class="ev-mobile-tab active" onclick="selectSubMenu('Dashboard', 'Overview')">Dashboard</button>
+        <button type="button" class="ev-mobile-tab" onclick="selectSubMenu('Invoices', 'All Invoices')">Invoices</button>
+        <button type="button" class="ev-mobile-tab" onclick="selectSubMenu('Ongoing Orders', 'Open Cases')">Ongoing Orders</button>
+        <button type="button" class="ev-mobile-tab" onclick="selectSubMenu('Analytics', 'Billing Analytics (YoY)')">Analytics</button>
+      </nav>
+
+      <!-- Main Viewport (Only Header, Welcome Banner & 3 KPI Cards as shown in screenshot) -->
+      <main class="main-viewport">
+        <div class="page-header">
+          <h1 id="activePageTitle" class="page-title">Dashboard</h1>
+          <span class="fs-11 text-muted fw-600">Flowserve India Controls Pvt. Ltd_Whitefield</span>
+        </div>
+        <div class="page-body">
+          <!-- Welcome Banner -->
+          <div class="card mb-12 abpt-welcome-banner">
+            <img src="img/welcome-banner.jpg" alt="" class="abpt-welcome-img" />
+            <div class="abpt-welcome-fade"></div>
+            <div class="abpt-welcome-content">
+              <div class="abpt-welcome-title">Welcome to ABPTOne Customer Portal</div>
+              <div class="abpt-welcome-sub">Track your orders, view invoices and get support &mdash; all in one place.</div>
+            </div>
+          </div>
+
+          <!-- 3 KPI Rectangles -->
+          <div class="grid-3 mb-12">
+            <div class="kpi-tile kpi-tile-blue">
+              <div class="kpi-tile-lbl">Total Invoices</div>
+              <div class="kpi-tile-val">48 <span class="fs-12 fw-600 text-muted">(₹1,41,64,382)</span></div>
+              <button type="button" class="btn-ghost fs-11 kpi-link" onclick="selectSubMenu('Invoices', 'All Invoices')">View Invoices &rarr;</button>
+            </div>
+            <div class="kpi-tile kpi-tile-green">
+              <div class="kpi-tile-lbl">Ongoing Orders</div>
+              <div class="kpi-tile-val kpi-val-green">4</div>
+              <button type="button" class="btn-ghost fs-11 kpi-link" onclick="selectSubMenu('Ongoing Orders', 'Open Cases')">Track Orders &rarr;</button>
+            </div>
+            <div class="kpi-tile kpi-tile-red">
+              <div class="kpi-tile-lbl">Balance Payments</div>
+              <div class="kpi-tile-val text-red">₹33,80,927</div>
+              <button type="button" class="btn-ghost fs-11 kpi-link" onclick="selectSubMenu('Invoices', 'Unpaid & Overdue')">View Invoices &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   </div>
-  <div class="ev-menu-wrap">
-    <button type="button" class="ev-menu-btn" onclick="toggleSubMenu(event, this)">
-      <span>CRM</span>
-      <svg class="icon-svg ev-menu-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-    </button>
-    <div class="ev-head-dropdown">
-      <div class="ev-submenu-wrap">
-        <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('CRM', 'Lead Management')">Lead Management</button>
-        <div class="ev-head-sub-dropdown">
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'All Leads')">All Leads</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Create Lead')">Create Lead</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Lead Pipeline')">Lead Pipeline</button>
-        </div>
-      </div>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Lead Follow-ups')">Lead Follow-ups</button>
-      <div class="ev-submenu-wrap">
-        <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('CRM', 'Customer Master')">Customer Master</button>
-        <div class="ev-head-sub-dropdown">
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'All Customers')">All Customers</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Add Customer')">Add Customer</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Categories')">Customer Categories</button>
-        </div>
-      </div>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Contacts')">Customer Contacts</button>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Activities')">Customer Activities</button>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Documents')">Customer Documents</button>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('CRM', 'Customer Complaints')">Customer Complaints</button>
-    </div>
-  </div>
-  <div class="ev-menu-wrap">
-    <button type="button" class="ev-menu-btn" onclick="toggleSubMenu(event, this)">
-      <span>Sales</span>
-      <svg class="icon-svg ev-menu-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-    </button>
-    <div class="ev-head-dropdown">
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Sales Dashboard')">Sales Dashboard</button>
-      <div class="ev-submenu-wrap">
-        <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Sales', 'Quotation Management')">Quotation Management</button>
-        <div class="ev-head-sub-dropdown">
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'All Quotations')">All Quotations</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Pending Approval')">Pending Approval</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Revised Quotes')">Revised Quotes</button>
-        </div>
-      </div>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Product Catalogues')">Product Catalogues</button>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Customer POs')">Customer PO's</button>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Sales Booking')">Sales Booking</button>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Sales Targets')">Sales Targets</button>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Sales', 'Customer Outstanding Followup')">Customer Outstanding Followup</button>
-    </div>
-  </div>
-  <div class="ev-menu-wrap">
-    <button type="button" class="ev-menu-btn" onclick="toggleSubMenu(event, this)">
-      <span>Analytics</span>
-      <svg class="icon-svg ev-menu-caret" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-    </button>
-    <div class="ev-head-dropdown">
-      <div class="ev-submenu-wrap">
-        <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Analytics', 'Billing Analytics (YoY)')">Billing Analytics (YoY)</button>
-        <div class="ev-head-sub-dropdown">
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Analytics', 'Yearly Summary')">Yearly Summary</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Analytics', 'Quarterly Breakdown')">Quarterly Breakdown</button>
-          <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Analytics', 'Monthly Trend')">Monthly Trend</button>
-        </div>
-      </div>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Analytics', 'Quarterly & Monthly')">Quarterly &amp; Monthly</button>
-      <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Analytics', 'Most Ordered Items')">Most Ordered Items</button>
-    </div>
-  </div>
-</nav> </div> <!-- Right Utility Icons --> <div class="ev-topbar-right"> <button type="button" class="ev-head-icon ev-layout-switch-btn" title="Switch Layout" onclick="toggleUiLayout()"> <svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 12h18"/></svg> </button> <button type="button" class="ev-head-icon" title="Refresh" onclick="window.location.reload()"> <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> </button> <div class="account-wrap"> <button type="button" class="ev-user-btn" onclick="toggleProfileMenu(event)" title="Flowserve India Controls Pvt. Ltd_Whitefield"> <span class="avatar-circle sm profile-avatar-sky">FI</span> <svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg> </button> <div id="custProfileMega" class="ev-profile-mega is-hidden" onclick="event.stopPropagation()"> <div class="ev-profile-left"> <div class="flex-center mb-12 profile-name-row"> <span class="avatar-circle md profile-avatar-sky">FI</span> <div class="min-w-0"> <div class="fw-700 profile-name-text">Flowserve India Controls Pvt. Ltd_Whitefield</div> </div> </div> <div class="ev-profile-meta-row"><span>Code</span><strong>C10331</strong></div> </div> <div class="ev-profile-right"> <button type="button" class="dropdown-item" onclick="selectSubMenu('My Profile', 'Organization Profile')"><span>My Profile</span><svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 18a2 2 0 0 0-2-2H9a2 2 0 0 0-2 2"/><rect width="18" height="18" x="3" y="4" rx="2"/><circle cx="12" cy="10" r="2"/><line x1="8" x2="8" y1="2" y2="4"/><line x1="16" x2="16" y1="2" y2="4"/></svg></button> <button type="button" class="dropdown-item" onclick="toggleUiLayout()"><span>Switch Layout</span><svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg></button> <button type="button" class="dropdown-item text-red fw-700 profile-signout-btn" onclick="showToast('Sign Out clicked')"><span>Sign Out</span><span>&rarr;</span></button> </div> </div> </div> </div> </header> <!-- Vertical Mode Topbar --> <header id="vTopbar" class="ev-vtopbar is-hidden"> <div class="flex-center min-w-0"> <span class="jstatus-pill pill-navy">Flowserve India Controls Pvt. Ltd_Whitefield</span> <span class="fs-12 text-muted ev-vtopbar-welcome">Welcome, Flowserve India Controls Pvt. Ltd_Whitefield</span> </div> <div class="ev-topbar-right"> <button type="button" class="ev-head-icon ev-layout-switch-btn" title="Switch to Horizontal Header" onclick="toggleUiLayout()"> <svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg> </button> <button type="button" class="ev-head-icon" title="Refresh" onclick="window.location.reload()"> <svg class="icon-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> </button> </div> </header> <!-- Mobile Navigation --> <nav class="ev-mobile-nav" aria-label="Mobile Navigation"> <button type="button" class="ev-mobile-tab active" onclick="selectSubMenu('Dashboard', 'Overview')">Dashboard</button> <button type="button" class="ev-mobile-tab" onclick="selectSubMenu('Invoices', 'All Invoices')">Invoices</button> <button type="button" class="ev-mobile-tab" onclick="selectSubMenu('Ongoing Orders', 'Open Cases')">Ongoing Orders</button> <button type="button" class="ev-mobile-tab" onclick="selectSubMenu('Analytics', 'Billing Analytics (YoY)')">Analytics</button> </nav> <!-- Main Viewport (Only Header, Welcome Banner & 3 KPI Cards as shown in screenshot) --> <main class="main-viewport"> <div class="page-header"> <h1 id="activePageTitle" class="page-title">Dashboard</h1> <span class="fs-11 text-muted fw-600">Flowserve India Controls Pvt. Ltd_Whitefield</span> </div> <div class="page-body"> <!-- Welcome Banner --> <div class="card mb-12 abpt-welcome-banner"> <img src="img/welcome-banner.jpg" alt="" class="abpt-welcome-img" /> <div class="abpt-welcome-fade"></div> <div class="abpt-welcome-content"> <div class="abpt-welcome-title">Welcome to ABPTOne Customer Portal</div> <div class="abpt-welcome-sub">Track your orders, view invoices and get support &mdash; all in one place.</div> </div> </div> <!-- 3 KPI Rectangles --> <div class="grid-3 mb-12"> <div class="kpi-tile kpi-tile-blue"> <div class="kpi-tile-lbl">Total Invoices</div> <div class="kpi-tile-val">48 <span class="fs-12 fw-600 text-muted">(₹1,41,64,382)</span></div> <button type="button" class="btn-ghost fs-11 kpi-link" onclick="selectSubMenu('Invoices', 'All Invoices')">View Invoices &rarr;</button> </div> <div class="kpi-tile kpi-tile-green"> <div class="kpi-tile-lbl">Ongoing Orders</div> <div class="kpi-tile-val kpi-val-green">4</div> <button type="button" class="btn-ghost fs-11 kpi-link" onclick="selectSubMenu('Ongoing Orders', 'Open Cases')">Track Orders &rarr;</button> </div> <div class="kpi-tile kpi-tile-red"> <div class="kpi-tile-lbl">Balance Payments</div> <div class="kpi-tile-val text-red">₹33,80,927</div> <button type="button" class="btn-ghost fs-11 kpi-link" onclick="selectSubMenu('Invoices', 'Unpaid & Overdue')">View Invoices &rarr;</button> </div> </div> </div> </main> </div> </div> <div id="abptToastContainer" class="toast-container" aria-live="polite"></div> <script> function showToast(msg) { var box = document.getElementById('abptToastContainer'); var item = document.createElement('div'); item.className = 'toast'; item.textContent = msg; box.appendChild(item); setTimeout(function () { if (item.parentNode) item.parentNode.removeChild(item); }, 2500); } function closeAllMenus() { var wraps = document.querySelectorAll('.ev-menu-wrap.open'); for (var i = 0; i < wraps.length; i++) { wraps[i].classList.remove('open'); } var mega = document.getElementById('custProfileMega'); if (mega) mega.classList.add('is-hidden'); } function toggleSubMenu(ev, btn) { if (ev && ev.stopPropagation) ev.stopPropagation(); var wrap = btn.closest('.ev-menu-wrap'); var wasOpen = wrap.classList.contains('open'); closeAllMenus(); if (!wasOpen) wrap.classList.add('open'); } function toggleSideGroup(btn, tabName) { var wrap = btn.closest('.ev-vnav-group-wrap'); wrap.classList.toggle('open'); document.getElementById('activePageTitle').textContent = tabName; } function selectSubMenu(tabName, subName) { closeAllMenus(); document.getElementById('activePageTitle').textContent = tabName + ' — ' + subName; var btns = document.querySelectorAll('.ev-menu-btn'); for (var i = 0; i < btns.length; i++) { var label = btns[i].querySelector('span'); btns[i].classList.toggle('active', label && label.textContent.trim() === tabName); } showToast('Selected: ' + tabName + ' > ' + subName); } function toggleProfileMenu(ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); var el = document.getElementById('custProfileMega'); var wasHidden = el.classList.contains('is-hidden'); closeAllMenus(); if (wasHidden) el.classList.remove('is-hidden'); } function toggleUiLayout() { closeAllMenus(); var shell = document.getElementById('appShell'); var isVertical = shell.classList.toggle('layout-vertical'); document.getElementById('vSidebar').classList.toggle('is-hidden', !isVertical); document.getElementById('hTopbar').classList.toggle('is-hidden', isVertical); document.getElementById('vTopbar').classList.toggle('is-hidden', !isVertical); } window.addEventListener('click', closeAllMenus); </script> </body> </html>
+
+  <div id="abptToastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    function showToast(msg) {
+      var box = document.getElementById('abptToastContainer');
+      var item = document.createElement('div');
+      item.className = 'toast';
+      item.textContent = msg;
+      box.appendChild(item);
+      setTimeout(function () { if (item.parentNode) item.parentNode.removeChild(item); }, 2500);
+    }
+
+    function closeAllMenus() {
+      var wraps = document.querySelectorAll('.ev-menu-wrap.open');
+      for (var i = 0; i < wraps.length; i++) { wraps[i].classList.remove('open'); }
+      var mega = document.getElementById('custProfileMega');
+      if (mega) mega.classList.add('is-hidden');
+    }
+
+    function toggleSubMenu(ev, btn) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      var wrap = btn.closest('.ev-menu-wrap');
+      var wasOpen = wrap.classList.contains('open');
+      closeAllMenus();
+      if (!wasOpen) wrap.classList.add('open');
+    }
+
+    function toggleSideGroup(btn, tabName) {
+      var wrap = btn.closest('.ev-vnav-group-wrap');
+      wrap.classList.toggle('open');
+      document.getElementById('activePageTitle').textContent = tabName;
+    }
+
+    function selectSubMenu(tabName, subName) {
+      closeAllMenus();
+      document.getElementById('activePageTitle').textContent = tabName + ' — ' + subName;
+      var btns = document.querySelectorAll('.ev-menu-btn');
+      for (var i = 0; i < btns.length; i++) {
+        var label = btns[i].querySelector('span');
+        btns[i].classList.toggle('active', label && label.textContent.trim() === tabName);
+      }
+      showToast('Selected: ' + tabName + ' > ' + subName);
+    }
+
+    function toggleProfileMenu(ev) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      var el = document.getElementById('custProfileMega');
+      var wasHidden = el.classList.contains('is-hidden');
+      closeAllMenus();
+      if (wasHidden) el.classList.remove('is-hidden');
+    }
+
+    function toggleUiLayout() {
+      closeAllMenus();
+      var shell = document.getElementById('appShell');
+      var isVertical = shell.classList.toggle('layout-vertical');
+      document.getElementById('vSidebar').classList.toggle('is-hidden', !isVertical);
+      document.getElementById('hTopbar').classList.toggle('is-hidden', isVertical);
+      document.getElementById('vTopbar').classList.toggle('is-hidden', !isVertical);
+    }
+
+    window.addEventListener('click', closeAllMenus);
+  </script>
+</body>
+</html>

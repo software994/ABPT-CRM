@@ -740,3 +740,75 @@ body.login-body { background: #062B5B; min-height: 100vh; font-family: 'Commissi
 }
 .ev-vnav-sub-l2-item:hover { background: var(--ev-sky-500); color: #fff; }
 
+/* Compact ERP Topbar Tabs + Right-Edge Alignment + Utility Widgets */
+.ev-head-nav-main { margin-left: 10px; gap: 1px; }
+.ev-head-nav-main .ev-menu-btn { padding: 0 7.5px; font-size: 12px; gap: 3px; }
+.ev-head-dropdown.align-right,
+.ev-menu-wrap-right > .ev-head-dropdown { left: auto; right: 0; }
+.ev-menu-wrap-right .ev-submenu-wrap > .ev-head-sub-dropdown,
+.ev-menu-wrap-right .ev-submenu-wrap > .ev-head-dropdown {
+  left: auto; right: 100%;
+  border-left: 1px solid rgba(4, 76, 157, 0.14);
+  border-right: 2px solid var(--ev-sky-500);
+}
+
+.ev-quick-search-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 27px; padding: 0 9px;
+  border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.88);
+  font-size: 11.5px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.ev-quick-search-btn:hover { background: rgba(255, 255, 255, 0.16); color: #fff; border-color: rgba(255, 255, 255, 0.35); }
+.ev-vtopbar .ev-quick-search-btn {
+  background: #f4f7fb; color: var(--ev-ink-700); border-color: var(--ev-border);
+}
+.ev-vtopbar .ev-quick-search-btn:hover { background: var(--ev-sky-soft); color: var(--ev-blue-700); }
+.ev-quick-search-kbd {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 1px 4px;
+  border-radius: 3px; background: rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.9);
+}
+.ev-vtopbar .ev-quick-search-kbd { background: #e6eef8; color: var(--ev-blue-700); }
+
+.ev-icon-badge {
+  position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 999px; background: var(--ev-red); color: #fff;
+  font-size: 9.5px; font-weight: 700; line-height: 14px; text-align: center;
+  border: 1.5px solid var(--ev-navy-950);
+}
+.ev-head-dropdown.ev-notif-panel { width: 290px; padding: 0; overflow: hidden; }
+.ev-notif-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; background: #f8fafd; border-bottom: 1px solid var(--ev-border);
+  font-size: 11.5px; font-weight: 700; color: var(--ev-blue-700);
+}
+.ev-notif-item {
+  width: 100%; text-align: left; border: none; background: #fff; cursor: pointer;
+  padding: 8px 12px; border-bottom: 1px solid rgba(112, 112, 112, 0.1);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.ev-notif-item:last-child { border-bottom: none; }
+.ev-notif-item:hover { background: var(--ev-sky-soft); }
+.ev-notif-title { font-size: 11.5px; font-weight: 600; color: var(--ev-ink-900); }
+.ev-notif-meta { font-size: 10.5px; color: var(--ev-ink-500); }
+
+.ev-quick-search-input {
+  width: 100%; height: 34px; padding: 0 12px; border: 1px solid var(--ev-border);
+  border-radius: 4px; font-size: 13px; color: var(--ev-ink-900); outline: none; margin-bottom: 10px;
+}
+.ev-quick-search-input:focus { border-color: var(--ev-sky-500); box-shadow: 0 0 0 2px rgba(12, 161, 246, 0.14); }
+.ev-quick-search-list { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.ev-quick-search-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 10px; border: 1px solid rgba(4, 76, 157, 0.08); border-radius: 4px;
+  background: #fff; cursor: pointer; text-align: left; width: 100%;
+}
+.ev-quick-search-item:hover { background: var(--ev-sky-soft); border-color: rgba(12, 161, 246, 0.35); }
+.ev-quick-search-label { font-size: 12px; font-weight: 600; color: var(--ev-ink-900); }
+.ev-quick-search-path { font-size: 10.5px; font-weight: 600; color: var(--ev-blue-700); background: #edf5fd; padding: 2px 7px; border-radius: 999px; }
+
+@media (max-width: 1220px) {
+  .ev-head-nav-main .ev-menu-btn { padding: 0 5.5px; font-size: 11.5px; }
+  .ev-quick-search-label-txt, .ev-quick-search-kbd { display: none; }
+  .ev-quick-search-btn { padding: 0 7px; }
+}
+

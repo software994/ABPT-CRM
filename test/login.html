@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/app.css?v=4" />
 </head>
 <body class="login-body">
   <div class="login-grid">
@@ -33,12 +33,168 @@
             </p>
           </div>
 
-          <!-- Dedicated Animated GIF / Stitch SVG Slot -->
+          <!-- Stitch Animated Isometric Command Hub -->
           <div id="loginGifSlot" class="login-wireframe-box">
-            <!-- STITCH_ANIMATED_GIF_SLOT -->
-            <div class="login-gif-placeholder">
-              <span class="login-gif-badge">Animated SVG / GIF Area (16:9)</span>
-              <span class="login-gif-hint">Ready for your Stitch animated SVG/wireframe code &mdash; paste it and I will embed it right here.</span>
+            <div class="idash-stage">
+              <svg class="idash-svg" viewBox="0 0 720 402" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ABPTOne i-Dash Command Hub">
+                <defs>
+                  <pattern id="isoGrid" width="48" height="28" patternUnits="userSpaceOnUse">
+                    <path d="M 24 0 L 48 14 L 24 28 L 0 14 Z" stroke="#38bdf8" stroke-opacity="0.11" stroke-width="0.7" fill="none" />
+                  </pattern>
+                  <radialGradient id="gridMaskGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1" />
+                    <stop offset="68%" stop-color="#FFFFFF" stop-opacity="0.5" />
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+                  </radialGradient>
+                  <mask id="gridMask">
+                    <rect width="720" height="402" fill="url(#gridMaskGrad)" />
+                  </mask>
+                  <linearGradient id="scanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#0ca1f6" stop-opacity="0" />
+                    <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.12" />
+                    <stop offset="100%" stop-color="#0ca1f6" stop-opacity="0" />
+                  </linearGradient>
+                  <linearGradient id="glassCard" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#0F4485" stop-opacity="0.62" />
+                    <stop offset="100%" stop-color="#031D3E" stop-opacity="0.82" />
+                  </linearGradient>
+                  <linearGradient id="coreRingGrad" x1="300" y1="145" x2="420" y2="255" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#38bdf8" />
+                    <stop offset="50%" stop-color="#0ca1f6" />
+                    <stop offset="100%" stop-color="#ff6b2b" />
+                  </linearGradient>
+                  <radialGradient id="coreGlowBg" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#0ca1f6" stop-opacity="0.34" />
+                    <stop offset="60%" stop-color="#062B5B" stop-opacity="0.12" />
+                    <stop offset="100%" stop-color="#02264e" stop-opacity="0" />
+                  </radialGradient>
+                  <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <g mask="url(#gridMask)">
+                  <rect width="720" height="402" fill="url(#isoGrid)" />
+                  <rect class="ambient-scan" x="0" y="0" width="130" height="402" fill="url(#scanGrad)" />
+                </g>
+
+                <circle cx="360" cy="201" r="128" fill="url(#coreGlowBg)" />
+
+                <g stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+                  <path d="M 222 126 L 274 126 L 316 172" stroke="#0ca1f6" stroke-opacity="0.28" />
+                  <path d="M 498 126 L 446 126 L 404 172" stroke="#38bdf8" stroke-opacity="0.28" />
+                  <path d="M 222 278 L 274 278 L 316 230" stroke="#10b981" stroke-opacity="0.28" />
+                  <path d="M 498 278 L 446 278 L 404 230" stroke="#ff6b2b" stroke-opacity="0.28" />
+                </g>
+
+                <g filter="url(#glowSoft)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6">
+                  <path d="M 222 126 L 274 126 L 316 172" stroke="#0ca1f6" class="pulse-cyan" />
+                  <path d="M 498 126 L 446 126 L 404 172" stroke="#38bdf8" class="pulse-sky" />
+                  <path d="M 222 278 L 274 278 L 316 230" stroke="#10b981" class="pulse-emerald" />
+                  <path d="M 498 278 L 446 278 L 404 230" stroke="#ff6b2b" class="pulse-orange" />
+                </g>
+
+                <g>
+                  <circle cx="274" cy="126" r="3" fill="#0ca1f6" />
+                  <circle cx="446" cy="126" r="3" fill="#38bdf8" />
+                  <circle cx="274" cy="278" r="3" fill="#10b981" />
+                  <circle cx="446" cy="278" r="3" fill="#ff6b2b" />
+                </g>
+
+                <circle class="core-ripple-1" cx="360" cy="201" r="46" stroke="#0ca1f6" stroke-width="1.3" fill="none" />
+                <circle class="core-ripple-2" cx="360" cy="201" r="46" stroke="#ff6b2b" stroke-width="1.1" fill="none" />
+
+                <g class="float-core">
+                  <polygon points="360,152 440,198 360,244 280,198" fill="#04244B" fill-opacity="0.72" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1.2" />
+                  <polygon points="280,198 360,244 360,253 280,207" fill="#021936" />
+                  <polygon points="440,198 360,244 360,253 440,207" fill="#032044" />
+                  <circle cx="360" cy="201" r="52" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="6 6" class="core-orbit" />
+                  <circle cx="360" cy="201" r="40" fill="#042652" fill-opacity="0.92" stroke="url(#coreRingGrad)" stroke-width="3" filter="url(#glowSoft)" />
+                  <circle cx="360" cy="201" r="31" fill="#021E40" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1" />
+                  <path d="M 378 181 A 23 23 0 1 0 385 208" stroke="url(#coreRingGrad)" stroke-width="4.5" stroke-linecap="round" fill="none" />
+                  <rect x="356" y="196" width="8" height="22" rx="2.8" fill="#FFFFFF" />
+                  <circle cx="360" cy="187" r="4.5" fill="#FFFFFF" />
+                  <path d="M 340 201 C 339 212, 359 212, 374 191" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" fill="none" />
+                  <circle cx="377" cy="187" r="5" fill="#021E40" stroke="#ff6b2b" stroke-width="3.2" />
+                </g>
+
+                <g class="float-tl">
+                  <polygon points="156,56 232,100 156,144 80,100" fill="url(#glassCard)" stroke="#0ca1f6" stroke-opacity="0.65" stroke-width="1.3" />
+                  <polygon points="80,100 156,144 156,152 80,108" fill="#021A38" />
+                  <polygon points="232,100 156,144 156,152 232,108" fill="#03234A" />
+                  <rect x="114" y="68" width="84" height="62" rx="8" fill="#042652" fill-opacity="0.82" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.2" filter="url(#glowSoft)" />
+                  <circle cx="123" cy="76" r="2" fill="#ff6b2b" />
+                  <circle cx="130" cy="76" r="2" fill="#38bdf8" />
+                  <circle cx="137" cy="76" r="2" fill="#10b981" />
+                  <rect class="bar-1" x="125" y="102" width="7" height="22" rx="2" fill="#0ca1f6" />
+                  <rect class="bar-2" x="138" y="92" width="7" height="32" rx="2" fill="#38bdf8" />
+                  <rect class="bar-3" x="151" y="97" width="7" height="27" rx="2" fill="#10b981" />
+                  <rect class="bar-4" x="164" y="86" width="7" height="38" rx="2" fill="#38bdf8" />
+                  <rect class="bar-5" x="177" y="94" width="7" height="30" rx="2" fill="#ff6b2b" />
+                  <path d="M 126 98 L 141 88 L 154 93 L 167 82 L 181 87" stroke="#10b981" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                  <circle cx="181" cy="87" r="2.4" fill="#ff6b2b" />
+                </g>
+
+                <g class="float-tr">
+                  <polygon points="564,56 640,100 564,144 488,100" fill="url(#glassCard)" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.3" />
+                  <polygon points="488,100 564,144 564,152 488,108" fill="#021A38" />
+                  <polygon points="640,100 564,144 564,152 640,108" fill="#03234A" />
+                  <rect x="520" y="68" width="88" height="62" rx="8" fill="#042652" fill-opacity="0.82" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.2" filter="url(#glowSoft)" />
+                  <line x1="528" y1="84" x2="600" y2="84" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="0.8" />
+                  <line x1="528" y1="100" x2="600" y2="100" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="0.8" />
+                  <line x1="528" y1="116" x2="600" y2="116" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="0.8" />
+                  <line x1="564" y1="74" x2="564" y2="124" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="0.8" />
+                  <g class="gear-spin-main">
+                    <circle cx="548" cy="104" r="14" stroke="#38bdf8" stroke-width="2.2" fill="#062B5B" fill-opacity="0.7" />
+                    <circle cx="548" cy="104" r="5.5" stroke="#0ca1f6" stroke-width="1.8" fill="#02264e" />
+                    <path d="M 548 86 L 548 90 M 548 118 L 548 122 M 530 104 L 534 104 M 562 104 L 566 104 M 535.3 91.3 L 538.1 94.1 M 557.9 113.9 L 560.7 116.7 M 560.7 91.3 L 557.9 94.1 M 538.1 113.9 L 535.3 116.7" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
+                  </g>
+                  <g class="gear-spin-sub">
+                    <circle cx="576" cy="118" r="9" stroke="#ff6b2b" stroke-width="1.8" fill="#062B5B" fill-opacity="0.8" />
+                    <circle cx="576" cy="118" r="3" fill="#ff6b2b" />
+                    <path d="M 576 106 L 576 109 M 576 127 L 576 130 M 564 118 L 567 118 M 585 118 L 588 118 M 567.5 109.5 L 569.6 111.6 M 582.4 124.4 L 584.5 126.5 M 584.5 109.5 L 582.4 111.6 M 569.6 124.4 L 567.5 126.5" stroke="#ff6b2b" stroke-width="2.2" stroke-linecap="round" />
+                  </g>
+                  <line x1="572" y1="80" x2="598" y2="80" stroke="#10b981" stroke-width="2" stroke-linecap="round" />
+                  <line x1="572" y1="87" x2="592" y2="87" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" />
+                  <line x1="572" y1="94" x2="596" y2="94" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.8" stroke-linecap="round" />
+                </g>
+
+                <g class="float-bl">
+                  <polygon points="156,236 232,280 156,324 80,280" fill="url(#glassCard)" stroke="#10b981" stroke-opacity="0.65" stroke-width="1.3" />
+                  <polygon points="80,280 156,324 156,332 80,288" fill="#021A38" />
+                  <polygon points="232,280 156,324 156,332 232,288" fill="#03234A" />
+                  <rect x="114" y="246" width="84" height="60" rx="8" fill="#042652" fill-opacity="0.82" stroke="#10b981" stroke-opacity="0.55" stroke-width="1.2" filter="url(#glowSoft)" />
+                  <path d="M 126 286 L 146 270 L 168 282 L 186 264" stroke="#10b981" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                  <path d="M 126 286 L 146 270 L 168 282 L 186 264" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="route-pulse" fill="none" />
+                  <polygon points="126,278 134,273 142,278 134,283" fill="#38bdf8" fill-opacity="0.85" />
+                  <polygon points="126,278 134,283 134,292 126,287" fill="#0ca1f6" />
+                  <polygon points="142,278 134,283 134,292 142,287" fill="#064B8A" />
+                  <polygon points="148,262 156,257 164,262 156,267" fill="#10b981" fill-opacity="0.9" />
+                  <polygon points="148,262 156,267 156,276 148,271" fill="#059669" />
+                  <polygon points="164,262 156,267 156,276 164,271" fill="#065F46" />
+                  <circle cx="168" cy="282" r="3.5" fill="#02264e" stroke="#38bdf8" stroke-width="1.8" />
+                  <circle cx="186" cy="264" r="4" fill="#ff6b2b" class="led-pulse-1" />
+                </g>
+
+                <g class="float-br">
+                  <polygon points="564,236 640,280 564,324 488,280" fill="url(#glassCard)" stroke="#ff6b2b" stroke-opacity="0.65" stroke-width="1.3" />
+                  <polygon points="488,280 564,324 564,332 488,288" fill="#021A38" />
+                  <polygon points="640,280 564,324 564,332 640,288" fill="#03234A" />
+                  <rect x="520" y="246" width="88" height="60" rx="8" fill="#042652" fill-opacity="0.82" stroke="#ff6b2b" stroke-opacity="0.55" stroke-width="1.2" filter="url(#glowSoft)" />
+                  <path d="M 550 258 L 566 264 V 277 C 566 287 559 294 550 298 C 541 294 534 287 534 277 V 264 L 550 258 Z" fill="#062B5B" stroke="#38bdf8" stroke-width="1.8" class="shield-halo" />
+                  <path d="M 543 277 L 548 282 L 558 271" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                  <circle cx="577" cy="265" r="2.8" fill="#10b981" class="led-pulse-1" />
+                  <line x1="583" y1="265" x2="599" y2="265" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" />
+                  <circle cx="577" cy="277" r="2.8" fill="#38bdf8" class="led-pulse-2" />
+                  <line x1="583" y1="277" x2="596" y2="277" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="2" stroke-linecap="round" />
+                  <circle cx="577" cy="289" r="2.8" fill="#ff6b2b" class="led-pulse-3" />
+                  <line x1="583" y1="289" x2="599" y2="289" stroke="#ff6b2b" stroke-opacity="0.85" stroke-width="2" stroke-linecap="round" />
+                </g>
+              </svg>
             </div>
           </div>
         </div>
@@ -147,7 +303,6 @@
                 <input id="loginRemember" type="checkbox" checked />
                 <span>Keep me signed in</span>
               </label>
-              <span class="fs-11 text-muted">Demo redirect enabled</span>
             </div>
 
             <button id="loginSubmitBtn" type="submit" class="login-submit-btn">

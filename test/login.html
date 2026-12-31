@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — ABPTOne i-Dash ERP</title>
+  <link rel="icon" type="image/png" href="img/idash-logo-light.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body class="login-body">
+  <div class="login-grid">
+    <!-- Left Enterprise Showcase Panel -->
+    <section class="login-left">
+      <div class="login-left-inner">
+        <div class="login-brand-desktop">
+          <img class="login-brand-logo-lg brand-default-svg" src="img/idash-logo-dark.png" alt="i-Dash Logo" />
+          <img class="brand-custom-img is-hidden" src="" alt="Custom Brand Logo" />
+          <div class="brand-logo-text brand-on-dark">
+            <div class="brand-logo-title lg">ABPTOne</div>
+            <div class="brand-logo-sub">i-Dash Unified Enterprise ERP &amp; Control Suite</div>
+          </div>
+        </div>
+
+        <div class="login-hero-row">
+          <div class="login-hero-copy">
+            <span class="login-hero-pill">Enterprise Operations Platform</span>
+            <h1 class="login-hero-title">Command Every Department From One Workspace</h1>
+            <p class="login-hero-desc">
+              Real-time visibility across CRM, Sales, Purchase, Inventory, Engineering BOM, Projects, SCM, Finance &amp; HR &mdash; secured by role-based Control Panel governance.
+            </p>
+          </div>
+
+          <!-- Dedicated Animated GIF / Stitch SVG Slot -->
+          <div id="loginGifSlot" class="login-wireframe-box">
+            <!-- STITCH_ANIMATED_GIF_SLOT -->
+            <div class="login-gif-placeholder">
+              <span class="login-gif-badge">Animated SVG / GIF Area (16:9)</span>
+              <span class="login-gif-hint">Ready for your Stitch animated SVG/wireframe code &mdash; paste it and I will embed it right here.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="login-features-grid">
+          <div class="login-feature-card">
+            <div class="login-feature-head">
+              <span class="login-feature-num">01</span>
+              <h2 class="login-feature-title">CRM &amp; Commercial Suite</h2>
+            </div>
+            <p class="login-feature-text">Manage leads, quotes, customer POs, bookings &amp; outstanding follow-ups end-to-end.</p>
+          </div>
+
+          <div class="login-feature-card">
+            <div class="login-feature-head">
+              <span class="login-feature-num">02</span>
+              <h2 class="login-feature-title">Purchase, Inventory &amp; SCM</h2>
+            </div>
+            <p class="login-feature-text">Indents, PO approvals, GRN inward, stock valuation, packing &amp; live shipment tracking.</p>
+          </div>
+
+          <div class="login-feature-card">
+            <div class="login-feature-head">
+              <span class="login-feature-num">03</span>
+              <h2 class="login-feature-title">Engineering &amp; Projects</h2>
+            </div>
+            <p class="login-feature-text">BOM revisions, engineering drawings, project milestones, costing &amp; execution sign-offs.</p>
+          </div>
+
+          <div class="login-feature-card">
+            <div class="login-feature-head">
+              <span class="login-feature-num">04</span>
+              <h2 class="login-feature-title">Finance, HR &amp; MIS Reports</h2>
+            </div>
+            <p class="login-feature-text">Invoices, GST &amp; payables, receivables, payroll, appraisals &amp; management MIS analytics.</p>
+          </div>
+
+          <div class="login-feature-card login-feature-span">
+            <div class="login-feature-head">
+              <span class="login-feature-num">05</span>
+              <h2 class="login-feature-title">Central Control Panel &amp; Security</h2>
+            </div>
+            <p class="login-feature-text">Role permissions, approval workflows, cron jobs, audit trails, API keys &amp; live UI branding.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sign-In Panel -->
+    <section class="login-right">
+      <div class="login-form-shell">
+        <div class="login-brand-mobile">
+          <div class="brand-logo-wrap brand-on-light">
+            <img class="login-brand-logo-sm" src="img/idash-logo-light.png" alt="i-Dash Logo" />
+            <div class="brand-logo-text">
+              <div class="brand-logo-title">ABPTOne</div>
+              <div class="brand-logo-sub">i-Dash ERP</div>
+            </div>
+          </div>
+          <span class="jstatus-pill pill-navy">Portal</span>
+        </div>
+
+        <div class="login-tabs" role="tablist">
+          <button type="button" id="tabStaffLogin" class="login-tab active" onclick="switchLoginTab('password')">Password Sign In</button>
+          <button type="button" id="tabOtpLogin" class="login-tab" onclick="switchLoginTab('otp')">OTP / Quick Code</button>
+        </div>
+
+        <div id="loginMainPane">
+          <div class="login-heading-block mb-12">
+            <h2 class="login-heading">Welcome Back</h2>
+            <p class="login-subtitle">Sign in to access your ABPTOne i-Dash workspace</p>
+          </div>
+
+          <div id="loginAlertBox" class="login-alert login-alert-err is-hidden mb-12"></div>
+
+          <form id="loginForm" class="login-form" onsubmit="handlePortalLogin(event)">
+            <div class="login-field">
+              <label class="login-label" for="loginUser">Employee ID / Work Email</label>
+              <input id="loginUser" class="login-input" type="text" placeholder="e.g. admin@abprocesstech.com" value="admin@abprocesstech.com" autocomplete="username" required />
+            </div>
+
+            <div id="passwordFieldGroup" class="login-field">
+              <div class="login-label-row">
+                <label class="login-label" for="loginPass">Password</label>
+                <button type="button" class="login-link-btn" onclick="toggleForgotPane(true)">Forgot Password?</button>
+              </div>
+              <div class="login-pass-wrap">
+                <input id="loginPass" class="login-input" type="password" placeholder="Enter password" value="admin123" autocomplete="current-password" />
+                <button type="button" class="login-pass-eye" aria-label="Toggle password visibility" onclick="togglePasswordVisibility()">
+                  <svg id="eyeIconShow" class="icon-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg id="eyeIconHide" class="icon-svg is-hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div id="otpFieldGroup" class="login-field is-hidden">
+              <div class="login-label-row">
+                <label class="login-label" for="loginOtp">6-Digit OTP</label>
+                <button type="button" class="login-link-btn" onclick="sendDemoOtp()">Send OTP</button>
+              </div>
+              <input id="loginOtp" class="login-input" type="text" maxlength="6" placeholder="Enter 6-digit OTP (e.g. 123456)" />
+            </div>
+
+            <div class="login-check-row">
+              <label class="login-check-label">
+                <input id="loginRemember" type="checkbox" checked />
+                <span>Keep me signed in</span>
+              </label>
+              <span class="fs-11 text-muted">Demo redirect enabled</span>
+            </div>
+
+            <button id="loginSubmitBtn" type="submit" class="login-submit-btn">
+              <span>Sign In to Workspace</span>
+              <span>&rarr;</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Forgot Password View -->
+        <div id="forgotPane" class="is-hidden">
+          <div class="login-heading-block mb-12">
+            <div class="login-fp-title">Reset Workspace Password</div>
+            <p class="login-subtitle">Enter your registered work email to receive a reset link.</p>
+          </div>
+          <div id="forgotAlertBox" class="login-alert login-alert-ok is-hidden mb-12"></div>
+          <form class="login-form" onsubmit="handleForgotSubmit(event)">
+            <div class="login-field">
+              <label class="login-label" for="forgotEmail">Work Email</label>
+              <input id="forgotEmail" class="login-input" type="email" placeholder="name@abprocesstech.com" required />
+            </div>
+            <button type="submit" class="login-submit-btn">Send Reset Link</button>
+            <button type="button" class="login-link-btn" onclick="toggleForgotPane(false)">&larr; Back to Sign In</button>
+          </form>
+        </div>
+
+        <p class="login-footer-note">
+          Need access help? Contact <strong>IT / Control Panel Admin</strong>
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    var THEME_KEY = 'abptone_theme_v1';
+    var BRAND_KEY = 'abptone_brand_v1';
+    var loginMode = 'password';
+
+    function switchLoginTab(mode) {
+      loginMode = mode;
+      document.getElementById('tabStaffLogin').classList.toggle('active', mode === 'password');
+      document.getElementById('tabOtpLogin').classList.toggle('active', mode === 'otp');
+      document.getElementById('passwordFieldGroup').classList.toggle('is-hidden', mode !== 'password');
+      document.getElementById('otpFieldGroup').classList.toggle('is-hidden', mode !== 'otp');
+      hideLoginAlert();
+    }
+
+    function togglePasswordVisibility() {
+      var input = document.getElementById('loginPass');
+      var isPass = input.type === 'password';
+      input.type = isPass ? 'text' : 'password';
+      document.getElementById('eyeIconShow').classList.toggle('is-hidden', isPass);
+      document.getElementById('eyeIconHide').classList.toggle('is-hidden', !isPass);
+    }
+
+    function showLoginAlert(msg, isOk) {
+      var box = document.getElementById('loginAlertBox');
+      box.textContent = msg;
+      box.className = 'login-alert mb-12 ' + (isOk ? 'login-alert-ok' : 'login-alert-err');
+    }
+
+    function hideLoginAlert() {
+      var box = document.getElementById('loginAlertBox');
+      if (box) box.classList.add('is-hidden');
+    }
+
+    function sendDemoOtp() {
+      document.getElementById('loginOtp').value = '482910';
+      showLoginAlert('Demo OTP 482910 filled — click Sign In to continue.', true);
+    }
+
+    function toggleForgotPane(show) {
+      document.getElementById('loginMainPane').classList.toggle('is-hidden', show);
+      document.getElementById('forgotPane').classList.toggle('is-hidden', !show);
+      document.getElementById('forgotAlertBox').classList.add('is-hidden');
+    }
+
+    function handleForgotSubmit(ev) {
+      ev.preventDefault();
+      var email = document.getElementById('forgotEmail').value.trim();
+      var box = document.getElementById('forgotAlertBox');
+      box.textContent = 'Reset link sent to ' + email + ' (demo).';
+      box.classList.remove('is-hidden');
+    }
+
+    function handlePortalLogin(ev) {
+      ev.preventDefault();
+      var user = document.getElementById('loginUser').value.trim();
+      var pass = document.getElementById('loginPass').value;
+      var otp = document.getElementById('loginOtp').value.trim();
+
+      if (!user) {
+        showLoginAlert('Please enter your Employee ID or Work Email.');
+        return;
+      }
+      if (loginMode === 'password' && !pass) {
+        showLoginAlert('Please enter your password.');
+        return;
+      }
+      if (loginMode === 'otp' && otp.length < 4) {
+        showLoginAlert('Please enter a valid 6-digit OTP.');
+        return;
+      }
+
+      var btn = document.getElementById('loginSubmitBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span>Signing in...</span>';
+      localStorage.setItem('abptone_test_session', JSON.stringify({ user: user, at: Date.now() }));
+
+      setTimeout(function () {
+        window.location.href = 'index.html';
+      }, 350);
+    }
+
+    (function syncLoginBrandAndTheme() {
+      try {
+        var brand = JSON.parse(localStorage.getItem(BRAND_KEY) || '{}');
+        if (brand.title) {
+          var titles = document.querySelectorAll('.brand-logo-title');
+          for (var i = 0; i < titles.length; i++) { titles[i].textContent = brand.title; }
+        }
+        if (brand.logo) {
+          var svgs = document.querySelectorAll('.brand-default-svg');
+          var imgs = document.querySelectorAll('.brand-custom-img');
+          for (var j = 0; j < svgs.length; j++) { svgs[j].classList.add('is-hidden'); }
+          for (var k = 0; k < imgs.length; k++) {
+            imgs[k].src = brand.logo;
+            imgs[k].classList.remove('is-hidden');
+          }
+        }
+        var theme = JSON.parse(localStorage.getItem(THEME_KEY) || '{}');
+        var root = document.documentElement;
+        if (theme.navy) root.style.setProperty('--ev-navy-950', theme.navy);
+        if (theme.blue) root.style.setProperty('--ev-blue-700', theme.blue);
+        if (theme.sky) root.style.setProperty('--ev-sky-500', theme.sky);
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

@@ -151,11 +151,11 @@ flowchart LR
 | `customer_sessions` | `org_id` | `all_users.org_id` | Tenant / Org Scope | `db_insert()` in `chk_login.php` |
 | `all_logs` | `user_id` | `all_users.user_id` | Nullable Logical FK | `logs_add()`, `db_list()` in `user/user_profile.php` |
 | `all_logs` | `org_id`, `created_by` | `all_users.org_id`, `all_users.user_name` | Org + Actor Scope | `db_list()` in `user/user_profile.php` |
-| `all_invoices` | `customer_name` | `all_users.account_name` | Case-insensitive Customer Link | `get_customer_invoices()` (all pages) |
-| `all_invoices` | `caseno` | `all_orders.caseno` | Cross-Module Case Link (`IN` subquery) | `orders_caseno_subquery()`, `get_customer_invoices()` |
-| `all_invoices` | `so_no`, `customer_po_no` | `all_orders.order_no`, `all_orders.customer_po_no` | SO PDF Fallback & Missing PO Backfill | `get_customer_orders()`, `pdf_candidates()` |
-| `invoice_details` | `invoice_no` | `all_invoices.invoice_no` | Logical FK (`JOIN` trimmed) | `get_customer_item_counts()` |
-| `all_orders` | `org_id`, `customer_name` | `all_users.org_id`, `all_users.account_name` | Customer Scoping (`customer_code` / `acct_id` also supported) | `get_customer_orders()`, `orders_caseno_subquery()` |
+| `all_invoices` | `customer_name` | `all_users.account_name` | Case-insensitive Customer Link | `getListOfInvoicesByDate()` (all pages) |
+| `all_invoices` | `caseno` | `all_orders.caseno` | Cross-Module Case Link (`IN` subquery) | `orders_caseno_subquery()`, `getListOfInvoicesByDate()` |
+| `all_invoices` | `so_no`, `customer_po_no` | `all_orders.order_no`, `all_orders.customer_po_no` | SO PDF Fallback & Missing PO Backfill | `getListOfOngoingOrdersByDate()`, `pdf_candidates()` |
+| `invoice_details` | `invoice_no` | `all_invoices.invoice_no` | Logical FK (`JOIN` trimmed) | `getListOfItemCountsByQty()` |
+| `all_orders` | `org_id`, `customer_name` | `all_users.org_id`, `all_users.account_name` | Customer Scoping (`customer_code` / `acct_id` also supported) | `getListOfOngoingOrdersByDate()`, `orders_caseno_subquery()` |
 
 ---
 

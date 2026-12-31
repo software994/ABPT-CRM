@@ -8,19 +8,19 @@ if (isset($ajax) && $ajax === 'analytics') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
         json_err('Method not allowed', 405);
     }
-    $invoices = get_customer_invoices($oid, $custName);
+    $invoices = getListOfInvoicesByDate($oid, $custName);
     $billing  = invoices_compute_billing_summary($invoices);
 
     $items = array();
     $fromInvoices = false;
     try {
-        $items = get_customer_item_counts($oid, $custName);
+        $items = getListOfItemCountsByQty($oid, $custName);
         $fromInvoices = count($items) > 0;
     } catch (Exception $ignored) {
     }
     if (!$fromInvoices) {
-        $ongoing = get_customer_orders($oid, $custName, $custUser, $invoices);
-        $items = orders_item_fallback_counts($ongoing);
+        $ongoing = getListOfOngoingOrdersByDate($oid, $custName, $custUser, $invoices);
+        $items = getListOfOrderItemsByQty($ongoing);
     }
 
     json_ok(array(

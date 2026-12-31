@@ -70,8 +70,8 @@ ABPT-CRM/
 | Dashboard KPIs, Recent Invoices (5), Ongoing Orders preview, Latest Updates | `dashboard/customer.php` |
 | Invoices table columns, search fields, PDF modal | `invoices/all_invoices.php` |
 | Invoice / SO PDF base URLs (`trading_invoice/`, `trading_so/`) | `include/pdf_helper.php` |
-| Ongoing Orders / Order Report columns, search, filtering | `orders/ongoing_orders.php` + `include/queries.php` (`get_customer_orders`) |
-| Analytics charts, FY summary, Most Ordered Items | `analytics/analytics.php` + `include/queries.php` (`invoices_compute_billing_summary`, `get_customer_item_counts`) |
+| Ongoing Orders / Order Report columns, search, filtering | `orders/ongoing_orders.php` + `include/queries.php` (`getListOfOngoingOrdersByDate`) |
+| Analytics charts, FY summary, Most Ordered Items | `analytics/analytics.php` + `include/queries.php` (`invoices_compute_billing_summary`, `getListOfItemCountsByQty`) |
 | My Profile / Customer Sessions / Audit Log | `user/user_profile.php` (`db_list()`) |
 | Billing Bar Chart SVG, Date (`dd Mon yyyy`), INR (`₹`), Qty formatting | `assets/js/app.js` (`window.ABPT`) |
 | Colors, fonts, table dividers/11px font size, responsive mobile CSS | `assets/css/app.css` + bump `ABPT_ASSET_VER` in `include/header.php` |
@@ -94,15 +94,15 @@ For any table, reuse these 4 generic helpers instead of writing new query boiler
 
 **To change backend data on a page:**
 - **Dashboard (`dashboard/customer.php`):**
-  - Edit the `if (isset($ajax) && $ajax === 'dashboard')` block to add/remove KPIs, change Recent Invoices (`array_slice($invoices, 0, 5)`), or Latest Updates (`array_slice($updates, 0, 6)`). Uses the **same** `get_customer_invoices()` and `get_customer_orders()` functions as the Invoices & Orders pages.
-  - To change invoice SQL globally (used by ALL pages), edit `get_customer_invoices()` in `include/queries.php`.
+  - Edit the `if (isset($ajax) && $ajax === 'dashboard')` block to add/remove KPIs, change Recent Invoices (`array_slice($invoices, 0, 5)`), or Latest Updates (`array_slice($updates, 0, 6)`). Uses the **same** `getListOfInvoicesByDate()` and `getListOfOngoingOrdersByDate()` functions as the Invoices & Orders pages.
+  - To change invoice SQL globally (used by ALL pages), edit `getListOfInvoicesByDate()` in `include/queries.php`.
 - **Invoices (`invoices/all_invoices.php`):**
-  - Uses `get_customer_invoices($oid, $custName)` for the full list and `get_customer_invoices($oid, $custName, 1, 'ai.invoice_no = ?', array($invNo))` for single-invoice PDF lookup.
+  - Uses `getListOfInvoicesByDate($oid, $custName)` for the full list and `getListOfInvoicesByDate($oid, $custName, 1, 'ai.invoice_no = ?', array($invNo))` for single-invoice PDF lookup.
   - Remote PDF folders are defined **only** in `include/pdf_helper.php` (`INVOICE_PDF_BASE_PATH`, `SO_PDF_BASE_PATH`).
 - **Ongoing Orders / Order Report (`orders/ongoing_orders.php`):**
-  - Edit `if (isset($ajax) && $ajax === 'orders')` or `get_customer_orders()` in `include/queries.php`.
+  - Edit `if (isset($ajax) && $ajax === 'orders')` or `getListOfOngoingOrdersByDate()` in `include/queries.php`.
 - **Analytics (`analytics/analytics.php`):**
-  - Edit `invoices_compute_billing_summary()` and `get_customer_item_counts()` in `include/queries.php`.
+  - Edit `invoices_compute_billing_summary()`, `getListOfItemCountsByQty()`, and fallback `getListOfOrderItemsByQty()` in `include/queries.php`.
 - **Profile, Sessions & Audit Log (`user/user_profile.php`):**
   - Directly calls `db_list(...)` on `tbl_sessions` and `tbl_logs`.
 
@@ -116,7 +116,7 @@ For any table, reuse these 4 generic helpers instead of writing new query boiler
 Depending on whether you want to change the **backend filter/columns** or the **frontend UI**:
 
 1. **Change which orders are hidden/shown (e.g. include/exclude a status):**
-   - Open `include/queries.php` → find `get_customer_orders()`.
+   - Open `include/queries.php` → find `getListOfOngoingOrdersByDate()`.
    - Update the excluded status list:
      ```php
      if (in_array($st, array('void', 'cancelled', 'canceled', 'draft', 'delivered', 'closed', 'invoiced', 'fulfilled', 'completed'), true)) {
@@ -124,7 +124,7 @@ Depending on whether you want to change the **backend filter/columns** or the **
      }
      ```
 2. **Add a new SQL column from `all_orders` (e.g. `sales_person` or `customer_po_date`):**
-   - Open `include/queries.php` → `get_customer_orders()`.
+   - Open `include/queries.php` → `getListOfOngoingOrdersByDate()`.
    - Add it to `$selectCols` using `pick_existing_col($cols, 'ao', array('sales_person')) . ' AS sales_person'`.
 3. **Change the Ongoing Orders KPI count on Dashboard:**
    - Open `include/queries.php` → `orders_distinct_case_count()` (currently counts distinct `caseno` values).

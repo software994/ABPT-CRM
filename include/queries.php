@@ -30,7 +30,7 @@ function logs_add($orgId, $userId, $actorName, $module, $action, $entityType = '
 
 /**
  * Helper to pick the first existing column expression from a list of candidate names.
- * Used in: include/queries.php (get_customer_orders, get_customer_item_counts)
+ * Used in: include/queries.php (getListOfOngoingOrdersByDate, getListOfItemCountsByQty)
  */
 function pick_existing_col(array $cols, $alias, array $names, $fallback = "''")
 {
@@ -45,7 +45,7 @@ function pick_existing_col(array $cols, $alias, array $names, $fallback = "''")
 
 /**
  * Builds a parameterized SQL condition matching all_invoices.caseno to the customer's orders in all_orders.
- * Used in: include/queries.php (get_customer_invoices, get_customer_item_counts)
+ * Used in: include/queries.php (getListOfInvoicesByDate, getListOfItemCountsByQty)
  */
 function orders_caseno_subquery($orgId, $custName)
 {
@@ -79,7 +79,7 @@ function orders_caseno_subquery($orgId, $custName)
 
 /**
  * Normalizes raw invoice status into Paid, Partial, Overdue, or Unpaid using balance/total.
- * Used in: include/queries.php (get_customer_invoices)
+ * Used in: include/queries.php (getListOfInvoicesByDate)
  */
 function invoices_normalize_status($rawStatus, $total, $balance)
 {
@@ -101,7 +101,7 @@ function invoices_normalize_status($rawStatus, $total, $balance)
  * Calls db_list() internally with optional $limit and $extraWhere filter.
  * Used in: dashboard/customer.php, invoices/all_invoices.php, orders/ongoing_orders.php, analytics/analytics.php
  */
-function get_customer_invoices($orgId, $custName, $limit = '', $extraWhere = '', array $extraParams = array())
+function getListOfInvoicesByDate($orgId, $custName, $limit = '', $extraWhere = '', array $extraParams = array())
 {
     $sub = orders_caseno_subquery($orgId, $custName);
     $cols = "ai.*,
@@ -233,10 +233,10 @@ function invoices_compute_billing_summary(array $invoices)
 }
 
 /**
- * Fetches ongoing (open/incomplete) orders via db_list() with dynamic column detection and PO backfill.
+ * Fetches ongoing (open/incomplete) orders via db_list() ordered by order_date DESC with PO backfill.
  * Used in: dashboard/customer.php, orders/ongoing_orders.php, analytics/analytics.php
  */
-function get_customer_orders($orgId, $custName, $custUser, array $invoices = array(), $limit = '')
+function getListOfOngoingOrdersByDate($orgId, $custName, $custUser, array $invoices = array(), $limit = '')
 {
     $cols = table_columns(tbl_orders);
     $where = array();
@@ -358,7 +358,7 @@ function orders_distinct_case_count(array $ongoingOrders)
 
 /**
  * Comparator sorting item analytics rows by highest quantity, then order count.
- * Used in: include/queries.php (orders_item_fallback_counts)
+ * Used in: include/queries.php (getListOfOrderItemsByQty)
  */
 function sort_items_desc_qty($a, $b)
 {
@@ -372,10 +372,10 @@ function sort_items_desc_qty($a, $b)
 }
 
 /**
- * Fallback item-wise count and total qty computed from ongoing orders when invoice_details is empty.
+ * Fallback item-wise list sorted by highest quantity when invoice_details is empty.
  * Used in: analytics/analytics.php
  */
-function orders_item_fallback_counts(array $ongoingOrders)
+function getListOfOrderItemsByQty(array $ongoingOrders)
 {
     $map = array();
     foreach ($ongoingOrders as $o) {
@@ -392,10 +392,10 @@ function orders_item_fallback_counts(array $ongoingOrders)
 }
 
 /**
- * Aggregates item-wise invoice count and total qty via db_list() using GROUP BY label.
+ * Returns item-wise invoice count and total qty via db_list() grouped by item and ordered by total qty DESC.
  * Used in: analytics/analytics.php
  */
-function get_customer_item_counts($orgId, $custName, $limit = '')
+function getListOfItemCountsByQty($orgId, $custName, $limit = '')
 {
     $cols = table_columns(tbl_invoice_details);
     $nameCol = pick_existing_col($cols, 'id', array('item_name', 'item_desc'), '');

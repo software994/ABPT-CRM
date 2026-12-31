@@ -36,11 +36,11 @@
       <nav class="ev-vsidebar-nav" aria-label="Sidebar Navigation">
         <div class="ev-vnav-group">Overview</div>
         <div class="ev-vnav-group-wrap open">
-          <button type="button" class="ev-vnav-item active" onclick="toggleSideGroup(this, 'Dashboards')">Dashboards</button>
+          <button type="button" class="ev-vnav-item active" onclick="toggleSideGroup(this, 'Dashboards')"><span>Dashboards</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboards', 'Management Dashboard')">Management Dashboard</button>
             <div class="ev-vnav-sub-wrap">
-              <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Dashboards', 'Department Dashboard')"><span>Department Dashboard</span><span class="ev-submenu-arrow">&rsaquo;</span></button>
+              <button type="button" class="ev-vnav-sub-item" onclick="toggleSideSubGroup(event, this)"><span>Department Dashboard</span><svg class="icon-svg ev-vnav-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
               <div class="ev-vnav-sub-l2">
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Dashboards', 'Sales Dashboard')">Sales</button>
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Dashboards', 'Purchase Dashboard')">Purchase</button>
@@ -57,18 +57,18 @@
 
         <div class="ev-vnav-group">Commercial</div>
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'CRM')">CRM</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'CRM')"><span>CRM</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('CRM', 'CRM Dashboard')">CRM Dashboard</button>
             <div class="ev-vnav-sub-wrap">
-              <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('CRM', 'Lead Management')"><span>Lead Management</span><span class="ev-submenu-arrow">&rsaquo;</span></button>
+              <button type="button" class="ev-vnav-sub-item" onclick="toggleSideSubGroup(event, this)"><span>Lead Management</span><svg class="icon-svg ev-vnav-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
               <div class="ev-vnav-sub-l2">
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('CRM', 'All Leads')">All Leads</button>
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('CRM', 'Lead Follow-ups')">Lead Follow-ups</button>
               </div>
             </div>
             <div class="ev-vnav-sub-wrap">
-              <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('CRM', 'Customer Master')"><span>Customer Master</span><span class="ev-submenu-arrow">&rsaquo;</span></button>
+              <button type="button" class="ev-vnav-sub-item" onclick="toggleSideSubGroup(event, this)"><span>Customer Master</span><svg class="icon-svg ev-vnav-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
               <div class="ev-vnav-sub-l2">
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('CRM', 'All Customers')">All Customers</button>
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('CRM', 'All Contacts')">All Contacts</button>
@@ -81,11 +81,11 @@
         </div>
 
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Sales')">Sales</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Sales')"><span>Sales</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Sales', 'Sales Dashboard')">Sales Dashboard</button>
             <div class="ev-vnav-sub-wrap">
-              <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Sales', 'Quotation Management')"><span>Quotation Management</span><span class="ev-submenu-arrow">&rsaquo;</span></button>
+              <button type="button" class="ev-vnav-sub-item" onclick="toggleSideSubGroup(event, this)"><span>Quotation Management</span><svg class="icon-svg ev-vnav-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
               <div class="ev-vnav-sub-l2">
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Sales', 'All Quotations')">All Quotations</button>
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Sales', 'Pending Approval')">Pending Approval</button>
@@ -93,7 +93,7 @@
               </div>
             </div>
             <div class="ev-vnav-sub-wrap">
-              <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Sales', 'Orders &amp; Dispatch')"><span>Orders &amp; Dispatch</span><span class="ev-submenu-arrow">&rsaquo;</span></button>
+              <button type="button" class="ev-vnav-sub-item" onclick="toggleSideSubGroup(event, this)"><span>Orders &amp; Dispatch</span><svg class="icon-svg ev-vnav-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
               <div class="ev-vnav-sub-l2">
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Sales', 'Sales Orders / Case Master')">Sales Orders / Case Master</button>
                 <button type="button" class="ev-vnav-sub-l2-item" onclick="selectSubMenu('Sales', 'Order Acknowledgement')">Order Acknowledgement</button>
@@ -109,7 +109,7 @@
         </div>
 
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Purchase')">Purchase</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Purchase')"><span>Purchase</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Purchase', 'Purchase Dashboard')">Purchase Dashboard</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Purchase', 'Purchase Requisition / Indent')">Purchase Requisition / Indent</button>
@@ -124,7 +124,7 @@
 
         <div class="ev-vnav-group">Supply &amp; Execution</div>
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Inventory')">Inventory</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Inventory')"><span>Inventory</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Inventory', 'Inventory Dashboard')">Inventory Dashboard</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Inventory', 'Item Master')">Item Master</button>
@@ -136,7 +136,7 @@
         </div>
 
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Engineering')">Engineering</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Engineering')"><span>Engineering</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Engineering', 'Engineering Dashboard')">Engineering Dashboard</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Engineering', 'Task Allocation')">Task Allocation</button>
@@ -147,7 +147,7 @@
         </div>
 
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Projects')">Projects</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Projects')"><span>Projects</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Projects', 'Projects Dashboard')">Projects Dashboard</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Projects', 'Projects Master')">Projects Master</button>
@@ -158,7 +158,7 @@
         </div>
 
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Operations')">Operations</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Operations')"><span>Operations</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Operations', 'Operations Dashboard')">Operations Dashboard</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Operations', 'Production &amp; Work Orders')">Production &amp; Work Orders</button>
@@ -169,7 +169,7 @@
         </div>
 
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'SCM')">SCM</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'SCM')"><span>SCM</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('SCM', 'SCM Dashboard')">SCM Dashboard</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('SCM', 'Material Planning')">Material Planning</button>
@@ -181,7 +181,7 @@
 
         <div class="ev-vnav-group">Finance &amp; People</div>
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Finance')">Finance</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Finance')"><span>Finance</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Finance', 'Finance Dashboard')">Finance Dashboard</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Finance', 'Sales Invoice &amp; Purchase Bills')">Sales Invoice &amp; Purchase Bills</button>
@@ -192,7 +192,7 @@
         </div>
 
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'HR')">HR</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'HR')"><span>HR</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('HR', 'HR Dashboard')">HR Dashboard</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('HR', 'Employees &amp; Org Master')">Employees &amp; Org Master</button>
@@ -204,7 +204,7 @@
 
         <div class="ev-vnav-group">MIS &amp; Admin</div>
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Reports')">Reports</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Reports')"><span>Reports</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Reports', 'Management MIS')">Management MIS</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Reports', 'Sales &amp; Purchase Reports')">Sales &amp; Purchase Reports</button>
@@ -215,7 +215,7 @@
         </div>
 
         <div class="ev-vnav-group-wrap">
-          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Control Panel')">Control Panel</button>
+          <button type="button" class="ev-vnav-item" onclick="toggleSideGroup(this, 'Control Panel')"><span>Control Panel</span><svg class="icon-svg ev-vnav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="ev-vnav-sub">
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Control Panel', 'Company &amp; Branch Master')">Company &amp; Branch Master</button>
             <button type="button" class="ev-vnav-sub-item" onclick="selectSubMenu('Control Panel', 'Users, Roles &amp; Approval Matrix')">Users, Roles &amp; Approval Matrix</button>
@@ -888,7 +888,17 @@
     function toggleSideGroup(btn, tabName) {
       var wrap = btn.closest('.ev-vnav-group-wrap');
       wrap.classList.toggle('open');
+      var sideItems = document.querySelectorAll('.ev-vnav-item');
+      for (var i = 0; i < sideItems.length; i++) {
+        sideItems[i].classList.toggle('active', sideItems[i] === btn);
+      }
       document.getElementById('activePageTitle').textContent = tabName;
+    }
+
+    function toggleSideSubGroup(ev, btn) {
+      if (ev && ev.stopPropagation) ev.stopPropagation();
+      var wrap = btn.closest('.ev-vnav-sub-wrap');
+      if (wrap) wrap.classList.toggle('open');
     }
 
     function selectSubMenu(tabName, subName) {

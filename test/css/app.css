@@ -678,6 +678,8 @@ body.login-body { background: #062B5B; min-height: 100vh; font-family: 'Commissi
 }
 .ev-menu-wrap:hover > .ev-head-dropdown,
 .ev-menu-wrap.open > .ev-head-dropdown { display: block; }
+.ev-head-nav-main:has(> .ev-menu-wrap:hover) > .ev-menu-wrap.open:not(:hover) > .ev-head-dropdown,
+.ev-menu-wrap.click-closed > .ev-head-dropdown { display: none !important; }
 
 /* Level-2 Sub-Menu Container (holds trigger + Level-3 flyout) */
 .ev-submenu-wrap,

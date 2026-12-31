@@ -632,39 +632,111 @@ body.login-body { background: #062B5B; min-height: 100vh; font-family: 'Commissi
   .login-features-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Header Sub-Menu Dropdowns (UI Prototype) */
+/* Header Sub-Menu & Nested Sub-Menu Dropdowns (UI Prototype) */
 .ev-menu-wrap { position: relative; display: flex; align-items: center; }
-.ev-menu-wrap:hover .ev-menu-btn,
-.ev-menu-wrap.open .ev-menu-btn { background: rgba(0, 0, 0, 0.22); color: #fff; }
+.ev-menu-wrap:hover > .ev-menu-btn,
+.ev-menu-wrap.open > .ev-menu-btn { background: rgba(0, 0, 0, 0.22); color: #fff; }
 .ev-menu-caret { opacity: 0.78; transition: transform 0.15s ease; }
-.ev-menu-wrap:hover .ev-menu-caret,
-.ev-menu-wrap.open .ev-menu-caret { transform: rotate(180deg); opacity: 1; }
+.ev-menu-wrap:hover > .ev-menu-btn .ev-menu-caret,
+.ev-menu-wrap.open > .ev-menu-btn .ev-menu-caret { transform: rotate(180deg); opacity: 1; }
 .ev-head-dropdown {
-  position: absolute; top: 100%; left: 0; min-width: 215px; background: #fff;
+  position: absolute; top: 100%; left: 0; min-width: 225px; background: #fff;
   border: 1px solid rgba(4, 76, 157, 0.14); border-top: 2px solid var(--ev-sky-500);
   border-radius: 0 0 4px 4px; box-shadow: var(--shadow-drop); z-index: 999;
-  display: none; padding: 4px 0; animation: dropdownFade 0.14s ease-out;
+  display: none; padding: 4px 0; overflow: visible; animation: dropdownFade 0.14s ease-out;
 }
-.ev-menu-wrap:hover .ev-head-dropdown,
-.ev-menu-wrap.open .ev-head-dropdown { display: block; }
+.ev-menu-wrap:hover > .ev-head-dropdown,
+.ev-menu-wrap.open > .ev-head-dropdown { display: block; }
+
+/* Level-2 Sub-Menu Container (holds trigger + Level-3 flyout) */
+.ev-submenu-wrap,
+.ev-head-dropdown .ev-menu-wrap,
+.ev-head-sub-dropdown .ev-menu-wrap {
+  position: relative; display: block; width: 100%;
+}
 .ev-submenu-item {
-  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
   padding: 7px 14px; border: none; background: #fff; color: var(--ev-ink-900);
   font-size: 12px; font-weight: 500; text-align: left; cursor: pointer;
   border-bottom: 1px solid rgba(112, 112, 112, 0.09);
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
-.ev-submenu-item:last-child { border-bottom: none; }
-.ev-submenu-item:hover { background: var(--ev-sky-500); color: #fff; }
+.ev-submenu-item:last-child,
+.ev-submenu-wrap:last-child > .ev-submenu-item,
+.ev-head-dropdown .ev-menu-wrap:last-child > .ev-submenu-item { border-bottom: none; }
+.ev-submenu-item:hover,
+.ev-submenu-wrap:hover > .ev-submenu-item,
+.ev-submenu-wrap.open > .ev-submenu-item,
+.ev-head-dropdown .ev-menu-wrap:hover > .ev-submenu-item,
+.ev-head-dropdown .ev-menu-wrap.open > .ev-submenu-item {
+  background: var(--ev-sky-500); color: #fff;
+}
+.ev-submenu-arrow { flex-shrink: 0; opacity: 0.72; font-size: 14px; line-height: 1; transition: transform 0.14s ease; }
+.ev-submenu-wrap:hover > .ev-submenu-item .ev-submenu-arrow,
+.ev-head-dropdown .ev-menu-wrap:hover > .ev-submenu-item .ev-submenu-arrow {
+  opacity: 1; transform: translateX(2px);
+}
+.ev-submenu-item.has-sub::after {
+  content: "\203A"; font-size: 15px; line-height: 1; margin-left: auto;
+  opacity: 0.75; transition: transform 0.14s ease;
+}
+.ev-submenu-wrap:hover > .ev-submenu-item.has-sub::after,
+.ev-head-dropdown .ev-menu-wrap:hover > .ev-submenu-item.has-sub::after {
+  opacity: 1; transform: translateX(2px);
+}
 
-/* Vertical Sidebar Sub-Menu Links */
+/* Level-3+ Flyout Sub-Menu on Hover */
+.ev-head-sub-dropdown,
+.ev-submenu-wrap > .ev-head-dropdown,
+.ev-head-dropdown .ev-menu-wrap > .ev-head-dropdown,
+.ev-head-sub-dropdown .ev-menu-wrap > .ev-head-dropdown {
+  position: absolute; top: -4px; left: 100%; min-width: 215px; background: #fff;
+  border: 1px solid rgba(4, 76, 157, 0.14); border-left: 2px solid var(--ev-sky-500);
+  border-radius: 4px; box-shadow: var(--shadow-drop); z-index: 1010;
+  display: none; padding: 4px 0; overflow: visible; animation: dropdownFade 0.12s ease-out;
+}
+.ev-submenu-wrap:hover > .ev-head-sub-dropdown,
+.ev-submenu-wrap.open > .ev-head-sub-dropdown,
+.ev-submenu-wrap:hover > .ev-head-dropdown,
+.ev-submenu-wrap.open > .ev-head-dropdown,
+.ev-head-dropdown .ev-menu-wrap:hover > .ev-head-dropdown,
+.ev-head-dropdown .ev-menu-wrap.open > .ev-head-dropdown,
+.ev-head-sub-dropdown .ev-menu-wrap:hover > .ev-head-dropdown,
+.ev-head-sub-dropdown .ev-menu-wrap.open > .ev-head-dropdown { display: block; }
+.ev-submenu-wrap.flip-left > .ev-head-sub-dropdown,
+.ev-submenu-wrap.flip-left > .ev-head-dropdown,
+.ev-head-dropdown .ev-menu-wrap.flip-left > .ev-head-dropdown {
+  left: auto; right: 100%; border-left: 1px solid rgba(4, 76, 157, 0.14); border-right: 2px solid var(--ev-sky-500);
+}
+
+/* Vertical Sidebar Sub-Menu Links (Level 2 & Level 3 on Hover/Open) */
 .ev-vnav-sub {
   display: none; flex-direction: column; padding: 2px 0 6px 26px; gap: 2px;
 }
-.ev-vnav-group-wrap.open .ev-vnav-sub { display: flex; }
+.ev-vnav-group-wrap.open > .ev-vnav-sub,
+.ev-vnav-group-wrap:hover > .ev-vnav-sub { display: flex; }
+.ev-vnav-sub-wrap { position: relative; display: flex; flex-direction: column; }
 .ev-vnav-sub-item {
-  padding: 5px 10px; border-radius: 3px; color: rgba(255, 255, 255, 0.72);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 10px; border-radius: 3px; color: rgba(255, 255, 255, 0.78);
   font-size: 11.5px; font-weight: 500; cursor: pointer; border: none; background: transparent;
   text-align: left; width: 100%;
 }
-.ev-vnav-sub-item:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.ev-vnav-sub-item:hover,
+.ev-vnav-sub-wrap:hover > .ev-vnav-sub-item { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.ev-vnav-sub-l2,
+.ev-vnav-sub-wrap > .ev-vnav-sub {
+  display: none; flex-direction: column; padding: 2px 0 4px 12px; margin-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.18); gap: 2px;
+}
+.ev-vnav-sub-wrap:hover > .ev-vnav-sub-l2,
+.ev-vnav-sub-wrap.open > .ev-vnav-sub-l2,
+.ev-vnav-sub-wrap:hover > .ev-vnav-sub,
+.ev-vnav-sub-wrap.open > .ev-vnav-sub { display: flex; }
+.ev-vnav-sub-l2-item {
+  padding: 4px 9px; border-radius: 3px; color: rgba(255, 255, 255, 0.68);
+  font-size: 11px; font-weight: 500; cursor: pointer; border: none; background: transparent;
+  text-align: left; width: 100%;
+}
+.ev-vnav-sub-l2-item:hover { background: var(--ev-sky-500); color: #fff; }
 

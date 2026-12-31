@@ -10,14 +10,14 @@ require_once dirname(__DIR__) . '/db.php';
  * Inserts an audit log entry into all_logs with client IP and description.
  * Used in: chk_login.php, logout.php, index_user.php, invoices/all_invoices.php
  */
-function logs_add($orgId, $userId, $actorName, $module, $action, $entityType = '', $entityId = '', $details = '')
+function addLog($orgId, $userId, $actorName, $module, $action, $entityType = '', $entityId = '', $details = '')
 {
     $ip = isset($_SERVER['HTTP_X_FORWARDED_FOR']) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : (isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : '127.0.0.1');
     $desc = trim($entityType . ' ' . $entityId);
     if ($details !== '') {
         $desc = $desc !== '' ? ($desc . ' — ' . $details) : $details;
     }
-    db_insert(tbl_logs, array(
+    dbInsert(tbl_logs, array(
         'user_id'    => $userId === null ? null : (int)$userId,
         'org_id'     => (int)$orgId,
         'module'     => $module,
@@ -32,7 +32,7 @@ function logs_add($orgId, $userId, $actorName, $module, $action, $entityType = '
  * Helper to pick the first existing column expression from a list of candidate names.
  * Used in: include/queries.php (getListOfOngoingOrdersByDate, getListOfItemCountsByQty)
  */
-function pick_existing_col(array $cols, $alias, array $names, $fallback = "''")
+function pickExistingCol(array $cols, $alias, array $names, $fallback = "''")
 {
     foreach ($names as $n) {
         $ln = strtolower($n);
@@ -47,9 +47,9 @@ function pick_existing_col(array $cols, $alias, array $names, $fallback = "''")
  * Builds a parameterized SQL condition matching all_invoices.caseno to the customer's orders in all_orders.
  * Used in: include/queries.php (getListOfInvoicesByDate, getListOfItemCountsByQty)
  */
-function orders_caseno_subquery($orgId, $custName)
+function ordersCasenoSubquery($orgId, $custName)
 {
-    $cols = table_columns(tbl_orders);
+    $cols = tableColumns(tbl_orders);
     if (!isset($cols['caseno'])) {
         return array('sql' => '0=1', 'params' => array());
     }
@@ -81,7 +81,7 @@ function orders_caseno_subquery($orgId, $custName)
  * Normalizes raw invoice status into Paid, Partial, Overdue, or Unpaid using balance/total.
  * Used in: include/queries.php (getListOfInvoicesByDate)
  */
-function invoices_normalize_status($rawStatus, $total, $balance)
+function normalizeInvoiceStatus($rawStatus, $total, $balance)
 {
     $s = strtolower(trim((string)$rawStatus));
     if ($balance <= 0.01 || $s === 'paid' || $s === 'closed') {
@@ -103,7 +103,7 @@ function invoices_normalize_status($rawStatus, $total, $balance)
  */
 function getListOfInvoicesByDate($orgId, $custName, $limit = '', $extraWhere = '', array $extraParams = array())
 {
-    $sub = orders_caseno_subquery($orgId, $custName);
+    $sub = ordersCasenoSubquery($orgId, $custName);
     $cols = "ai.*,
              ai.invoice_no AS id,
              ai.customer_po_no AS po_no,
@@ -120,9 +120,9 @@ function getListOfInvoicesByDate($orgId, $custName, $limit = '', $extraWhere = '
         $params = array_merge($params, $extraParams);
     }
 
-    $rows = db_list($cols, tbl_invoices . ' ai', $where, $limit, '', 'ai.invoice_date DESC, ai.created_at DESC', $params);
+    $rows = dbList($cols, tbl_invoices . ' ai', $where, $limit, '', 'ai.invoice_date DESC, ai.created_at DESC', $params);
     foreach ($rows as &$r) {
-        $st = invoices_normalize_status(
+        $st = normalizeInvoiceStatus(
             isset($r['invoice_status']) ? $r['invoice_status'] : 'Unpaid',
             isset($r['invoice_total']) ? (float)$r['invoice_total'] : 0.0,
             isset($r['invoice_balance']) ? (float)$r['invoice_balance'] : 0.0
@@ -138,7 +138,7 @@ function getListOfInvoicesByDate($orgId, $custName, $limit = '', $extraWhere = '
  * Aggregates FY-based YoY (5 FYs), Quarterly (8 FY quarters), and Monthly (12 FY months) billing totals (subtotal * exchange_rate) plus overall totals and YoY growth %.
  * Used in: dashboard/customer.php, analytics/analytics.php
  */
-function invoices_compute_billing_summary(array $invoices)
+function computeBillingSummary(array $invoices)
 {
     $now = new DateTime('first day of this month');
     $currFy = ((int)$now->format('n') >= 4) ? (int)$now->format('Y') : ((int)$now->format('Y') - 1);
@@ -238,7 +238,7 @@ function invoices_compute_billing_summary(array $invoices)
  */
 function getListOfOngoingOrdersByDate($orgId, $custName, $custUser, array $invoices = array(), $limit = '')
 {
-    $cols = table_columns(tbl_orders);
+    $cols = tableColumns(tbl_orders);
     $where = array();
     $params = array();
     if (isset($cols['customer_name'])) {
@@ -290,17 +290,17 @@ function getListOfOngoingOrdersByDate($orgId, $custName, $custUser, array $invoi
         $orderBy[] = 'ao.`' . $cols['id'] . '` DESC';
     }
 
-    $selectCols = pick_existing_col($cols, 'ao', array('order_no', 'so_no')) . ' AS order_no, '
-        . pick_existing_col($cols, 'ao', array('order_date', 'so_date')) . ' AS order_date, '
-        . pick_existing_col($cols, 'ao', array('caseno')) . " AS caseno, $poSql AS po_no, "
-        . pick_existing_col($cols, 'ao', array('item_name', 'order_no', 'so_no')) . ' AS item_name, '
-        . pick_existing_col($cols, 'ao', array('item_desc')) . ' AS item_desc, '
-        . pick_existing_col($cols, 'ao', array('qty_ordered', 'order_qty'), '0') . ' AS order_qty, '
-        . pick_existing_col($cols, 'ao', array('qty_invoiced', 'delivery_qty'), '0') . " AS delivery_qty, $dateSql AS expected_date, "
-        . pick_existing_col($cols, 'ao', array('order_status', 'so_status'), "'Open'") . ' AS order_status, '
-        . pick_existing_col($cols, 'ao', array('updated_at', 'order_date', 'so_date')) . ' AS updated_at';
+    $selectCols = pickExistingCol($cols, 'ao', array('order_no', 'so_no')) . ' AS order_no, '
+        . pickExistingCol($cols, 'ao', array('order_date', 'so_date')) . ' AS order_date, '
+        . pickExistingCol($cols, 'ao', array('caseno')) . " AS caseno, $poSql AS po_no, "
+        . pickExistingCol($cols, 'ao', array('item_name', 'order_no', 'so_no')) . ' AS item_name, '
+        . pickExistingCol($cols, 'ao', array('item_desc')) . ' AS item_desc, '
+        . pickExistingCol($cols, 'ao', array('qty_ordered', 'order_qty'), '0') . ' AS order_qty, '
+        . pickExistingCol($cols, 'ao', array('qty_invoiced', 'delivery_qty'), '0') . " AS delivery_qty, $dateSql AS expected_date, "
+        . pickExistingCol($cols, 'ao', array('order_status', 'so_status'), "'Open'") . ' AS order_status, '
+        . pickExistingCol($cols, 'ao', array('updated_at', 'order_date', 'so_date')) . ' AS updated_at';
 
-    $rows = db_list($selectCols, tbl_orders . ' ao', $whereSql, $limit, '', implode(', ', $orderBy), $params);
+    $rows = dbList($selectCols, tbl_orders . ' ao', $whereSql, $limit, '', implode(', ', $orderBy), $params);
 
     $invPoByCase = array();
     $invPoBySo = array();
@@ -342,7 +342,7 @@ function getListOfOngoingOrdersByDate($orgId, $custName, $custUser, array $invoi
  * Counts distinct caseno values among ongoing orders (used for the Ongoing Orders KPI tile).
  * Used in: dashboard/customer.php
  */
-function orders_distinct_case_count(array $ongoingOrders)
+function countDistinctOrderCases(array $ongoingOrders)
 {
     $seen = array();
     foreach ($ongoingOrders as $idx => $o) {
@@ -360,7 +360,7 @@ function orders_distinct_case_count(array $ongoingOrders)
  * Comparator sorting item analytics rows by highest quantity, then order count.
  * Used in: include/queries.php (getListOfOrderItemsByQty)
  */
-function sort_items_desc_qty($a, $b)
+function sortItemsDescQty($a, $b)
 {
     if ($a['order_qty'] != $b['order_qty']) {
         return $a['order_qty'] < $b['order_qty'] ? 1 : -1;
@@ -387,21 +387,21 @@ function getListOfOrderItemsByQty(array $ongoingOrders)
         $map[$k]['order_qty'] += isset($o['order_qty']) ? (float)$o['order_qty'] : 0.0;
     }
     $list = array_values($map);
-    usort($list, 'sort_items_desc_qty');
+    usort($list, 'sortItemsDescQty');
     return $list;
 }
 
 /**
- * Returns item-wise invoice count and total qty via db_list() grouped by item and ordered by total qty DESC.
+ * Returns item-wise invoice count and total qty via dbList() grouped by item and ordered by total qty DESC.
  * Used in: analytics/analytics.php
  */
 function getListOfItemCountsByQty($orgId, $custName, $limit = '')
 {
-    $cols = table_columns(tbl_invoice_details);
-    $nameCol = pick_existing_col($cols, 'id', array('item_name', 'item_desc'), '');
-    $descCol = pick_existing_col($cols, 'id', array('item_desc'), '');
-    $qtyCol  = pick_existing_col($cols, 'id', array('qty', 'item_qty'), '');
-    $invCol  = pick_existing_col($cols, 'id', array('invoice_no'), '');
+    $cols = tableColumns(tbl_invoice_details);
+    $nameCol = pickExistingCol($cols, 'id', array('item_name', 'item_desc'), '');
+    $descCol = pickExistingCol($cols, 'id', array('item_desc'), '');
+    $qtyCol  = pickExistingCol($cols, 'id', array('qty', 'item_qty'), '');
+    $invCol  = pickExistingCol($cols, 'id', array('invoice_no'), '');
     if ($nameCol === '' || $invCol === '') {
         return array();
     }
@@ -412,9 +412,9 @@ function getListOfItemCountsByQty($orgId, $custName, $limit = '')
     )));
     $labelExpr = 'COALESCE(' . implode(', ', $parts) . ", 'ABPTOne Supply')";
     $qtyExpr = $qtyCol !== '' ? "COALESCE($qtyCol, 0)" : '1';
-    $sub = orders_caseno_subquery($orgId, $custName);
+    $sub = ordersCasenoSubquery($orgId, $custName);
 
-    return db_list(
+    return dbList(
         "$labelExpr AS label, COUNT(DISTINCT ai.invoice_no) AS orders_count, SUM($qtyExpr) AS order_qty",
         tbl_invoice_details . ' id JOIN ' . tbl_invoices . " ai ON TRIM(ai.invoice_no) = TRIM($invCol)",
         "LOWER(TRIM(ai.customer_name)) = LOWER(TRIM(?)) OR {$sub['sql']}",

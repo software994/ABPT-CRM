@@ -62,9 +62,9 @@ require_once __DIR__ . '/include/tables.php';
 
 /**
  * PHP 5.4+ safe timing-constant string comparison polyfill.
- * Used in: db.php (verify_password_abpt)
+ * Used in: db.php (verifyPassword)
  */
-function abpt_hash_equals($known, $user)
+function abptHashEquals($known, $user)
 {
     if (function_exists('hash_equals')) {
         return hash_equals($known, $user);
@@ -86,7 +86,7 @@ function abpt_hash_equals($known, $user)
  * PHP 5.4+ safe random hex token generator.
  * Used in: chk_login.php
  */
-function abpt_random_hex($bytes = 24)
+function abptRandomHex($bytes = 24)
 {
     if (function_exists('random_bytes')) {
         return bin2hex(random_bytes($bytes));
@@ -99,9 +99,9 @@ function abpt_random_hex($bytes = 24)
 
 /**
  * Reads an environment variable from $_ENV / getenv(), falling back to $default.
- * Used in: db.php (db_config)
+ * Used in: db.php (dbConfig)
  */
-function app_env($key, $default = '')
+function appEnv($key, $default = '')
 {
     $v = isset($_ENV[$key]) ? $_ENV[$key] : getenv($key);
     return ($v === false || $v === null || $v === '') ? $default : (string)$v;
@@ -111,7 +111,7 @@ function app_env($key, $default = '')
  * Builds a subdirectory-safe URL prefixed with APP_BASE.
  * Used in: index.php, chk_login.php, logout.php, index_user.php, include/session.php, include/header.php
  */
-function app_url($path = '/')
+function appUrl($path = '/')
 {
     if ($path === '' || $path[0] !== '/') {
         $path = '/' . $path;
@@ -130,9 +130,9 @@ function e($val)
 
 /**
  * Sends a JSON response with HTTP status and no-cache headers, then exits.
- * Used in: index.php, chk_login.php, index_user.php, include/session.php (json_ok, json_err)
+ * Used in: index.php, chk_login.php, index_user.php, include/session.php (jsonOk, jsonErr)
  */
-function json_out(array $data, $status = 200)
+function jsonOut(array $data, $status = 200)
 {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
@@ -143,16 +143,16 @@ function json_out(array $data, $status = 200)
 
 /**
  * Returns MySQL connection settings resolved from .env.
- * Used in: db.php (get_pdo)
+ * Used in: db.php (getPdo)
  */
-function db_config()
+function dbConfig()
 {
     return array(
-        'host' => app_env('DB_HOST', 'localhost'),
-        'port' => (int)app_env('DB_PORT', '3306'),
-        'database' => app_env('DB_NAME', 'rahulrsk_abptone'),
-        'user' => app_env('DB_USER', ''),
-        'password' => app_env('DB_PASS', ''),
+        'host' => appEnv('DB_HOST', 'localhost'),
+        'port' => (int)appEnv('DB_PORT', '3306'),
+        'database' => appEnv('DB_NAME', 'rahulrsk_abptone'),
+        'user' => appEnv('DB_USER', ''),
+        'password' => appEnv('DB_PASS', ''),
     );
 }
 
@@ -160,7 +160,7 @@ function db_config()
  * Converts a database Exception into a user-friendly code, message, and hint.
  * Used in: index.php, chk_login.php
  */
-function format_db_error(Exception $e)
+function formatDbError(Exception $e)
 {
     $msg = $e->getMessage();
     $code = (string)$e->getCode();
@@ -177,15 +177,15 @@ function format_db_error(Exception $e)
 
 /**
  * Returns the shared singleton PDO connection to the portal MySQL database.
- * Used in: include/tables.php (ensure_db)
+ * Used in: include/tables.php (ensureDb)
  */
-function get_pdo()
+function getPdo()
 {
     static $pdo = null;
     if ($pdo instanceof PDO) {
         return $pdo;
     }
-    $cfg = db_config();
+    $cfg = dbConfig();
     if ($cfg['user'] === '') {
         throw new RuntimeException('MySQL credentials are not configured (missing DB_USER in .env).');
     }
@@ -202,9 +202,9 @@ function get_pdo()
 
 /**
  * Binds positional params with proper PDO types (int/bool -> PARAM_INT, null -> PARAM_NULL) and executes.
- * Used in: db.php (query_all, exec_run)
+ * Used in: db.php (queryAll, execRun)
  */
-function db_bind_execute(PDOStatement $stmt, array $params)
+function dbBindExecute(PDOStatement $stmt, array $params)
 {
     foreach (array_values($params) as $i => $v) {
         $type = (is_int($v) || is_bool($v)) ? PDO::PARAM_INT : ($v === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
@@ -215,42 +215,32 @@ function db_bind_execute(PDOStatement $stmt, array $params)
 
 /**
  * Runs a parameterized SELECT query and returns all matching rows.
- * Used in: db.php (query_one), include/queries.php
+ * Used in: db.php (dbList)
  */
-function query_all($sql, array $params = array())
+function queryAll($sql, array $params = array())
 {
-    $stmt = ensure_db()->prepare($sql);
-    db_bind_execute($stmt, $params);
+    $stmt = ensureDb()->prepare($sql);
+    dbBindExecute($stmt, $params);
     return $stmt->fetchAll();
 }
 
 /**
- * Runs a parameterized SELECT query and returns the first row or null.
- * Used in: include/queries.php
- */
-function query_one($sql, array $params = array())
-{
-    $rows = query_all($sql, $params);
-    return isset($rows[0]) ? $rows[0] : null;
-}
-
-/**
  * Runs a parameterized INSERT/UPDATE/DELETE and returns insertId and affectedRows.
- * Used in: db.php (db_insert, db_update)
+ * Used in: db.php (dbInsert, dbUpdate)
  */
-function exec_run($sql, array $params = array())
+function execRun($sql, array $params = array())
 {
-    $pdo = ensure_db();
+    $pdo = ensureDb();
     $stmt = $pdo->prepare($sql);
-    db_bind_execute($stmt, $params);
+    dbBindExecute($stmt, $params);
     return array('insertId' => (int)$pdo->lastInsertId(), 'affectedRows' => (int)$stmt->rowCount());
 }
 
 /**
  * Normalizes a WHERE argument (SQL string or key=>value array) into SQL + bound params.
- * Used in: db.php (db_list, db_update)
+ * Used in: db.php (dbList, dbUpdate)
  */
-function db_build_where($where, array $params = array())
+function dbBuildWhere($where, array $params = array())
 {
     if (is_array($where)) {
         if (empty($where)) {
@@ -273,25 +263,25 @@ function db_build_where($where, array $params = array())
 
 /**
  * Universal SELECT list helper across any table:
- *   db_list($cols = '*', $table = '', $where = '', $limit = '', $groupBy = '', $orderBy = '', $params = array())
+ *   dbList($cols = '*', $table = '', $where = '', $limit = '', $groupBy = '', $orderBy = '', $params = array())
  *
  * Examples:
- *   db_list('*', tbl_invoices, 'customer_name = ?', 5, '', 'invoice_date DESC', array($name))
- *   db_list(array('user_id', 'user_name'), tbl_users, array('user_status' => 'active'))
+ *   dbList('*', tbl_invoices, 'customer_name = ?', 5, '', 'invoice_date DESC', array($name))
+ *   dbList(array('user_id', 'user_name'), tbl_users, array('user_status' => 'active'))
  *
- * Used in: db.php (db_one), include/queries.php, user/user_profile.php
+ * Used in: db.php (dbOne), include/queries.php, user/user_profile.php
  */
-function db_list($cols = '*', $table = '', $where = '', $limit = '', $groupBy = '', $orderBy = '', array $params = array())
+function dbList($cols = '*', $table = '', $where = '', $limit = '', $groupBy = '', $orderBy = '', array $params = array())
 {
     if (trim((string)$table) === '') {
-        throw new InvalidArgumentException('Table name is required for db_list().');
+        throw new InvalidArgumentException('Table name is required for dbList().');
     }
     $colSql = is_array($cols) ? implode(', ', $cols) : trim((string)$cols);
     if ($colSql === '') {
         $colSql = '*';
     }
 
-    $w = db_build_where($where, $params);
+    $w = dbBuildWhere($where, $params);
     $sql = 'SELECT ' . $colSql . ' FROM ' . $table;
     if ($w['sql'] !== '') {
         $sql .= ' WHERE ' . $w['sql'];
@@ -310,16 +300,16 @@ function db_list($cols = '*', $table = '', $where = '', $limit = '', $groupBy = 
         }
     }
 
-    return query_all($sql, $w['params']);
+    return queryAll($sql, $w['params']);
 }
 
 /**
- * Universal single-row SELECT helper built on top of db_list() with LIMIT 1.
+ * Universal single-row SELECT helper built on top of dbList() with LIMIT 1.
  * Used in: chk_login.php, include/session.php
  */
-function db_one($cols = '*', $table = '', $where = '', $orderBy = '', array $params = array())
+function dbOne($cols = '*', $table = '', $where = '', $orderBy = '', array $params = array())
 {
-    $rows = db_list($cols, $table, $where, 1, '', $orderBy, $params);
+    $rows = dbList($cols, $table, $where, 1, '', $orderBy, $params);
     return isset($rows[0]) ? $rows[0] : null;
 }
 
@@ -328,7 +318,7 @@ function db_one($cols = '*', $table = '', $where = '', $orderBy = '', array $par
  * Supports array('__raw' => 'NOW()') for SQL expressions. Returns insertId and affectedRows.
  * Used in: chk_login.php, include/queries.php
  */
-function db_insert($table, array $data)
+function dbInsert($table, array $data)
 {
     $cols = array();
     $placeholders = array();
@@ -343,7 +333,7 @@ function db_insert($table, array $data)
         }
     }
     $sql = 'INSERT INTO ' . $table . ' (' . implode(', ', $cols) . ') VALUES (' . implode(', ', $placeholders) . ')';
-    return exec_run($sql, $params);
+    return execRun($sql, $params);
 }
 
 /**
@@ -351,7 +341,7 @@ function db_insert($table, array $data)
  * Supports array('__raw' => 'NOW()') for SQL expressions. Returns affectedRows.
  * Used in: include/session.php, logout.php
  */
-function db_update($table, array $data, $where = '', array $params = array())
+function dbUpdate($table, array $data, $where = '', array $params = array())
 {
     $sets = array();
     $bind = array();
@@ -364,24 +354,24 @@ function db_update($table, array $data, $where = '', array $params = array())
             $bind[] = $val;
         }
     }
-    $w = db_build_where($where, $params);
+    $w = dbBuildWhere($where, $params);
     $sql = 'UPDATE ' . $table . ' SET ' . implode(', ', $sets);
     if ($w['sql'] !== '') {
         $sql .= ' WHERE ' . $w['sql'];
     }
-    return exec_run($sql, array_merge($bind, $w['params']));
+    return execRun($sql, array_merge($bind, $w['params']));
 }
 
 /**
  * Lists and caches column names of $table as lowercase => actual field name.
  * Used in: include/queries.php
  */
-function table_columns($table)
+function tableColumns($table)
 {
     static $cache = array();
     if (!isset($cache[$table])) {
         $map = array();
-        foreach (ensure_db()->query("SHOW COLUMNS FROM `$table`")->fetchAll() as $row) {
+        foreach (ensureDb()->query("SHOW COLUMNS FROM `$table`")->fetchAll() as $row) {
             $f = isset($row['Field']) ? (string)$row['Field'] : '';
             if ($f !== '') {
                 $map[strtolower($f)] = $f;
@@ -396,7 +386,7 @@ function table_columns($table)
  * Verifies a plaintext password against bcrypt/argon2, SHA-256 hex, or plain stored value (PHP 5.4 safe).
  * Used in: chk_login.php
  */
-function verify_password_abpt($password, $stored)
+function verifyPassword($password, $stored)
 {
     if (!$stored) {
         return false;
@@ -405,10 +395,10 @@ function verify_password_abpt($password, $stored)
         if (function_exists('password_verify')) {
             return password_verify($password, $stored);
         }
-        return abpt_hash_equals($stored, crypt($password, $stored));
+        return abptHashEquals($stored, crypt($password, $stored));
     }
     if (strlen($stored) === 64 && ctype_xdigit($stored)) {
-        return abpt_hash_equals(strtolower($stored), hash('sha256', $password));
+        return abptHashEquals(strtolower($stored), hash('sha256', $password));
     }
-    return abpt_hash_equals($stored, $password);
+    return abptHashEquals($stored, $password);
 }

@@ -6,10 +6,10 @@
 
 if (isset($ajax) && $ajax === 'analytics') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-        json_err('Method not allowed', 405);
+        jsonErr('Method not allowed', 405);
     }
     $invoices = getListOfInvoicesByDate($oid, $custName);
-    $billing  = invoices_compute_billing_summary($invoices);
+    $billing  = computeBillingSummary($invoices);
 
     $items = array();
     $fromInvoices = false;
@@ -23,7 +23,7 @@ if (isset($ajax) && $ajax === 'analytics') {
         $items = getListOfOrderItemsByQty($ongoing);
     }
 
-    json_ok(array(
+    jsonOk(array(
         'billing' => $billing,
         'items' => $items,
         'fromInvoices' => $fromInvoices,
@@ -35,7 +35,7 @@ if (isset($ajax) && $ajax === 'analytics') {
   <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
 </div>
 <div id="custMainBody" class="page-body">
-  <?php echo abpt_gauge_loader_html('Loading Analytics...'); ?>
+  <?php echo gaugeLoaderHtml('Loading Analytics...'); ?>
 </div>
 <script>
   document.title = 'ABPTOne Connect — Analytics';

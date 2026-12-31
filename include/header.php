@@ -10,9 +10,9 @@ if (!defined('ABPT_ASSET_VER')) {
 
 /**
  * Returns an inline Lucide-style SVG icon by name (size in px).
- * Used in: include/header.php (render_portal_header)
+ * Used in: include/header.php (renderPortalHeader)
  */
-function icon_svg($name, $size = 14)
+function iconSvg($name, $size = 14)
 {
     static $paths = array(
         'chevron-down' => '<path d="m6 9 6 6 6-6"/>',
@@ -32,9 +32,9 @@ function icon_svg($name, $size = 14)
 
 /**
  * Renders the official ABPTOne Connect SVG logo paired with optional title/subtitle text.
- * Used in: index.php, include/header.php (render_portal_header)
+ * Used in: index.php, include/header.php (renderPortalHeader)
  */
-function brand_logo_html($size = 30, $title = 'ABPTOne Connect', $subtitle = '', $darkBg = true)
+function brandLogoHtml($size = 30, $title = 'ABPTOne Connect', $subtitle = '', $darkBg = true)
 {
     $size = (int)$size;
     $titleClass = $size > 34 ? 'brand-logo-title lg' : 'brand-logo-title';
@@ -62,7 +62,7 @@ function brand_logo_html($size = 30, $title = 'ABPTOne Connect', $subtitle = '',
  * Renders the server-side Industrial Gauge Loader HTML shown while page data is loading.
  * Used in: include/header.php (render_portal_header)
  */
-function abpt_gauge_loader_html($label = 'Loading...')
+function gaugeLoaderHtml($label = 'Loading...')
 {
     static $seq = 0;
     $seq++;
@@ -96,9 +96,9 @@ function abpt_gauge_loader_html($label = 'Loading...')
 
 /**
  * Outputs the shared HTML5 doctype, <head> (fonts, app.css, APP_BASE, app.js), and opening <body> tag.
- * Used in: index.php, include/header.php (render_portal_header)
+ * Used in: index.php, include/header.php (renderPortalHeader)
  */
-function render_html_head($title, $bodyClass = '')
+function renderHtmlHead($title, $bodyClass = '')
 {
     $clsAttr = $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '';
     ?><!doctype html>
@@ -107,13 +107,13 @@ function render_html_head($title, $bodyClass = '')
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><?php echo e($title); ?></title>
-  <link rel="icon" type="image/svg+xml" href="<?php echo e(app_url('/assets/icon.svg')); ?>" />
+  <link rel="icon" type="image/svg+xml" href="<?php echo e(appUrl('/assets/icon.svg')); ?>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Red+Hat+Display:wght@600;700&family=Commissioner:wght@400;500;600&family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="<?php echo e(app_url('/assets/css/app.css')); ?>?v=<?php echo ABPT_ASSET_VER; ?>" />
+  <link rel="stylesheet" href="<?php echo e(appUrl('/assets/css/app.css')); ?>?v=<?php echo ABPT_ASSET_VER; ?>" />
   <script>window.APP_BASE = <?php echo json_encode(APP_BASE); ?>;</script>
-  <script src="<?php echo e(app_url('/assets/js/app.js')); ?>?v=<?php echo ABPT_ASSET_VER; ?>"></script>
+  <script src="<?php echo e(appUrl('/assets/js/app.js')); ?>?v=<?php echo ABPT_ASSET_VER; ?>"></script>
 </head>
 <body<?php echo $clsAttr; ?>>
 <?php
@@ -124,7 +124,7 @@ function render_html_head($title, $bodyClass = '')
  * Page titles and content live inside each individual module page.
  * Used in: index_user.php
  */
-function render_portal_header(array $session, $activePage)
+function renderPortalHeader(array $session, $activePage)
 {
     $customer = $session['customer'];
     $isVertical = ((isset($customer['header_layout']) ? $customer['header_layout'] : 'horizontal') === 'vertical');
@@ -147,21 +147,21 @@ function render_portal_header(array $session, $activePage)
     }
     $tabs = $header_tabs;
 
-    render_html_head('ABPTOne Connect');
+    renderHtmlHead('ABPTOne Connect');
 
     ob_start();
     ?>
 <div class="ev-topbar-right">
   <button type="button" class="ev-head-icon ev-layout-switch-btn" title="<?php echo $isVertical ? 'Switch to Horizontal Header' : 'Switch to Vertical Sidebar'; ?>" onclick="ABPT.toggleLayout(CUST_LAYOUT)">
-    <?php echo icon_svg($isVertical ? 'columns' : 'rows', 15); ?>
+    <?php echo iconSvg($isVertical ? 'columns' : 'rows', 15); ?>
   </button>
   <button type="button" class="ev-head-icon" title="Refresh" onclick="window.location.reload()">
-    <?php echo icon_svg('refresh', 14); ?>
+    <?php echo iconSvg('refresh', 14); ?>
   </button>
   <div class="account-wrap">
     <button type="button" class="ev-user-btn" onclick="toggleProfileMenu(event)" title="<?php echo e($custName); ?>">
       <span class="avatar-circle sm profile-avatar-sky"><?php echo e($initials); ?></span>
-      <?php echo icon_svg('chevron-down', 13); ?>
+      <?php echo iconSvg('chevron-down', 13); ?>
     </button>
     <div id="custProfileMega" class="ev-profile-mega is-hidden" onclick="event.stopPropagation()">
       <div class="ev-profile-left">
@@ -174,8 +174,8 @@ function render_portal_header(array $session, $activePage)
         <div class="ev-profile-meta-row"><span>Code</span><strong><?php echo e(isset($customer['user_name']) ? $customer['user_name'] : '-'); ?></strong></div>
       </div>
       <div class="ev-profile-right">
-        <a class="dropdown-item" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>"><span>My Profile</span><?php echo icon_svg('contact', 13); ?></a>
-        <button type="button" class="dropdown-item" onclick="ABPT.toggleLayout(CUST_LAYOUT)"><span><?php echo $isVertical ? 'Switch to Top Header' : 'Switch to Left Sidebar'; ?></span><?php echo icon_svg($isVertical ? 'columns' : 'rows', 13); ?></button>
+        <a class="dropdown-item" href="<?php echo e(appUrl('/index_user.php?page=user&subpage=user_profile')); ?>"><span>My Profile</span><?php echo iconSvg('contact', 13); ?></a>
+        <button type="button" class="dropdown-item" onclick="ABPT.toggleLayout(CUST_LAYOUT)"><span><?php echo $isVertical ? 'Switch to Top Header' : 'Switch to Left Sidebar'; ?></span><?php echo iconSvg($isVertical ? 'columns' : 'rows', 13); ?></button>
         <button type="button" class="dropdown-item text-red fw-700 profile-signout-btn" onclick="ABPT.logout()"><span>Sign Out</span><span>&rarr;</span></button>
       </div>
     </div>
@@ -187,16 +187,16 @@ function render_portal_header(array $session, $activePage)
 <div class="app-shell<?php echo $isVertical ? ' layout-vertical' : ''; ?>">
   <?php if ($isVertical): ?>
     <aside class="ev-vsidebar">
-      <div class="ev-vsidebar-brand"><?php echo brand_logo_html(28, 'ABPTOne Connect', 'Customer Portal', true); ?></div>
+      <div class="ev-vsidebar-brand"><?php echo brandLogoHtml(28, 'ABPTOne Connect', 'Customer Portal', true); ?></div>
       <nav class="ev-vsidebar-nav">
         <div class="ev-vnav-group">Customer Workspace</div>
         <?php foreach ($tabs as $key => $t): ?>
-          <a class="ev-vnav-item<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(app_url($t['href'])); ?>"><?php echo icon_svg($t['icon'], 14); ?> <?php echo e($t['label']); ?></a>
+          <a class="ev-vnav-item<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(appUrl($t['href'])); ?>"><?php echo iconSvg($t['icon'], 14); ?> <?php echo e($t['label']); ?></a>
         <?php endforeach; ?>
         <div class="ev-vnav-group">Account</div>
-        <a class="ev-vnav-item<?php echo $activePage === 'user' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>"><?php echo icon_svg('contact', 14); ?> My Profile</a>
-        <button type="button" class="ev-vnav-item" onclick="ABPT.toggleLayout(CUST_LAYOUT)"><?php echo icon_svg('rows', 14); ?> Top Header Mode</button>
-        <button type="button" class="ev-vnav-item" onclick="ABPT.logout()"><?php echo icon_svg('logout', 14); ?> Sign Out</button>
+        <a class="ev-vnav-item<?php echo $activePage === 'user' ? ' active' : ''; ?>" href="<?php echo e(appUrl('/index_user.php?page=user&subpage=user_profile')); ?>"><?php echo iconSvg('contact', 14); ?> My Profile</a>
+        <button type="button" class="ev-vnav-item" onclick="ABPT.toggleLayout(CUST_LAYOUT)"><?php echo iconSvg('rows', 14); ?> Top Header Mode</button>
+        <button type="button" class="ev-vnav-item" onclick="ABPT.logout()"><?php echo iconSvg('logout', 14); ?> Sign Out</button>
       </nav>
     </aside>
   <?php endif; ?>
@@ -213,10 +213,10 @@ function render_portal_header(array $session, $activePage)
     <?php else: ?>
       <header class="ev-topbar">
         <div class="ev-topbar-left">
-          <?php echo brand_logo_html(30, 'ABPTOne Connect', '', true); ?>
+          <?php echo brandLogoHtml(30, 'ABPTOne Connect', '', true); ?>
           <nav class="ev-head-nav ev-head-nav-main">
             <?php foreach ($tabs as $key => $t): ?>
-              <a class="ev-menu-btn<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(app_url($t['href'])); ?>"><?php echo e($t['label']); ?></a>
+              <a class="ev-menu-btn<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(appUrl($t['href'])); ?>"><?php echo e($t['label']); ?></a>
             <?php endforeach; ?>
           </nav>
         </div>
@@ -226,9 +226,9 @@ function render_portal_header(array $session, $activePage)
 
     <nav class="ev-mobile-nav" aria-label="Mobile Navigation">
       <?php foreach ($tabs as $key => $t): ?>
-        <a class="ev-mobile-tab<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(app_url($t['href'])); ?>"><?php echo e($t['label']); ?></a>
+        <a class="ev-mobile-tab<?php echo $activePage === $key ? ' active' : ''; ?>" href="<?php echo e(appUrl($t['href'])); ?>"><?php echo e($t['label']); ?></a>
       <?php endforeach; ?>
-      <a class="ev-mobile-tab<?php echo $activePage === 'user' ? ' active' : ''; ?>" href="<?php echo e(app_url('/index_user.php?page=user&subpage=user_profile')); ?>">My Profile</a>
+      <a class="ev-mobile-tab<?php echo $activePage === 'user' ? ' active' : ''; ?>" href="<?php echo e(appUrl('/index_user.php?page=user&subpage=user_profile')); ?>">My Profile</a>
     </nav>
 
     <main class="main-viewport">

@@ -147,15 +147,15 @@ flowchart LR
 
 | Child / Source Table | Column | References (Parent Table.Column) | Constraint / Relationship Type | Used In Function (`include/queries.php`) |
 |---|---|---|---|---|
-| `customer_sessions` | `customer_id` | `all_users.user_id` | Hard Logical FK (`JOIN`) | `get_auth_context()`, `db_list()` in `user/user_profile.php` |
-| `customer_sessions` | `org_id` | `all_users.org_id` | Tenant / Org Scope | `db_insert()` in `chk_login.php` |
-| `all_logs` | `user_id` | `all_users.user_id` | Nullable Logical FK | `logs_add()`, `db_list()` in `user/user_profile.php` |
-| `all_logs` | `org_id`, `created_by` | `all_users.org_id`, `all_users.user_name` | Org + Actor Scope | `db_list()` in `user/user_profile.php` |
+| `customer_sessions` | `customer_id` | `all_users.user_id` | Hard Logical FK (`JOIN`) | `getAuthContext()`, `dbList()` in `user/user_profile.php` |
+| `customer_sessions` | `org_id` | `all_users.org_id` | Tenant / Org Scope | `dbInsert()` in `chk_login.php` |
+| `all_logs` | `user_id` | `all_users.user_id` | Nullable Logical FK | `addLog()`, `dbList()` in `user/user_profile.php` |
+| `all_logs` | `org_id`, `created_by` | `all_users.org_id`, `all_users.user_name` | Org + Actor Scope | `dbList()` in `user/user_profile.php` |
 | `all_invoices` | `customer_name` | `all_users.account_name` | Case-insensitive Customer Link | `getListOfInvoicesByDate()` (all pages) |
-| `all_invoices` | `caseno` | `all_orders.caseno` | Cross-Module Case Link (`IN` subquery) | `orders_caseno_subquery()`, `getListOfInvoicesByDate()` |
-| `all_invoices` | `so_no`, `customer_po_no` | `all_orders.order_no`, `all_orders.customer_po_no` | SO PDF Fallback & Missing PO Backfill | `getListOfOngoingOrdersByDate()`, `pdf_candidates()` |
+| `all_invoices` | `caseno` | `all_orders.caseno` | Cross-Module Case Link (`IN` subquery) | `ordersCasenoSubquery()`, `getListOfInvoicesByDate()` |
+| `all_invoices` | `so_no`, `customer_po_no` | `all_orders.order_no`, `all_orders.customer_po_no` | SO PDF Fallback & Missing PO Backfill | `getListOfOngoingOrdersByDate()`, `getPdfCandidates()` |
 | `invoice_details` | `invoice_no` | `all_invoices.invoice_no` | Logical FK (`JOIN` trimmed) | `getListOfItemCountsByQty()` |
-| `all_orders` | `org_id`, `customer_name` | `all_users.org_id`, `all_users.account_name` | Customer Scoping (`customer_code` / `acct_id` also supported) | `getListOfOngoingOrdersByDate()`, `orders_caseno_subquery()` |
+| `all_orders` | `org_id`, `customer_name` | `all_users.org_id`, `all_users.account_name` | Customer Scoping (`customer_code` / `acct_id` also supported) | `getListOfOngoingOrdersByDate()`, `ordersCasenoSubquery()` |
 
 ---
 

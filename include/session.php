@@ -11,9 +11,9 @@ define('UI_PREFS_COOKIE', 'abpt_ui_prefs');
 
 /**
  * Reads and decodes the abpt_ui_prefs JSON cookie into an array.
- * Used in: include/session.php (build_customer_profile), index_user.php (ajax=preferences)
+ * Used in: include/session.php (buildCustomerProfile), index_user.php (ajax=preferences)
  */
-function read_ui_prefs_cookie()
+function readUiPrefsCookie()
 {
     $raw = isset($_COOKIE[UI_PREFS_COOKIE]) ? (string)$_COOKIE[UI_PREFS_COOKIE] : '';
     $decoded = json_decode($raw, true);
@@ -24,7 +24,7 @@ function read_ui_prefs_cookie()
  * Writes the abpt_ui_prefs cookie (90-day expiry) and updates $_COOKIE for the current request.
  * Used in: index_user.php (ajax=preferences)
  */
-function write_ui_prefs_cookie(array $prefs)
+function writeUiPrefsCookie(array $prefs)
 {
     $json = json_encode($prefs);
     $path = APP_BASE !== '' ? APP_BASE . '/' : '/';
@@ -34,18 +34,18 @@ function write_ui_prefs_cookie(array $prefs)
 
 /**
  * Builds the normalized customer profile array from an all_users row and UI preferences cookie.
- * Used in: include/session.php (get_auth_context), chk_login.php
+ * Used in: include/session.php (getAuthContext), chk_login.php
  */
-function build_customer_profile(array $row)
+function buildCustomerProfile(array $row)
 {
     $userName = (string)$row['user_name'];
     $acctName = trim(isset($row['account_name']) ? (string)$row['account_name'] : '');
     if ($acctName === '') {
-        $latest = db_one('customer_name', tbl_invoices, '', 'invoice_date DESC');
+        $latest = dbOne('customer_name', tbl_invoices, '', 'invoice_date DESC');
         $acctName = isset($latest['customer_name']) ? (string)$latest['customer_name'] : $userName;
     }
 
-    $prefs = read_ui_prefs_cookie();
+    $prefs = readUiPrefsCookie();
     $layout = (isset($prefs['header_layout']) && $prefs['header_layout'] === 'vertical') ? 'vertical' : 'horizontal';
     $userType = strtolower(trim(isset($row['role']) && $row['role'] !== '' ? (string)$row['role'] : 'customer'));
     return array(
@@ -63,15 +63,15 @@ function build_customer_profile(array $row)
 
 /**
  * Validates the abpt_session cookie against customer_sessions, refreshes last_seen_at, and returns customer and token.
- * Used in: index.php, chk_login.php, logout.php, include/session.php (require_login)
+ * Used in: index.php, chk_login.php, logout.php, include/session.php (requireLogin)
  */
-function get_auth_context()
+function getAuthContext()
 {
     $token = isset($_COOKIE[SESSION_COOKIE]) ? (string)$_COOKIE[SESSION_COOKIE] : '';
     if ($token === '') {
         return array('customer' => null, 'token' => '');
     }
-    $row = db_one(
+    $row = dbOne(
         'u.*',
         tbl_sessions . ' cs JOIN ' . tbl_users . ' u ON u.user_id = cs.customer_id',
         "cs.session_token = ? AND cs.is_active = 1 AND LOWER(u.user_status) IN ('active', '1', 'yes', 'enabled')",
@@ -81,8 +81,8 @@ function get_auth_context()
     if (!$row) {
         return array('customer' => null, 'token' => '');
     }
-    db_update(tbl_sessions, array('last_seen_at' => array('__raw' => 'NOW()')), 'session_token = ?', array($token));
-    return array('customer' => build_customer_profile($row), 'token' => $token);
+    dbUpdate(tbl_sessions, array('last_seen_at' => array('__raw' => 'NOW()')), 'session_token = ?', array($token));
+    return array('customer' => buildCustomerProfile($row), 'token' => $token);
 }
 
 /**
@@ -90,22 +90,22 @@ function get_auth_context()
  * When $isAjax is true, returns 401 JSON; otherwise redirects to index.php.
  * Used in: index_user.php
  */
-function require_login($isAjax = false)
+function requireLogin($isAjax = false)
 {
     try {
-        $ctx = get_auth_context();
+        $ctx = getAuthContext();
     } catch (Exception $e) {
         if ($isAjax) {
-            json_err('Authentication error: ' . $e->getMessage(), 500);
+            jsonErr('Authentication error: ' . $e->getMessage(), 500);
         }
-        header('Location: ' . app_url('/index.php'));
+        header('Location: ' . appUrl('/index.php'));
         exit;
     }
     if (empty($ctx['customer'])) {
         if ($isAjax) {
-            json_err('Customer portal authentication required.', 401);
+            jsonErr('Customer portal authentication required.', 401);
         }
-        header('Location: ' . app_url('/index.php'));
+        header('Location: ' . appUrl('/index.php'));
         exit;
     }
     $cust = $ctx['customer'];
@@ -125,7 +125,7 @@ function require_login($isAjax = false)
  * Sets the HttpOnly abpt_session cookie (14-day expiry) after login.
  * Used in: chk_login.php
  */
-function set_session_cookie($token)
+function setSessionCookie($token)
 {
     $path = APP_BASE !== '' ? APP_BASE . '/' : '/';
     setcookie(SESSION_COOKIE, $token, time() + (60 * 60 * 24 * 14), $path, '', false, true);
@@ -136,7 +136,7 @@ function set_session_cookie($token)
  * Expires and removes the abpt_session cookie on logout.
  * Used in: logout.php
  */
-function clear_session_cookie()
+function clearSessionCookie()
 {
     $path = APP_BASE !== '' ? APP_BASE . '/' : '/';
     setcookie(SESSION_COOKIE, '', time() - 3600, $path, '', false, true);
@@ -147,7 +147,7 @@ function clear_session_cookie()
  * Decodes the JSON request body from php://input into an associative array.
  * Used in: chk_login.php, index_user.php, invoices/all_invoices.php
  */
-function read_json_body()
+function readJsonBody()
 {
     $raw = file_get_contents('php://input');
     $data = json_decode($raw ? $raw : '{}', true);
@@ -158,25 +158,25 @@ function read_json_body()
  * Sends a JSON success response with ok=true merged into $data.
  * Used in: chk_login.php, logout.php, index_user.php, dashboard/, invoices/, orders/, analytics/, user/
  */
-function json_ok(array $data = array(), $status = 200)
+function jsonOk(array $data = array(), $status = 200)
 {
-    json_out(array_merge(array('ok' => true), $data), $status);
+    jsonOut(array_merge(array('ok' => true), $data), $status);
 }
 
 /**
  * Sends a JSON error response with ok=false and the given message/status.
  * Used in: chk_login.php, index_user.php, include/session.php, dashboard/, invoices/, orders/, analytics/, user/
  */
-function json_err($message, $status = 400)
+function jsonErr($message, $status = 400)
 {
-    json_out(array('ok' => false, 'error' => $message), $status);
+    jsonOut(array('ok' => false, 'error' => $message), $status);
 }
 
 /**
  * Formats a YYYY-MM-DD date string into "dd Mon yyyy" without dashes (returns "-" when empty/zero).
  * Used in: dashboard/customer.php
  */
-function fmt_date_abpt($val)
+function fmtDate($val)
 {
     $raw = trim((string)$val);
     if ($raw === '' || $raw === '-' || strpos($raw, '0000-00-00') === 0) {
@@ -196,7 +196,7 @@ function fmt_date_abpt($val)
  * Formats a number as an Indian Rupee string with Indian comma grouping (e.g. ₹1,84,685).
  * Used in: dashboard/customer.php
  */
-function inr_fmt($num)
+function inrFmt($num)
 {
     $n = round((float)(isset($num) ? $num : 0));
     $neg = $n < 0;

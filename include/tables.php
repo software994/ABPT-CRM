@@ -13,12 +13,12 @@ define('tbl_logs',            'all_logs');
 
 /**
  * Ensures required portal tables and columns exist once per request and returns the PDO instance.
- * Used in: db.php (query_all, exec_run, table_columns)
+ * Used in: db.php (queryAll, execRun, tableColumns)
  */
-function ensure_db()
+function ensureDb()
 {
     static $ready = false;
-    $pdo = get_pdo();
+    $pdo = getPdo();
     if ($ready) {
         return $pdo;
     }
@@ -30,14 +30,14 @@ function ensure_db()
     )->fetch();
     $cnt = isset($row['cnt']) ? (int)$row['cnt'] : 0;
     if ($cnt < 6) {
-        init_schema($pdo);
+        initSchema($pdo);
     }
 
-    ensure_column($pdo, tbl_users, 'account_name', "VARCHAR(255) NOT NULL DEFAULT '' AFTER user_name");
-    ensure_column($pdo, tbl_invoices, 'due_date', "VARCHAR(20) DEFAULT '' AFTER invoice_date");
-    ensure_column($pdo, tbl_invoices, 'transporter_name', "VARCHAR(200) DEFAULT '' AFTER caseno");
-    ensure_column($pdo, tbl_invoices, 'tracking_no', "VARCHAR(120) DEFAULT '' AFTER transporter_name");
-    ensure_column($pdo, tbl_invoice_details, 'item_desc', 'TEXT AFTER item_name');
+    ensureColumn($pdo, tbl_users, 'account_name', "VARCHAR(255) NOT NULL DEFAULT '' AFTER user_name");
+    ensureColumn($pdo, tbl_invoices, 'due_date', "VARCHAR(20) DEFAULT '' AFTER invoice_date");
+    ensureColumn($pdo, tbl_invoices, 'transporter_name', "VARCHAR(200) DEFAULT '' AFTER caseno");
+    ensureColumn($pdo, tbl_invoices, 'tracking_no', "VARCHAR(120) DEFAULT '' AFTER transporter_name");
+    ensureColumn($pdo, tbl_invoice_details, 'item_desc', 'TEXT AFTER item_name');
 
     $ready = true;
     return $pdo;
@@ -45,9 +45,9 @@ function ensure_db()
 
 /**
  * Adds a column to $table if it does not already exist in the current database.
- * Used in: include/tables.php (ensure_db)
+ * Used in: include/tables.php (ensureDb)
  */
-function ensure_column(PDO $pdo, $table, $column, $definition)
+function ensureColumn(PDO $pdo, $table, $column, $definition)
 {
     $stmt = $pdo->prepare(
         "SELECT COUNT(*) AS cnt FROM information_schema.columns
@@ -62,9 +62,9 @@ function ensure_column(PDO $pdo, $table, $column, $definition)
 
 /**
  * Creates all core portal tables if missing (all_users, customer_sessions, all_invoices, invoice_details, all_orders, all_logs).
- * Used in: include/tables.php (ensure_db)
+ * Used in: include/tables.php (ensureDb)
  */
-function init_schema(PDO $pdo)
+function initSchema(PDO $pdo)
 {
     $ddl = array(
         "CREATE TABLE IF NOT EXISTS " . tbl_users . " (

@@ -6,11 +6,11 @@
 
 if (isset($ajax) && $ajax === 'profile') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-        json_err('Method not allowed', 405);
+        jsonErr('Method not allowed', 405);
     }
-    json_ok(array(
+    jsonOk(array(
         'customer' => $customer,
-        'sessions' => db_list(
+        'sessions' => dbList(
             'id, org_id, customer_id, ip_address, user_agent, is_active, login_at, last_seen_at',
             tbl_sessions,
             'customer_id = ?',
@@ -19,7 +19,7 @@ if (isset($ajax) && $ajax === 'profile') {
             'id DESC',
             array((int)$uid)
         ),
-        'auditLogs' => db_list(
+        'auditLogs' => dbList(
             'id, user_id, org_id, module, action, `desc`, ip_address, created_at, created_by',
             tbl_logs,
             'org_id = ? AND (user_id = ? OR LOWER(created_by) = LOWER(?))',
@@ -36,7 +36,7 @@ if (isset($ajax) && $ajax === 'profile') {
   <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
 </div>
 <div id="custMainBody" class="page-body">
-  <?php echo abpt_gauge_loader_html('Loading My Profile...'); ?>
+  <?php echo gaugeLoaderHtml('Loading My Profile...'); ?>
 </div>
 <script>
   document.title = 'ABPTOne Connect — My Profile';

@@ -8,7 +8,7 @@
  * Outputs the portal shell closing tags (when $inShell is true), toast container, global Help contacts popup, and </body></html>.
  * Used in: index.php, index_user.php
  */
-function render_footer($inShell = false)
+function renderFooter($inShell = false)
 {
     if ($inShell) {
         echo "    </main>\n  </div>\n</div>\n";

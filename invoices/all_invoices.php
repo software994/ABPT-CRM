@@ -7,28 +7,28 @@
 if (isset($ajax) && $ajax !== '') {
     if ($ajax === 'invoices') {
         if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-            json_err('Method not allowed', 405);
+            jsonErr('Method not allowed', 405);
         }
-        json_ok(array('invoices' => getListOfInvoicesByDate($oid, $custName)));
+        jsonOk(array('invoices' => getListOfInvoicesByDate($oid, $custName)));
     }
 
     if ($ajax === 'invoice_detail') {
         require_once(dirname(__DIR__) . '/include/pdf_helper.php');
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            json_err('Method not allowed', 405);
+            jsonErr('Method not allowed', 405);
         }
-        $body = read_json_body();
+        $body = readJsonBody();
         $invNo = trim(isset($body['invoice_no']) ? (string)$body['invoice_no'] : (isset($body['id']) ? (string)$body['id'] : ''));
         $invRows = $invNo !== '' ? getListOfInvoicesByDate($oid, $custName, 1, 'ai.invoice_no = ?', array($invNo)) : array();
         $inv = isset($invRows[0]) ? $invRows[0] : null;
         if (!$inv) {
-            json_err('Invoice not found.', 404);
+            jsonErr('Invoice not found.', 404);
         }
-        $found = pdf_find_available($inv);
-        logs_add($oid, $uid, $custUser, 'Invoices', 'Viewed Invoice PDF', 'Invoice', $invNo, 'Opened Invoice PDF view');
-        json_ok(array(
+        $found = isPdfAvailable($inv);
+        addLog($oid, $uid, $custUser, 'Invoices', 'Viewed Invoice PDF', 'Invoice', $invNo, 'Opened Invoice PDF view');
+        jsonOk(array(
             'pdf_available' => $found,
-            'pdf_proxy_url' => $found ? app_url('/index_user.php?ajax=invoice_pdf&invoice_no=' . rawurlencode($invNo)) : '',
+            'pdf_proxy_url' => $found ? appUrl('/index_user.php?ajax=invoice_pdf&invoice_no=' . rawurlencode($invNo)) : '',
         ));
     }
 
@@ -41,7 +41,7 @@ if (isset($ajax) && $ajax !== '') {
             http_response_code(404);
             exit('Invoice Not Found');
         }
-        pdf_stream_for_invoice($inv);
+        streamInvoicePdf($inv);
     }
 }
 ?>
@@ -50,7 +50,7 @@ if (isset($ajax) && $ajax !== '') {
   <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
 </div>
 <div id="custMainBody" class="page-body">
-  <?php echo abpt_gauge_loader_html('Loading Invoices...'); ?>
+  <?php echo gaugeLoaderHtml('Loading Invoices...'); ?>
 </div>
 <div id="custInvModal" class="modal-backdrop is-hidden">
   <div class="modal-card wide modal-card-pdf">

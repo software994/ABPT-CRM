@@ -17,12 +17,12 @@ if ($relPath !== '/' && substr($relPath, -1) === '/') {
 if ($relPath !== '/' && $relPath !== '/index.php') {
     http_response_code(404);
     require_once __DIR__ . '/include/header.php';
-    render_html_head('404 — ABPTOne Connect', 'error-page-body');
+    renderHtmlHead('404 — ABPTOne Connect', 'error-page-body');
     ?>
   <div class="card card-body error-page-card">
     <h2 class="error-page-title">Page Not Found</h2>
     <p class="text-muted mb-12">The requested route <code><?php echo e($relPath); ?></code> does not exist.</p>
-    <a href="<?php echo e(app_url('/index.php')); ?>" class="jblue-button">Return to ABPTOne Connect</a>
+    <a href="<?php echo e(appUrl('/index.php')); ?>" class="jblue-button">Return to ABPTOne Connect</a>
   </div>
 </body>
 </html>
@@ -33,13 +33,13 @@ if ($relPath !== '/' && $relPath !== '/index.php') {
 /* --- Already logged in? Redirect straight to Dashboard --- */
 $dbError = null;
 try {
-    $ctx = get_auth_context();
+    $ctx = getAuthContext();
     if (!empty($ctx['customer'])) {
-        header('Location: ' . app_url('/index_user.php?page=dashboard&subpage=customer'));
+        header('Location: ' . appUrl('/index_user.php?page=dashboard&subpage=customer'));
         exit;
     }
 } catch (Exception $e) {
-    $dbError = format_db_error($e);
+    $dbError = formatDbError($e);
 }
 
 $modeRaw = isset($_GET['mode']) ? $_GET['mode'] : 'customer';
@@ -48,7 +48,7 @@ $mode = ($modeRaw === 'vendor') ? 'vendor' : 'customer';
 require_once __DIR__ . '/include/header.php';
 require_once __DIR__ . '/include/footer.php';
 
-render_html_head('ABPTOne Connect — Customer & Vendor Portal Login', 'login-body');
+renderHtmlHead('ABPTOne Connect — Customer & Vendor Portal Login', 'login-body');
 ?>
   <div class="login-grid">
 
@@ -58,7 +58,7 @@ render_html_head('ABPTOne Connect — Customer & Vendor Portal Login', 'login-bo
 
         <!-- Brand Header (Desktop) -->
         <div class="login-brand-desktop">
-          <?php echo brand_logo_html(42, 'ABPTOne Connect', 'Customer & Vendor Portal', true); ?>
+          <?php echo brandLogoHtml(42, 'ABPTOne Connect', 'Customer & Vendor Portal', true); ?>
         </div>
 
         <!-- Headline + Animated Wireframe Row -->
@@ -358,7 +358,7 @@ render_html_head('ABPTOne Connect — Customer & Vendor Portal Login', 'login-bo
       <div class="login-form-shell">
 
         <div class="login-brand-mobile">
-          <?php echo brand_logo_html(34, 'ABPTOne Connect', 'Customer & Vendor Portal', false); ?>
+          <?php echo brandLogoHtml(34, 'ABPTOne Connect', 'Customer & Vendor Portal', false); ?>
         </div>
 
         <!-- Role Tabs -->
@@ -555,4 +555,4 @@ render_html_head('ABPTOne Connect — Customer & Vendor Portal Login', 'login-bo
       });
     }
   </script>
-<?php render_footer(false); ?>
+<?php renderFooter(false); ?>

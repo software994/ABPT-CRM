@@ -3,7 +3,7 @@
  * index_user.php — Main Authenticated Portal Entry Point (matches new3/index_user.php)
  *
  * Keeps ONLY code that is common to ALL pages:
- *   1. Central session check: require_login()
+ *   1. Central session check: requireLogin()
  *   2. Common UI preference toggle (?ajax=preferences)
  *   3. Thin dispatcher forwarding ?ajax= to its own module file
  *   4. Header + switch($page)/switch($subpage) + Footer
@@ -16,7 +16,7 @@ $ajax = isset($_REQUEST['ajax']) ? strtolower(trim((string)$_REQUEST['ajax'])) :
 /* ==========================================================================
  * CENTRAL SESSION CHECK (ONE PLACE FOR THE ENTIRE PORTAL)
  * ========================================================================== */
-$session = require_login($ajax !== '');
+$session = requireLogin($ajax !== '');
 
 $oid      = $session['oid'];
 $uid      = $session['uid'];
@@ -33,20 +33,20 @@ if ($ajax !== '') {
         switch ($ajax) {
             case 'preferences':
                 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-                    json_err('Method not allowed', 405);
+                    jsonErr('Method not allowed', 405);
                 }
-                $body = read_json_body();
+                $body = readJsonBody();
                 if (!isset($body['header_layout'])) {
-                    json_err('No preference fields supplied.');
+                    jsonErr('No preference fields supplied.');
                 }
                 $layout = $body['header_layout'] === 'vertical' ? 'vertical' : 'horizontal';
-                $prefs = read_ui_prefs_cookie();
+                $prefs = readUiPrefsCookie();
                 $prefs['header_layout'] = $layout;
-                write_ui_prefs_cookie($prefs);
+                writeUiPrefsCookie($prefs);
 
                 $customer['header_layout'] = $layout;
-                logs_add($oid, $uid, $custUser, 'Preferences', 'Switched Layout', 'UI', $layout);
-                json_ok(array('customer' => $customer));
+                addLog($oid, $uid, $custUser, 'Preferences', 'Switched Layout', 'UI', $layout);
+                jsonOk(array('customer' => $customer));
                 break;
 
             case 'dashboard':
@@ -72,10 +72,10 @@ if ($ajax !== '') {
                 break;
 
             default:
-                json_err('Unknown AJAX endpoint', 404);
+                jsonErr('Unknown AJAX endpoint', 404);
         }
     } catch (Exception $e) {
-        json_err($e->getMessage(), 500);
+        jsonErr($e->getMessage(), 500);
     }
     exit;
 }
@@ -92,7 +92,7 @@ $activeTab = in_array($page, $knownTabs, true) ? $page : 'dashboard';
 require_once __DIR__ . '/include/header.php';
 require_once __DIR__ . '/include/footer.php';
 
-render_portal_header($session, $activeTab);
+renderPortalHeader($session, $activeTab);
 
 switch ($page) {
     case 'dashboard':
@@ -167,4 +167,4 @@ switch ($page) {
   });
 </script>
 <?php
-render_footer(true);
+renderFooter(true);

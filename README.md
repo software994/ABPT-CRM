@@ -16,7 +16,7 @@ ABPT-CRM/
 ├── architecture/               # DB Architecture ERD & FK relationship diagrams (Mermaid.js)
 │   ├── db_architecture.md      # Markdown Mermaid ER Diagram & FK/Join reference table
 │   └── db_viewer.html          # Browser-viewable Mermaid diagram viewer
-├── db.php                      # PDO connection, .env loader, universal db_list/db_one/db_insert/db_update
+├── db.php                      # PDO connection, .env loader, universal dbList/dbOne/dbInsert/dbUpdate
 ├── index.php                   # Login page + 404 handler (redirects active session to dashboard)
 ├── chk_login.php               # Handles POST login and forgot_password
 ├── logout.php                  # Ends DB session, logs audit event, clears cookie -> index.php
@@ -24,8 +24,8 @@ ABPT-CRM/
 ├── include/
 │   ├── .htaccess               # Denies direct browser access to include/
 │   ├── tables.php              # Table constants (tbl_users, tbl_invoices, tbl_orders, etc.) & schema guard
-│   ├── session.php             # require_login(), get_auth_context(), cookie/JSON/date/INR helpers
-│   ├── queries.php             # Portal data helpers built on universal db_list() / db_insert()
+│   ├── session.php             # requireLogin(), getAuthContext(), cookie/JSON/date/INR helpers
+│   ├── queries.php             # Portal data helpers built on universal dbList() / dbInsert()
 │   ├── pdf_helper.php          # Backend-only Invoice / SO PDF URL builder & stream proxy
 │   ├── header.php              # HTML <head>, SVG icons/logo/loader helpers, topbar/sidebar/mobile shell
 │   ├── header/
@@ -61,7 +61,7 @@ ABPT-CRM/
 | SQL queries (Users, Sessions, Logs, Orders, Invoices, Items) | `include/queries.php` |
 | Login UI / Forgot password form | `index.php` |
 | Login validation / Vendor block | `chk_login.php` |
-| Session timeout/cookie / central `require_login()` | `include/session.php` |
+| Session timeout/cookie / central `requireLogin()` | `include/session.php` |
 | Logout redirect or audit log action | `logout.php` |
 | Header logo, topbar icons, sidebar layout, My Profile link | `include/header.php` |
 | Which navigation tabs a role sees | `include/header/<role>.php` (e.g. `include/header/customer.php`) |
@@ -71,8 +71,8 @@ ABPT-CRM/
 | Invoices table columns, search fields, PDF modal | `invoices/all_invoices.php` |
 | Invoice / SO PDF base URLs (`trading_invoice/`, `trading_so/`) | `include/pdf_helper.php` |
 | Ongoing Orders / Order Report columns, search, filtering | `orders/ongoing_orders.php` + `include/queries.php` (`getListOfOngoingOrdersByDate`) |
-| Analytics charts, FY summary, Most Ordered Items | `analytics/analytics.php` + `include/queries.php` (`invoices_compute_billing_summary`, `getListOfItemCountsByQty`) |
-| My Profile / Customer Sessions / Audit Log | `user/user_profile.php` (`db_list()`) |
+| Analytics charts, FY summary, Most Ordered Items | `analytics/analytics.php` + `include/queries.php` (`computeBillingSummary`, `getListOfItemCountsByQty`) |
+| My Profile / Customer Sessions / Audit Log | `user/user_profile.php` (`dbList()`) |
 | Billing Bar Chart SVG, Date (`dd Mon yyyy`), INR (`₹`), Qty formatting | `assets/js/app.js` (`window.ABPT`) |
 | Colors, fonts, table dividers/11px font size, responsive mobile CSS | `assets/css/app.css` + bump `ABPT_ASSET_VER` in `include/header.php` |
 
@@ -82,15 +82,15 @@ ABPT-CRM/
 
 ### SOP 1: How Backend Data Flows in Every Module Page
 Each module file has **two parts inside the same file** (so you never have to hunt across folders):
-1. **Top PHP block (`if (isset($ajax) && ...)`)** — runs ONLY when JS fetches `index_user.php?ajax=<endpoint>` and exits with `json_ok(...)`.
+1. **Top PHP block (`if (isset($ajax) && ...)`)** — runs ONLY when JS fetches `index_user.php?ajax=<endpoint>` and exits with `jsonOk(...)`.
 2. **Bottom HTML + JS block** — renders inside `#custMainBody` when `index_user.php?page=<module>&subpage=<file>` is opened.
 
 **Universal Database Functions (`db.php`):**
 For any table, reuse these 4 generic helpers instead of writing new query boilerplate:
-- `db_list($cols = '*', $table = '', $where = '', $limit = '', $groupBy = '', $orderBy = '', $params = array())`
-- `db_one($cols = '*', $table = '', $where = '', $orderBy = '', $params = array())`
-- `db_insert($table, $data)`
-- `db_update($table, $data, $where = '', $params = array())`
+- `dbList($cols = '*', $table = '', $where = '', $limit = '', $groupBy = '', $orderBy = '', $params = array())`
+- `dbOne($cols = '*', $table = '', $where = '', $orderBy = '', $params = array())`
+- `dbInsert($table, $data)`
+- `dbUpdate($table, $data, $where = '', $params = array())`
 
 **To change backend data on a page:**
 - **Dashboard (`dashboard/customer.php`):**
@@ -102,13 +102,13 @@ For any table, reuse these 4 generic helpers instead of writing new query boiler
 - **Ongoing Orders / Order Report (`orders/ongoing_orders.php`):**
   - Edit `if (isset($ajax) && $ajax === 'orders')` or `getListOfOngoingOrdersByDate()` in `include/queries.php`.
 - **Analytics (`analytics/analytics.php`):**
-  - Edit `invoices_compute_billing_summary()`, `getListOfItemCountsByQty()`, and fallback `getListOfOrderItemsByQty()` in `include/queries.php`.
+  - Edit `computeBillingSummary()`, `getListOfItemCountsByQty()`, and fallback `getListOfOrderItemsByQty()` in `include/queries.php`.
 - **Profile, Sessions & Audit Log (`user/user_profile.php`):**
-  - Directly calls `db_list(...)` on `tbl_sessions` and `tbl_logs`.
+  - Directly calls `dbList(...)` on `tbl_sessions` and `tbl_logs`.
 
 **To add a completely new `?ajax=<name>` endpoint:**
 1. Add the `case '<name>': require_once(__DIR__ . '/<module>/<file>.php'); break;` inside the `switch ($ajax)` block in `index_user.php`.
-2. Handle `if (isset($ajax) && $ajax === '<name>') { ... json_ok(...); }` at the top of `<module>/<file>.php`.
+2. Handle `if (isset($ajax) && $ajax === '<name>') { ... jsonOk(...); }` at the top of `<module>/<file>.php`.
 
 ---
 
@@ -125,9 +125,9 @@ Depending on whether you want to change the **backend filter/columns** or the **
      ```
 2. **Add a new SQL column from `all_orders` (e.g. `sales_person` or `customer_po_date`):**
    - Open `include/queries.php` → `getListOfOngoingOrdersByDate()`.
-   - Add it to `$selectCols` using `pick_existing_col($cols, 'ao', array('sales_person')) . ' AS sales_person'`.
+   - Add it to `$selectCols` using `pickExistingCol($cols, 'ao', array('sales_person')) . ' AS sales_person'`.
 3. **Change the Ongoing Orders KPI count on Dashboard:**
-   - Open `include/queries.php` → `orders_distinct_case_count()` (currently counts distinct `caseno` values).
+   - Open `include/queries.php` → `countDistinctOrderCases()` (currently counts distinct `caseno` values).
 4. **Update the Ongoing Orders page UI (`orders/ongoing_orders.php`):**
    - Edit `renderOrders()` to change table headers, cell order, or searchable fields (`hay` array).
 5. **Update the Dashboard Ongoing Orders preview card (`dashboard/customer.php`):**
@@ -166,13 +166,13 @@ Example in **`invoices/all_invoices.php`** (`renderInvoices()`):
 ### SOP 4: How to Change Header, Tabs, Logo, and Profile Menu
 - **Tabs shown to a role:** Open `include/header/customer.php` and add/remove/rename entries in `$header_tabs`. Changes automatically apply to **Horizontal Topbar**, **Vertical Left Sidebar**, and **Mobile Nav Bar**.
 - **Logo / Title / Topbar Icons / Profile Dropdown (`My Profile`, `Switch Layout`, `Sign Out`):** Open `include/header.php`:
-  - `brand_logo_html()` — Official SVG logo and portal title.
-  - `icon_svg()` — Add new SVG icon paths here.
-  - `render_portal_header()` — Topbar utility buttons, `#custProfileMega` dropdown, sidebar menu, mobile tabs (each rendered module page sets its own `<div class="page-header">` title & body).
+  - `brandLogoHtml()` — Official SVG logo and portal title.
+  - `iconSvg()` — Add new SVG icon paths here.
+  - `renderPortalHeader()` — Topbar utility buttons, `#custProfileMega` dropdown, sidebar menu, mobile tabs (each rendered module page sets its own `<div class="page-header">` title & body).
   - `ABPT_ASSET_VER` constant (line 8) — **Always bump this version string** (e.g. `'20261230b'`) whenever you edit `assets/css/app.css` or `assets/js/app.js` so users' browsers immediately load the latest file without cache issues.
 - **How to add a new role (e.g. `vendor`):**
   1. Create `include/header/vendor.php` defining `$header_tabs` for vendor.
-  2. In `include/header.php` (`render_portal_header`), add `else if ($user_type == 'vendor') { require_once(__DIR__ . '/header/vendor.php'); }`.
+  2. In `include/header.php` (`renderPortalHeader`), add `else if ($user_type == 'vendor') { require_once(__DIR__ . '/header/vendor.php'); }`.
   3. Create `dashboard/vendor.php` and add `else if ($role_key == 'vendor') { require_once(dirname(__DIR__) . '/dashboard/vendor.php'); }` in `info/user_home.php`.
   4. Register any new `?page=` / `?subpage=` routes inside `index_user.php` (`$knownTabs` + `switch ($page)`).
 
@@ -182,7 +182,7 @@ Example in **`invoices/all_invoices.php`** (`renderInvoices()`):
 - **Toast container & Support Contacts UI (Order & Quote / Invoice & Dispatch contacts):**
   - Open `include/footer.php`.
   - Edit the `#abptGlobalHelpWin` HTML markup (names, phone `tel:` links, email `mailto:` links).
-  - Because `index.php` (Login) and `index_user.php` (Portal) both call `render_footer()`, changes apply **across the entire web app** automatically without logging Help clicks.
+  - Because `index.php` (Login) and `index_user.php` (Portal) both call `renderFooter()`, changes apply **across the entire web app** automatically without logging Help clicks.
 
 ---
 

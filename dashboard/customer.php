@@ -6,11 +6,11 @@
 
 if (isset($ajax) && $ajax === 'dashboard') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-        json_err('Method not allowed', 405);
+        jsonErr('Method not allowed', 405);
     }
     $invoices = getListOfInvoicesByDate($oid, $custName);
     $ongoing  = getListOfOngoingOrdersByDate($oid, $custName, $custUser, $invoices);
-    $billing  = invoices_compute_billing_summary($invoices);
+    $billing  = computeBillingSummary($invoices);
 
     $updates = array();
     foreach (array_slice($ongoing, 0, 6) as $o) {
@@ -36,17 +36,17 @@ if (isset($ajax) && $ajax === 'dashboard') {
         }
         $msg = $inv['status'] === 'Paid'
             ? 'Invoice ' . $inv['invoice_no'] . ' has been marked as Paid.'
-            : 'Invoice ' . $inv['invoice_no'] . ' (' . inr_fmt($inv['invoice_total']) . ') is ' . $inv['status'] . ' (Due: ' . fmt_date_abpt(isset($inv['due_date']) ? (string)$inv['due_date'] : '') . ').';
+            : 'Invoice ' . $inv['invoice_no'] . ' (' . inrFmt($inv['invoice_total']) . ') is ' . $inv['status'] . ' (Due: ' . fmtDate(isset($inv['due_date']) ? (string)$inv['due_date'] : '') . ').';
         $updates[] = array('time' => $t, 'message' => $msg);
     }
-    usort($updates, 'sort_updates_desc');
+    usort($updates, 'sortUpdatesDesc');
 
-    json_ok(array(
+    jsonOk(array(
         'kpis' => array(
             'invoiceCount' => count($invoices),
             'totalBilled' => $billing['totalBilled'],
             'balanceDue' => $billing['balanceDue'],
-            'activeCasesCount' => orders_distinct_case_count($ongoing),
+            'activeCasesCount' => countDistinctOrderCases($ongoing),
         ),
         'billing' => $billing,
         'recentInvoices' => array_slice($invoices, 0, 5),
@@ -59,7 +59,7 @@ if (isset($ajax) && $ajax === 'dashboard') {
  * Comparator sorting dashboard update items newest-first by timestamp string.
  * Used in: dashboard/customer.php (ajax=dashboard)
  */
-function sort_updates_desc($a, $b)
+function sortUpdatesDesc($a, $b)
 {
     return strcmp($b['time'], $a['time']);
 }
@@ -69,7 +69,7 @@ function sort_updates_desc($a, $b)
   <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
 </div>
 <div id="custMainBody" class="page-body">
-  <?php echo abpt_gauge_loader_html('Loading Dashboard...'); ?>
+  <?php echo gaugeLoaderHtml('Loading Dashboard...'); ?>
 </div>
 <script>
   document.title = 'ABPTOne Connect — Dashboard';

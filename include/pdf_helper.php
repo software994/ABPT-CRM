@@ -9,9 +9,9 @@ define('SO_PDF_BASE_PATH', 'https://www.abptone.com/new3/pdf_files/trading_so/')
 
 /**
  * Builds ordered candidate remote PDF URLs (primary: trading_invoice/, fallback: trading_so/).
- * Used in: include/pdf_helper.php (pdf_find_available, pdf_stream_for_invoice)
+ * Used in: include/pdf_helper.php (isPdfAvailable, streamInvoicePdf)
  */
-function pdf_candidates(array $inv)
+function getPdfCandidates(array $inv)
 {
     $urls = array();
     $pairs = array(
@@ -41,9 +41,9 @@ function pdf_candidates(array $inv)
 
 /**
  * Checks (HEAD / byte-range) or downloads (GET) a remote PDF via cURL (or file_get_contents fallback).
- * Used in: include/pdf_helper.php (pdf_find_available, pdf_stream_for_invoice)
+ * Used in: include/pdf_helper.php (isPdfAvailable, streamInvoicePdf)
  */
-function fetch_pdf($url, $withBody = false)
+function fetchPdf($url, $withBody = false)
 {
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
@@ -102,10 +102,10 @@ function fetch_pdf($url, $withBody = false)
  * Returns true if any candidate remote PDF exists for the given invoice row.
  * Used in: index_user.php (ajax=invoice_detail)
  */
-function pdf_find_available(array $inv)
+function isPdfAvailable(array $inv)
 {
-    foreach (pdf_candidates($inv) as $url) {
-        $res = fetch_pdf($url, false);
+    foreach (getPdfCandidates($inv) as $url) {
+        $res = fetchPdf($url, false);
         if (!empty($res['ok'])) {
             return true;
         }
@@ -115,13 +115,13 @@ function pdf_find_available(array $inv)
 
 /**
  * Fetches and streams the invoice PDF inline with PDF headers (or sends 404 "Invoice Not Found").
- * Used in: index_user.php (ajax=invoice_pdf)
+ * Used in: invoices/all_invoices.php (ajax=invoice_pdf)
  */
-function pdf_stream_for_invoice(array $inv)
+function streamInvoicePdf(array $inv)
 {
     $invNo = trim(isset($inv['invoice_no']) ? (string)$inv['invoice_no'] : 'invoice');
-    foreach (pdf_candidates($inv) as $url) {
-        $res = fetch_pdf($url, true);
+    foreach (getPdfCandidates($inv) as $url) {
+        $res = fetchPdf($url, true);
         if (!empty($res['ok'])) {
             $parsed = parse_url($url, PHP_URL_PATH);
             $baseName = $parsed ? basename((string)$parsed) : ($invNo . '.pdf');

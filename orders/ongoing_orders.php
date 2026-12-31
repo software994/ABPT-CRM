@@ -6,10 +6,10 @@
 
 if (isset($ajax) && $ajax === 'orders') {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-        json_err('Method not allowed', 405);
+        jsonErr('Method not allowed', 405);
     }
     $invoices = getListOfInvoicesByDate($oid, $custName);
-    json_ok(array('orders' => getListOfOngoingOrdersByDate($oid, $custName, $custUser, $invoices)));
+    jsonOk(array('orders' => getListOfOngoingOrdersByDate($oid, $custName, $custUser, $invoices)));
 }
 ?>
 <div class="page-header">
@@ -17,7 +17,7 @@ if (isset($ajax) && $ajax === 'orders') {
   <span class="fs-11 text-muted fw-600"><?php echo e($custName); ?></span>
 </div>
 <div id="custMainBody" class="page-body">
-  <?php echo abpt_gauge_loader_html('Loading Ongoing Orders...'); ?>
+  <?php echo gaugeLoaderHtml('Loading Ongoing Orders...'); ?>
 </div>
 <script>
   document.title = 'ABPTOne Connect — Ongoing Orders';

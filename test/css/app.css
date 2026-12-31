@@ -133,7 +133,7 @@ code {
   display: flex; align-items: center; justify-content: space-between;
   padding: 0 16px; position: relative; z-index: 900; flex-shrink: 0;
 }
-.ev-topbar-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ev-topbar-left { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
 .ev-topbar-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
 .ev-head-nav { display: flex; align-items: center; margin-left: 6px; }
@@ -790,17 +790,19 @@ body.login-body { background: #062B5B; min-height: 100vh; font-family: 'Commissi
   left: auto; right: 100%; border-left: 1px solid rgba(4, 76, 157, 0.14); border-right: 2px solid var(--ev-sky-500);
 }
 
-/* Compact ERP Topbar Tabs — Vertical Left/Right Divider Lines Between Tabs */
+/* Compact ERP Topbar Tabs — Full-Width Stretched Segments with Left/Right Dividers */
 .ev-head-nav-main {
+  flex: 1; min-width: 0;
   margin-left: 12px; gap: 0; padding-left: 0;
   border-left: 1px solid rgba(255, 255, 255, 0.16);
 }
 .ev-head-nav-main > .ev-menu-wrap {
-  height: var(--topbar-h); display: flex; align-items: center;
+  flex: 1 1 auto; height: var(--topbar-h); display: flex; align-items: center;
   border-right: 1px solid rgba(255, 255, 255, 0.16);
 }
 .ev-head-nav-main .ev-menu-btn {
-  height: var(--topbar-h); padding: 0 9px; font-size: 11.8px; gap: 4px;
+  width: 100%; justify-content: center;
+  height: var(--topbar-h); padding: 0 7px; font-size: 11.8px; gap: 4px;
   border-radius: 0; border: none; background: transparent;
   transition: background-color 0.15s ease, color 0.15s ease;
 }

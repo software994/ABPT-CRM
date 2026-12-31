@@ -209,7 +209,11 @@ code {
 /* Brand Logo & Icon Helpers */
 .icon-svg { flex-shrink: 0; vertical-align: middle; }
 .brand-logo-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.brand-logo-svg { flex-shrink: 0; border-radius: 22%; background: var(--ev-navy-950); transition: transform 0.2s ease; }
+.brand-logo-svg {
+  width: 30px; height: 30px; object-fit: contain;
+  flex-shrink: 0; border-radius: 0; background: transparent; transition: transform 0.2s ease;
+}
+.ev-vsidebar-brand .brand-logo-svg { width: 28px; height: 28px; }
 .brand-custom-img {
   width: 28px; height: 28px; object-fit: contain; border-radius: 6px;
   background: rgba(255, 255, 255, 0.12); padding: 2px; flex-shrink: 0;

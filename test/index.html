@@ -444,7 +444,7 @@
                 <div class="ev-profile-meta-row"><span>Code</span><strong>C10331</strong></div>
               </div>
               <div class="ev-profile-right">
-                <button type="button" class="dropdown-item" onclick="selectSubMenu('Control Panel', 'Company Master')"><span>Theme &amp; Logo Studio</span><svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></button>
+                <button type="button" class="dropdown-item" onclick="openThemeStudio()"><span>Theme &amp; Logo Studio</span><svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg></button>
                 <button type="button" class="dropdown-item" onclick="toggleUiLayout()"><span>Switch Layout</span><svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg></button>
                 <button type="button" class="dropdown-item text-red fw-700 profile-signout-btn" onclick="showToast('Sign Out clicked')"><span>Sign Out</span><span>&rarr;</span></button>
               </div>
@@ -478,27 +478,11 @@
         <button type="button" class="ev-mobile-tab" onclick="selectSubMenu('Analytics', 'Billing Analytics (YoY)')">Analytics</button>
       </nav>
 
-      <!-- Control Panel Sub-Navigation Strip (active when inside Control Panel) -->
-      <div id="cpSubNav" class="cp-subnav" aria-label="Control Panel Sections">
-        <button type="button" class="cp-subtab active" data-cp="Company Master" onclick="selectSubMenu('Control Panel', 'Company Master')">Company Master</button>
-        <button type="button" class="cp-subtab" data-cp="User Management" onclick="selectSubMenu('Control Panel', 'User Management')">User Management</button>
-        <button type="button" class="cp-subtab" data-cp="Role Management" onclick="selectSubMenu('Control Panel', 'Role Management')">Role Management</button>
-        <button type="button" class="cp-subtab" data-cp="Workflows" onclick="selectSubMenu('Control Panel', 'Workflows')">Workflows</button>
-        <button type="button" class="cp-subtab" data-cp="Document Management" onclick="selectSubMenu('Control Panel', 'Document Management')">Document Management</button>
-        <button type="button" class="cp-subtab" data-cp="Notification Settings" onclick="selectSubMenu('Control Panel', 'Notification Settings')">Notification Settings</button>
-        <button type="button" class="cp-subtab" data-cp="Email Configuration" onclick="selectSubMenu('Control Panel', 'Email Configuration')">Email Configuration</button>
-        <button type="button" class="cp-subtab" data-cp="Cron Jobs" onclick="selectSubMenu('Control Panel', 'Cron Jobs')">Cron Jobs</button>
-        <button type="button" class="cp-subtab" data-cp="Activity Logs" onclick="selectSubMenu('Control Panel', 'Activity Logs')">Activity Logs</button>
-        <button type="button" class="cp-subtab" data-cp="Login History" onclick="selectSubMenu('Control Panel', 'Login History')">Login History</button>
-        <button type="button" class="cp-subtab" data-cp="API Management" onclick="selectSubMenu('Control Panel', 'API Management')">API Management</button>
-        <button type="button" class="cp-subtab" data-cp="Backup Management" onclick="selectSubMenu('Control Panel', 'Backup Management')">Backup Management</button>
-      </div>
-
       <!-- Main Viewport -->
       <main class="main-viewport">
         <div class="page-header">
           <h1 id="activePageTitle" class="page-title">Control Panel &mdash; Company Master</h1>
-          <span id="activePageMeta" class="page-count-pill">LocalStorage Synced</span>
+          <span class="fs-11 text-muted fw-600">Flowserve India Controls Pvt. Ltd_Whitefield</span>
         </div>
 
         <div class="page-body">
@@ -532,507 +516,97 @@
             </div>
           </section>
 
-          <!-- View 2: Control Panel Demo Pages (Default Startup Section) -->
-          <section id="viewControlPanel" class="cp-page-animate">
-            <!-- 1. Company Master (+ Logo Upload + Theme Customizer in localStorage) -->
-            <div data-cp-page="Company Master" class="cp-demo-page cp-page-animate">
-              <div class="grid-2 cp-stagger-grid">
-                <div class="card">
-                  <div class="card-header">
-                    <h2 class="card-title">Company Profile &amp; Identity</h2>
-                    <span class="jstatus-pill pill-cyan">Active Entity</span>
-                  </div>
-                  <div class="card-body">
-                    <div class="cp-form-grid">
-                      <div class="cp-field cp-field-full">
-                        <label class="cp-label" for="cpCompanyName">Legal Company Name</label>
-                        <input id="cpCompanyName" class="cp-input" type="text" value="AB Process Technologies Pvt. Ltd." />
-                      </div>
-                      <div class="cp-field">
-                        <label class="cp-label" for="cpBrandTitleInput">Header / Portal Brand Title</label>
-                        <input id="cpBrandTitleInput" class="cp-input" type="text" value="ABPTOne" oninput="previewBrandTitle(this.value)" />
-                      </div>
-                      <div class="cp-field">
-                        <label class="cp-label" for="cpCompanyGstin">GSTIN</label>
-                        <input id="cpCompanyGstin" class="cp-input" type="text" value="27AABCA9284L1ZP" />
-                      </div>
-                      <div class="cp-field">
-                        <label class="cp-label" for="cpCompanyEmail">Official Support Email</label>
-                        <input id="cpCompanyEmail" class="cp-input" type="email" value="info@abprocesstech.com" />
-                      </div>
-                      <div class="cp-field">
-                        <label class="cp-label" for="cpCompanyFy">Active Financial Year</label>
-                        <select id="cpCompanyFy" class="cp-select">
-                          <option value="2026-2027">FY 2026-2027 (Apr - Mar)</option>
-                          <option value="2025-2026">FY 2025-2026</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="flex-between mt-8">
-                      <span class="fs-11 text-muted">Changes save locally in browser storage</span>
-                      <button type="button" class="jblue-button" onclick="saveBrandSettings()">Save Company &amp; Logo</button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Custom Logo Uploader + UI Theme Customizer (persisted in localStorage) -->
-                <div class="card">
-                  <div class="card-header">
-                    <h2 class="card-title">Logo &amp; UI Theme Studio (LocalStorage)</h2>
-                    <button type="button" class="jblue-outline-button" onclick="resetThemeAndLogo()">Reset Default</button>
-                  </div>
-                  <div class="card-body">
-                    <div class="cp-brand-preview-box">
-                      <div class="brand-logo-wrap brand-on-dark">
-                        <svg class="brand-logo-svg brand-default-svg" width="30" height="30" viewBox="0 0 120 120" fill="none" aria-label="Preview Logo">
-                          <rect width="120" height="120" rx="26" fill="#062B5B"/>
-                          <line x1="25" y1="36" x2="50" y2="52" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
-                          <circle cx="22" cy="34" r="12" fill="#ffffff"/>
-                          <line x1="25" y1="87" x2="47" y2="75" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
-                          <circle cx="22" cy="89" r="12" fill="#ffffff"/>
-                          <path fill-rule="evenodd" clip-rule="evenodd" d="M55.2 31.5C57.9 26.8 64.7 26.8 67.4 31.5L86.4 64.5C89.1 69.2 85.7 75 80.3 75H42.3C36.9 75 33.5 69.2 36.2 64.5L55.2 31.5ZM59.4 47.2C60.2 45.8 62.3 45.8 63.1 47.2L70.8 60.6C71.6 62 70.6 63.8 69 63.8H53.6C52 63.8 51 62 51.8 60.6L59.4 47.2Z" fill="#ffffff"/>
-                          <line x1="65" y1="56" x2="96" y2="39" stroke="#ff6b1a" stroke-width="10"/>
-                          <circle cx="98" cy="38" r="13.5" fill="#ff6b1a"/>
-                          <circle cx="98" cy="38" r="7.2" fill="#062B5B"/>
-                        </svg>
-                        <img class="brand-custom-img is-hidden" src="" alt="Preview Custom Logo" />
-                        <div class="brand-logo-text">
-                          <div class="brand-logo-title">ABPTOne</div>
-                          <div class="brand-logo-sub">Live Header &amp; Sidebar Preview</div>
-                        </div>
-                      </div>
-                      <span class="jstatus-pill pill-info">Saved Live</span>
-                    </div>
-
-                    <div class="cp-field mb-12">
-                      <label class="cp-label" for="cpLogoFileInput">Upload New Logo (PNG / SVG / JPG)</label>
-                      <div class="cp-logo-file-row">
-                        <input id="cpLogoFileInput" class="cp-file-input" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onchange="handleLogoUpload(event)" />
-                        <button type="button" class="btn-ghost" onclick="clearCustomLogo()">Use Default SVG</button>
-                      </div>
-                    </div>
-
-                    <div class="cp-label mb-4">Quick UI Theme Presets</div>
-                    <div class="cp-theme-swatches">
-                      <button type="button" class="cp-swatch-btn active" data-preset="navy" onclick="applyThemePreset('navy', this)"><span class="cp-swatch-dot cp-swatch-navy"></span>Classic Navy</button>
-                      <button type="button" class="cp-swatch-btn" data-preset="teal" onclick="applyThemePreset('teal', this)"><span class="cp-swatch-dot cp-swatch-teal"></span>Ocean Teal</button>
-                      <button type="button" class="cp-swatch-btn" data-preset="slate" onclick="applyThemePreset('slate', this)"><span class="cp-swatch-dot cp-swatch-slate"></span>Midnight Slate</button>
-                      <button type="button" class="cp-swatch-btn" data-preset="indigo" onclick="applyThemePreset('indigo', this)"><span class="cp-swatch-dot cp-swatch-indigo"></span>Royal Indigo</button>
-                      <button type="button" class="cp-swatch-btn" data-preset="emerald" onclick="applyThemePreset('emerald', this)"><span class="cp-swatch-dot cp-swatch-emerald"></span>Emerald Pro</button>
-                    </div>
-
-                    <div class="cp-color-grid">
-                      <div class="cp-color-item">
-                        <span class="fs-11 fw-600">Header / Sidebar</span>
-                        <input id="themeNavyPicker" class="cp-color-picker" type="color" value="#02264e" oninput="updateCustomColor('--ev-navy-950', this.value)" />
-                      </div>
-                      <div class="cp-color-item">
-                        <span class="fs-11 fw-600">Primary Heading</span>
-                        <input id="themeBluePicker" class="cp-color-picker" type="color" value="#044c9d" oninput="updateCustomColor('--ev-blue-700', this.value)" />
-                      </div>
-                      <div class="cp-color-item">
-                        <span class="fs-11 fw-600">Accent / Highlight</span>
-                        <input id="themeSkyPicker" class="cp-color-picker" type="color" value="#0ca1f6" oninput="updateCustomColor('--ev-sky-500', this.value)" />
-                      </div>
-                      <div class="cp-color-item">
-                        <span class="fs-11 fw-600">Page Canvas</span>
-                        <input id="themeCanvasPicker" class="cp-color-picker" type="color" value="#f5f6f8" oninput="updateCustomColor('--ev-canvas', this.value)" />
-                      </div>
-                    </div>
-
-                    <div class="flex-between">
-                      <div class="flex-center">
-                        <span class="fs-11 fw-700 text-muted">Corner Radius</span>
-                        <select id="themeRadiusSelect" class="cp-select" onchange="updateThemeRadius(this.value)">
-                          <option value="3px">Sharp (3px)</option>
-                          <option value="6px">Balanced (6px)</option>
-                          <option value="10px">Rounded (10px)</option>
-                        </select>
-                      </div>
-                      <button type="button" class="jblue-button" onclick="saveThemeToStorage()">Save Theme</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 2. User Management -->
-            <div data-cp-page="User Management" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="card">
-                <div class="toolbar">
-                  <div class="flex-center">
-                    <div class="search-box ev-filter-search-box">
-                      <input type="text" class="ev-filter-search-input" placeholder="Search users by name, email or role..." oninput="filterUserTable(this.value)" />
-                    </div>
-                  </div>
-                  <button type="button" class="jblue-button" onclick="showToast('Demo: Create User modal opened')">+ Add User</button>
-                </div>
-                <div class="table-wrap table-card-wrap">
-                  <table id="cpUsersTable" class="crm-table">
-                    <thead>
-                      <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Department</th>
-                        <th>Role</th>
-                        <th>Last Login</th>
-                        <th>Status</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Aparna Gaikwad</td>
-                        <td>info@abprocesstech.com</td>
-                        <td>Sales &amp; CRM</td>
-                        <td><span class="jstatus-pill pill-info">Sales Lead</span></td>
-                        <td>Today, 09:42</td>
-                        <td><label class="cp-switch"><input type="checkbox" checked onchange="showToast('User status updated')" /><span class="cp-switch-track"></span></label></td>
-                      </tr>
-                      <tr>
-                        <td>Hemant Yadav</td>
-                        <td>scm.support@abprocesstech.com</td>
-                        <td>Finance &amp; Billing</td>
-                        <td><span class="jstatus-pill pill-navy">Billing Admin</span></td>
-                        <td>Today, 10:15</td>
-                        <td><label class="cp-switch"><input type="checkbox" checked onchange="showToast('User status updated')" /><span class="cp-switch-track"></span></label></td>
-                      </tr>
-                      <tr>
-                        <td>Nikhil Phatak</td>
-                        <td>scm@abprocesstech.com</td>
-                        <td>Supply Chain</td>
-                        <td><span class="jstatus-pill pill-cyan">SCM Head</span></td>
-                        <td>Yesterday, 18:20</td>
-                        <td><label class="cp-switch"><input type="checkbox" checked onchange="showToast('User status updated')" /><span class="cp-switch-track"></span></label></td>
-                      </tr>
-                      <tr>
-                        <td>Sachin Ambekar</td>
-                        <td>dispatch@abprocesstech.com</td>
-                        <td>Logistics &amp; Dispatch</td>
-                        <td><span class="jstatus-pill pill-gray">Dispatcher</span></td>
-                        <td>30 Dec 2026</td>
-                        <td><label class="cp-switch"><input type="checkbox" checked onchange="showToast('User status updated')" /><span class="cp-switch-track"></span></label></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- 3. Role Management -->
-            <div data-cp-page="Role Management" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="cp-sidebar-split cp-stagger-grid">
-                <div class="card">
-                  <div class="card-header"><h2 class="card-title">System Roles</h2></div>
-                  <div class="card-body cp-role-list">
-                    <button type="button" class="cp-role-btn active" onclick="selectRoleDemo(this, 'Super Admin')"><span>Super Admin</span><span class="jstatus-pill pill-info">Full</span></button>
-                    <button type="button" class="cp-role-btn" onclick="selectRoleDemo(this, 'Sales Manager')"><span>Sales Manager</span><span class="jstatus-pill pill-gray">14 perms</span></button>
-                    <button type="button" class="cp-role-btn" onclick="selectRoleDemo(this, 'Purchase Head')"><span>Purchase Head</span><span class="jstatus-pill pill-gray">12 perms</span></button>
-                    <button type="button" class="cp-role-btn" onclick="selectRoleDemo(this, 'Finance Controller')"><span>Finance Controller</span><span class="jstatus-pill pill-gray">16 perms</span></button>
-                    <button type="button" class="cp-role-btn" onclick="selectRoleDemo(this, 'Customer Portal User')"><span>Customer Portal User</span><span class="jstatus-pill pill-gray">4 perms</span></button>
-                  </div>
-                </div>
-                <div class="card">
-                  <div class="card-header">
-                    <h2 id="cpRoleMatrixTitle" class="card-title">Permission Matrix &mdash; Super Admin</h2>
-                    <button type="button" class="jblue-button" onclick="showToast('Role permissions saved')">Save Permissions</button>
-                  </div>
-                  <div class="table-wrap table-card-wrap">
-                    <table class="crm-table">
-                      <thead>
-                        <tr><th>Module</th><th>View</th><th>Create</th><th>Edit</th><th>Approve</th><th>Export</th></tr>
-                      </thead>
-                      <tbody>
-                        <tr><td>CRM &amp; Leads</td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td></tr>
-                        <tr><td>Sales &amp; Quotations</td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td></tr>
-                        <tr><td>Purchase &amp; Vendors</td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td></tr>
-                        <tr><td>Finance &amp; Invoices</td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td></tr>
-                        <tr><td>Control Panel</td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td><td><input type="checkbox" checked /></td></tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 4. Workflows -->
-            <div data-cp-page="Workflows" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="grid-2 cp-stagger-grid">
-                <div class="card">
-                  <div class="card-header">
-                    <h2 class="card-title">Purchase Order Approval (&gt; ₹1,00,000)</h2>
-                    <label class="cp-switch"><input type="checkbox" checked onchange="showToast('PO workflow toggled')" /><span class="cp-switch-track"></span></label>
-                  </div>
-                  <div class="card-body">
-                    <div class="fs-12 text-muted">Triggered when trading PO value exceeds ₹1,00,000</div>
-                    <div class="cp-workflow-chain">
-                      <span class="cp-step-node">1. Indent Created</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">2. SCM Review</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">3. Director Approval</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">4. Release to Vendor</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="card">
-                  <div class="card-header">
-                    <h2 class="card-title">Trading SO Acknowledgement Flow</h2>
-                    <label class="cp-switch"><input type="checkbox" checked onchange="showToast('SO Ack workflow toggled')" /><span class="cp-switch-track"></span></label>
-                  </div>
-                  <div class="card-body">
-                    <div class="fs-12 text-muted">Auto-sends customer email + SO PDF once PO scheduled date updates</div>
-                    <div class="cp-workflow-chain">
-                      <span class="cp-step-node">1. Open Trading SO</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">2. Delivery Date Set</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">3. Attach SO PDF</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">4. Log Flag Timestamp</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="card">
-                  <div class="card-header">
-                    <h2 class="card-title">BOM Revision Control</h2>
-                    <label class="cp-switch"><input type="checkbox" checked onchange="showToast('BOM workflow toggled')" /><span class="cp-switch-track"></span></label>
-                  </div>
-                  <div class="card-body">
-                    <div class="fs-12 text-muted">Engineering change approval before Production Work Order issue</div>
-                    <div class="cp-workflow-chain">
-                      <span class="cp-step-node">1. ECR Raised</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">2. Engg Lead Check</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">3. Revision Released</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="card">
-                  <div class="card-header">
-                    <h2 class="card-title">Quote Discount Escalation</h2>
-                    <label class="cp-switch"><input type="checkbox" onchange="showToast('Quote workflow toggled')" /><span class="cp-switch-track"></span></label>
-                  </div>
-                  <div class="card-body">
-                    <div class="fs-12 text-muted">Requires margin check if discount exceeds 12%</div>
-                    <div class="cp-workflow-chain">
-                      <span class="cp-step-node">1. Sales Quote</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">2. Margin Check</span><span class="cp-step-arrow">&rarr;</span>
-                      <span class="cp-step-node">3. Final Sign-off</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 5. Document Management -->
-            <div data-cp-page="Document Management" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="card">
-                <div class="card-header">
-                  <h2 class="card-title">Document Templates &amp; Auto Number Series</h2>
-                  <button type="button" class="jblue-button" onclick="showToast('Demo: New Series created')">+ New Series</button>
-                </div>
-                <div class="table-wrap table-card-wrap">
-                  <table class="crm-table">
-                    <thead><tr><th>Document Type</th><th>Prefix</th><th>FY Format</th><th>Next Sequence</th><th>PDF Template</th><th>Action</th></tr></thead>
-                    <tbody>
-                      <tr><td>Sales Invoice</td><td>I</td><td>2627</td><td>514</td><td>Standard Tax Invoice (A4)</td><td><button type="button" class="jblue-outline-button" onclick="showToast('Previewing Sales Invoice template')">Preview</button></td></tr>
-                      <tr><td>Trading Sales Order</td><td>SO-</td><td>2627</td><td>189</td><td>ABPT Trading SO Ack PDF</td><td><button type="button" class="jblue-outline-button" onclick="showToast('Previewing Trading SO template')">Preview</button></td></tr>
-                      <tr><td>Purchase Order</td><td>PO-</td><td>2627</td><td>143</td><td>Vendor PO with Terms</td><td><button type="button" class="jblue-outline-button" onclick="showToast('Previewing PO template')">Preview</button></td></tr>
-                      <tr><td>Delivery Challan</td><td>DC-</td><td>2627</td><td>092</td><td>Packing &amp; Dispatch Slip</td><td><button type="button" class="jblue-outline-button" onclick="showToast('Previewing DC template')">Preview</button></td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- 6. Notification Settings -->
-            <div data-cp-page="Notification Settings" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="card">
-                <div class="card-header">
-                  <h2 class="card-title">Notification Channels &amp; Event Alerts</h2>
-                  <button type="button" class="jblue-button" onclick="showToast('Notification preferences saved')">Save Channels</button>
-                </div>
-                <div class="table-wrap table-card-wrap">
-                  <table class="crm-table">
-                    <thead><tr><th>Trigger Event</th><th>Email</th><th>In-App Bell</th><th>WhatsApp</th><th>Recipients</th></tr></thead>
-                    <tbody>
-                      <tr><td>PO Approval Required</td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td><label class="cp-switch"><input type="checkbox" /><span class="cp-switch-track"></span></label></td><td>Purchase Head, Finance</td></tr>
-                      <tr><td>Trading SO Ack Sent</td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td><label class="cp-switch"><input type="checkbox" /><span class="cp-switch-track"></span></label></td><td>Customer, Salesperson</td></tr>
-                      <tr><td>Invoice Marked Overdue</td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td>Finance, Customer</td></tr>
-                      <tr><td>Dispatch / LR Updated</td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td><label class="cp-switch"><input type="checkbox" checked /><span class="cp-switch-track"></span></label></td><td>SCM, Customer</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- 7. Email Configuration -->
-            <div data-cp-page="Email Configuration" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="grid-2 cp-stagger-grid">
-                <div class="card">
-                  <div class="card-header">
-                    <h2 class="card-title">SMTP Server Configuration</h2>
-                    <span class="jstatus-pill pill-cyan">TLS Connected</span>
-                  </div>
-                  <div class="card-body">
-                    <div class="cp-form-grid">
-                      <div class="cp-field"><label class="cp-label" for="smtpHost">SMTP Host</label><input id="smtpHost" class="cp-input" type="text" value="mail.abprocesstech.com" /></div>
-                      <div class="cp-field"><label class="cp-label" for="smtpPort">Port</label><input id="smtpPort" class="cp-input" type="text" value="587 (STARTTLS)" /></div>
-                      <div class="cp-field"><label class="cp-label" for="smtpUser">Username</label><input id="smtpUser" class="cp-input" type="text" value="notifications@abprocesstech.com" /></div>
-                      <div class="cp-field"><label class="cp-label" for="smtpFrom">From Name</label><input id="smtpFrom" class="cp-input" type="text" value="ABPTOne ERP Alerts" /></div>
-                    </div>
-                    <div class="flex-between mt-8">
-                      <button type="button" class="jblue-outline-button" onclick="showToast('SMTP handshake OK (142ms)')">Send Test Email</button>
-                      <button type="button" class="jblue-button" onclick="showToast('SMTP configuration saved')">Save SMTP</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="card">
-                  <div class="card-header"><h2 class="card-title">Auto CC &amp; Support Contacts Matrix</h2></div>
-                  <div class="card-body">
-                    <div class="fs-12 mb-12">Included automatically on Order Acknowledgements &amp; Dispatch alerts:</div>
-                    <div class="table-wrap table-card-wrap">
-                      <table class="crm-table">
-                        <thead><tr><th>Department</th><th>Contact</th><th>Email</th></tr></thead>
-                        <tbody>
-                          <tr><td>Orders &amp; Ledger</td><td>Ms. Aparna Gaikwad</td><td>info@abprocesstech.com</td></tr>
-                          <tr><td>Delivery Dates</td><td>Mr. Nikhil Phatak</td><td>scm@abprocesstech.com</td></tr>
-                          <tr><td>Invoices</td><td>Mr. Hemant Yadav</td><td>scm.support@abprocesstech.com</td></tr>
-                          <tr><td>Dispatch</td><td>Mr. Sachin Ambekar</td><td>scm.support@abprocesstech.com</td></tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 8. Cron Jobs -->
-            <div data-cp-page="Cron Jobs" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="card">
-                <div class="card-header">
-                  <h2 class="card-title">Scheduled Background Cron Jobs</h2>
-                  <span class="fs-11 text-muted"><span class="cp-pulse-dot"></span>Scheduler Healthy</span>
-                </div>
-                <div class="table-wrap table-card-wrap">
-                  <table class="crm-table">
-                    <thead><tr><th>Job Name</th><th>Schedule</th><th>Last Run</th><th>Status</th><th>Action</th></tr></thead>
-                    <tbody>
-                      <tr>
-                        <td>trading_so_ack.php (Order Ack Mailer)</td>
-                        <td><code>*/30 * * * *</code></td>
-                        <td>Today, 15:30 IST</td>
-                        <td><span class="jstatus-pill pill-cyan">Success (4 sent)</span></td>
-                        <td><button type="button" class="jblue-outline-button" onclick="triggerCronRun()">Run Now</button></td>
-                      </tr>
-                      <tr>
-                        <td>sync_customer_invoices</td>
-                        <td><code>0 * * * *</code></td>
-                        <td>Today, 15:00 IST</td>
-                        <td><span class="jstatus-pill pill-cyan">Success</span></td>
-                        <td><button type="button" class="jblue-outline-button" onclick="triggerCronRun()">Run Now</button></td>
-                      </tr>
-                      <tr>
-                        <td>overdue_receivables_digest</td>
-                        <td><code>0 9 * * 1-6</code></td>
-                        <td>Today, 09:00 IST</td>
-                        <td><span class="jstatus-pill pill-amber">Queued</span></td>
-                        <td><button type="button" class="jblue-outline-button" onclick="triggerCronRun()">Run Now</button></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div class="card-body">
-                  <div class="flex-between fs-11 text-muted"><span>Cron Execution Monitor</span><span id="cronRunState">Idle</span></div>
-                  <div id="cronProgressTrack" class="cp-progress-track"><div class="cp-progress-fill"></div></div>
-                </div>
-              </div>
-            </div>
-
-            <!-- 9. Activity Logs -->
-            <div data-cp-page="Activity Logs" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="card">
-                <div class="toolbar">
-                  <div class="flex-center">
-                    <span class="card-title">System Audit &amp; Activity Logs</span>
-                    <button type="button" class="jblue-outline-button" onclick="filterActivityLogs('All')">All</button>
-                    <button type="button" class="jblue-outline-button" onclick="filterActivityLogs('Control Panel')">Control Panel</button>
-                    <button type="button" class="jblue-outline-button" onclick="filterActivityLogs('Auth')">Auth</button>
-                  </div>
-                </div>
-                <div class="table-wrap table-card-wrap">
-                  <table id="cpActivityTable" class="crm-table">
-                    <thead><tr><th>Date &amp; Time</th><th>User</th><th>Module</th><th>Action</th><th>Details</th><th>IP</th></tr></thead>
-                    <tbody>
-                      <tr><td>31 Dec 2026 16:08</td><td>Admin User</td><td><span class="jstatus-pill pill-navy">Control Panel</span></td><td>Updated Workflow</td><td>Enabled Trading SO Acknowledgement Flow</td><td>152.58.30.144</td></tr>
-                      <tr><td>31 Dec 2026 15:45</td><td>Hemant Yadav</td><td><span class="jstatus-pill pill-info">Finance</span></td><td>Synced Invoice</td><td>Invoice I2627510 status updated</td><td>152.58.30.144</td></tr>
-                      <tr><td>31 Dec 2026 14:20</td><td>Admin User</td><td><span class="jstatus-pill pill-cyan">Auth</span></td><td>User Login</td><td>Signed into ABPTOne Control Panel</td><td>223.235.246.111</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- 10. Login History -->
-            <div data-cp-page="Login History" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="card">
-                <div class="card-header">
-                  <h2 class="card-title">Active Sessions &amp; Login History</h2>
-                  <span class="jstatus-pill pill-info">3 Active</span>
-                </div>
-                <div class="table-wrap table-card-wrap">
-                  <table class="crm-table">
-                    <thead><tr><th>User</th><th>Device / Browser</th><th>IP Address</th><th>Login Time</th><th>State</th><th>Action</th></tr></thead>
-                    <tbody>
-                      <tr><td>Admin User</td><td>Chrome 142 &bull; Windows 11</td><td><code>152.58.30.144</code></td><td>31 Dec 2026 14:20</td><td><span class="cp-pulse-dot"></span>Active Now</td><td><button type="button" class="btn-ghost text-red" onclick="showToast('Cannot revoke current session')">Current</button></td></tr>
-                      <tr><td>Hemant Yadav</td><td>Edge &bull; Windows 10</td><td><code>49.36.118.22</code></td><td>31 Dec 2026 10:15</td><td><span class="jstatus-pill pill-cyan">Active</span></td><td><button type="button" class="jblue-outline-button" onclick="showToast('Session revoked')">Revoke</button></td></tr>
-                      <tr><td>Aparna Gaikwad</td><td>Safari &bull; macOS</td><td><code>103.24.91.10</code></td><td>30 Dec 2026 17:40</td><td><span class="jstatus-pill pill-gray">Signed Out</span></td><td><span class="text-muted">Ended</span></td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- 11. API Management -->
-            <div data-cp-page="API Management" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="card">
-                <div class="card-header">
-                  <h2 class="card-title">API Keys &amp; Webhook Endpoints</h2>
-                  <button type="button" class="jblue-button" onclick="showToast('New API key generated (demo)')">+ Generate Key</button>
-                </div>
-                <div class="table-wrap table-card-wrap">
-                  <table class="crm-table">
-                    <thead><tr><th>Integration Name</th><th>Token Preview</th><th>Scope</th><th>Rate Limit</th><th>Status</th><th>Action</th></tr></thead>
-                    <tbody>
-                      <tr><td>Customer Portal Sync</td><td><code>abpt_live_••••9f2a</code></td><td>Invoices, Orders (Read)</td><td>120 req/min</td><td><span class="jstatus-pill pill-cyan">Active</span></td><td><button type="button" class="jblue-outline-button" onclick="showToast('Masked key copied')">Copy</button></td></tr>
-                      <tr><td>Tally Accounting Connector</td><td><code>abpt_live_••••3c81</code></td><td>Vouchers, Receipts</td><td>60 req/min</td><td><span class="jstatus-pill pill-cyan">Active</span></td><td><button type="button" class="jblue-outline-button" onclick="showToast('Masked key copied')">Copy</button></td></tr>
-                      <tr><td>Courier Tracking Webhook</td><td><code>whsec_••••a19d</code></td><td>Dispatch Events</td><td>Event-driven</td><td><span class="jstatus-pill pill-amber">Testing</span></td><td><button type="button" class="jblue-outline-button" onclick="showToast('Webhook ping 200 OK')">Test Ping</button></td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-
-            <!-- 12. Backup Management -->
-            <div data-cp-page="Backup Management" class="cp-demo-page cp-page-animate is-hidden">
-              <div class="card">
-                <div class="card-header">
-                  <h2 class="card-title">Database &amp; Files Backup Snapshots</h2>
-                  <button type="button" class="jblue-button" onclick="triggerBackupDemo()">Run Manual Backup</button>
-                </div>
-                <div class="card-body">
-                  <div class="flex-between fs-11 text-muted"><span>Cloud Vault Usage: 6.2 GB of 10 GB</span><span id="backupStateText">Last snapshot: Today 03:00 IST</span></div>
-                  <div id="backupProgressTrack" class="cp-progress-track mb-12"><div class="cp-progress-fill"></div></div>
-                </div>
-                <div class="table-wrap table-card-wrap">
-                  <table class="crm-table">
-                    <thead><tr><th>Snapshot File</th><th>Type</th><th>Size</th><th>Created At</th><th>Status</th><th>Action</th></tr></thead>
-                    <tbody>
-                      <tr><td><code>abptone_mis_20261231.sql.gz</code></td><td>Auto Nightly</td><td>412 MB</td><td>31 Dec 2026 03:00</td><td><span class="jstatus-pill pill-cyan">Verified</span></td><td><button type="button" class="jblue-outline-button" onclick="showToast('Download queued')">Download</button></td></tr>
-                      <tr><td><code>abptone_pdfs_20261230.tar.gz</code></td><td>Auto Weekly</td><td>1.84 GB</td><td>30 Dec 2026 02:00</td><td><span class="jstatus-pill pill-cyan">Verified</span></td><td><button type="button" class="jblue-outline-button" onclick="showToast('Download queued')">Download</button></td></tr>
-                      <tr><td><code>abptone_pre_release.sql.gz</code></td><td>Manual</td><td>409 MB</td><td>29 Dec 2026 19:12</td><td><span class="jstatus-pill pill-gray">Archived</span></td><td><button type="button" class="jblue-outline-button" onclick="showToast('Download queued')">Download</button></td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </section>
+          <!-- View 2: Control Panel Page (Empty Ready Workspace) -->
+          <section id="viewControlPanel" class="cp-page-animate"></section>
         </div>
       </main>
+    </div>
+  </div>
+
+  <!-- Theme & Brand Logo Studio Modal (Persisted in localStorage) -->
+  <div id="themeStudioModal" class="modal-backdrop is-hidden" onclick="closeThemeStudio()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3>Logo &amp; UI Theme Studio</h3>
+        <button type="button" class="modal-close" aria-label="Close" onclick="closeThemeStudio()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="cp-brand-preview-box">
+          <div class="brand-logo-wrap brand-on-dark">
+            <svg class="brand-logo-svg brand-default-svg" width="30" height="30" viewBox="0 0 120 120" fill="none" aria-label="Preview Logo">
+              <rect width="120" height="120" rx="26" fill="#062B5B"/>
+              <line x1="25" y1="36" x2="50" y2="52" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+              <circle cx="22" cy="34" r="12" fill="#ffffff"/>
+              <line x1="25" y1="87" x2="47" y2="75" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+              <circle cx="22" cy="89" r="12" fill="#ffffff"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M55.2 31.5C57.9 26.8 64.7 26.8 67.4 31.5L86.4 64.5C89.1 69.2 85.7 75 80.3 75H42.3C36.9 75 33.5 69.2 36.2 64.5L55.2 31.5ZM59.4 47.2C60.2 45.8 62.3 45.8 63.1 47.2L70.8 60.6C71.6 62 70.6 63.8 69 63.8H53.6C52 63.8 51 62 51.8 60.6L59.4 47.2Z" fill="#ffffff"/>
+              <line x1="65" y1="56" x2="96" y2="39" stroke="#ff6b1a" stroke-width="10"/>
+              <circle cx="98" cy="38" r="13.5" fill="#ff6b1a"/>
+              <circle cx="98" cy="38" r="7.2" fill="#062B5B"/>
+            </svg>
+            <img class="brand-custom-img is-hidden" src="" alt="Preview Custom Logo" />
+            <div class="brand-logo-text">
+              <div class="brand-logo-title">ABPTOne</div>
+              <div class="brand-logo-sub">Saved locally in browser</div>
+            </div>
+          </div>
+          <button type="button" class="jblue-outline-button" onclick="resetThemeAndLogo()">Reset Default</button>
+        </div>
+
+        <div class="cp-form-grid mb-12">
+          <div class="cp-field">
+            <label class="cp-label" for="cpBrandTitleInput">Brand Title</label>
+            <input id="cpBrandTitleInput" class="cp-input" type="text" value="ABPTOne" oninput="previewBrandTitle(this.value)" />
+          </div>
+          <div class="cp-field">
+            <label class="cp-label" for="themeRadiusSelect">Corner Radius</label>
+            <select id="themeRadiusSelect" class="cp-select" onchange="updateThemeRadius(this.value)">
+              <option value="3px">Sharp (3px)</option>
+              <option value="6px">Balanced (6px)</option>
+              <option value="10px">Rounded (10px)</option>
+            </select>
+          </div>
+          <div class="cp-field cp-field-full">
+            <label class="cp-label" for="cpLogoFileInput">Upload New Logo (PNG / SVG / JPG)</label>
+            <div class="cp-logo-file-row">
+              <input id="cpLogoFileInput" class="cp-file-input" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onchange="handleLogoUpload(event)" />
+              <button type="button" class="btn-ghost" onclick="clearCustomLogo()">Use Default SVG</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cp-label mb-4">Quick UI Theme Presets</div>
+        <div class="cp-theme-swatches">
+          <button type="button" class="cp-swatch-btn active" data-preset="navy" onclick="applyThemePreset('navy', this)"><span class="cp-swatch-dot cp-swatch-navy"></span>Classic Navy</button>
+          <button type="button" class="cp-swatch-btn" data-preset="teal" onclick="applyThemePreset('teal', this)"><span class="cp-swatch-dot cp-swatch-teal"></span>Ocean Teal</button>
+          <button type="button" class="cp-swatch-btn" data-preset="slate" onclick="applyThemePreset('slate', this)"><span class="cp-swatch-dot cp-swatch-slate"></span>Midnight Slate</button>
+          <button type="button" class="cp-swatch-btn" data-preset="indigo" onclick="applyThemePreset('indigo', this)"><span class="cp-swatch-dot cp-swatch-indigo"></span>Royal Indigo</button>
+          <button type="button" class="cp-swatch-btn" data-preset="emerald" onclick="applyThemePreset('emerald', this)"><span class="cp-swatch-dot cp-swatch-emerald"></span>Emerald Pro</button>
+        </div>
+
+        <div class="cp-color-grid">
+          <div class="cp-color-item">
+            <span class="fs-11 fw-600">Header / Sidebar</span>
+            <input id="themeNavyPicker" class="cp-color-picker" type="color" value="#02264e" oninput="updateCustomColor('--ev-navy-950', this.value)" />
+          </div>
+          <div class="cp-color-item">
+            <span class="fs-11 fw-600">Primary Heading</span>
+            <input id="themeBluePicker" class="cp-color-picker" type="color" value="#044c9d" oninput="updateCustomColor('--ev-blue-700', this.value)" />
+          </div>
+          <div class="cp-color-item">
+            <span class="fs-11 fw-600">Accent / Highlight</span>
+            <input id="themeSkyPicker" class="cp-color-picker" type="color" value="#0ca1f6" oninput="updateCustomColor('--ev-sky-500', this.value)" />
+          </div>
+          <div class="cp-color-item">
+            <span class="fs-11 fw-600">Page Canvas</span>
+            <input id="themeCanvasPicker" class="cp-color-picker" type="color" value="#f5f6f8" oninput="updateCustomColor('--ev-canvas', this.value)" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="jblue-outline-button" onclick="closeThemeStudio()">Close</button>
+        <button type="button" class="jblue-button" onclick="saveBrandAndTheme()">Save Brand &amp; Theme</button>
+      </div>
     </div>
   </div>
 
@@ -1106,37 +680,20 @@
         if (isMatch) sideItems[j].closest('.ev-vnav-group-wrap').classList.add('open');
       }
 
-      var cpSubNav = document.getElementById('cpSubNav');
       var cpSec = document.getElementById('viewControlPanel');
       var dashSec = document.getElementById('viewDashboard');
-      var meta = document.getElementById('activePageMeta');
 
       if (tabName === 'Control Panel') {
-        cpSubNav.classList.remove('is-hidden');
         cpSec.classList.remove('is-hidden');
         dashSec.classList.add('is-hidden');
-        meta.textContent = 'Control Panel Demo';
-
-        var subtabs = document.querySelectorAll('.cp-subtab');
-        for (var t = 0; t < subtabs.length; t++) {
-          subtabs[t].classList.toggle('active', subtabs[t].getAttribute('data-cp') === subName);
-        }
 
         var sideSubs = document.querySelectorAll('#vSidebar .ev-vnav-sub-item');
         for (var s = 0; s < sideSubs.length; s++) {
           sideSubs[s].classList.toggle('active', sideSubs[s].textContent.trim() === subName);
         }
-
-        var pages = document.querySelectorAll('.cp-demo-page');
-        for (var p = 0; p < pages.length; p++) {
-          var show = pages[p].getAttribute('data-cp-page') === subName;
-          pages[p].classList.toggle('is-hidden', !show);
-        }
       } else {
-        cpSubNav.classList.add('is-hidden');
         cpSec.classList.add('is-hidden');
         dashSec.classList.remove('is-hidden');
-        meta.textContent = subName;
       }
 
       showToast('Selected: ' + tabName + ' > ' + subName);
@@ -1183,6 +740,17 @@
       applyBrandToDom(val || 'ABPTOne', state.logo || '');
     }
 
+    function openThemeStudio() {
+      closeAllMenus();
+      var modal = document.getElementById('themeStudioModal');
+      if (modal) modal.classList.remove('is-hidden');
+    }
+
+    function closeThemeStudio() {
+      var modal = document.getElementById('themeStudioModal');
+      if (modal) modal.classList.add('is-hidden');
+    }
+
     function handleLogoUpload(ev) {
       var file = ev.target.files && ev.target.files[0];
       if (!file) return;
@@ -1192,7 +760,6 @@
         var title = document.getElementById('cpBrandTitleInput').value.trim() || 'ABPTOne';
         localStorage.setItem(BRAND_KEY, JSON.stringify({ title: title, logo: dataUrl }));
         applyBrandToDom(title, dataUrl);
-        appendActivityLog('Updated Logo', 'Uploaded custom brand logo (' + file.name + ')');
         showToast('Custom logo updated & saved in localStorage');
       };
       reader.readAsDataURL(file);
@@ -1203,15 +770,6 @@
       localStorage.setItem(BRAND_KEY, JSON.stringify({ title: title, logo: '' }));
       applyBrandToDom(title, '');
       showToast('Restored default ABPTOne SVG logo');
-    }
-
-    function saveBrandSettings() {
-      var state = getBrandState();
-      var title = document.getElementById('cpBrandTitleInput').value.trim() || 'ABPTOne';
-      localStorage.setItem(BRAND_KEY, JSON.stringify({ title: title, logo: state.logo || '' }));
-      applyBrandToDom(title, state.logo || '');
-      appendActivityLog('Updated Company', 'Saved brand title "' + title + '" to localStorage');
-      showToast('Company & brand saved to localStorage');
     }
 
     function getThemeState() {
@@ -1244,19 +802,15 @@
       localStorage.setItem(THEME_KEY, JSON.stringify(cfg));
       var swatches = document.querySelectorAll('.cp-swatch-btn');
       for (var i = 0; i < swatches.length; i++) { swatches[i].classList.toggle('active', swatches[i] === btn); }
-      appendActivityLog('Theme Changed', 'Applied "' + name + '" UI theme preset');
       showToast('Theme "' + name + '" saved in localStorage');
     }
 
-    function updateCustomColor(varName, val) {
-      document.documentElement.style.setProperty(varName, val);
-    }
+    function saveBrandAndTheme() {
+      var brandState = getBrandState();
+      var title = document.getElementById('cpBrandTitleInput').value.trim() || 'ABPTOne';
+      localStorage.setItem(BRAND_KEY, JSON.stringify({ title: title, logo: brandState.logo || '' }));
+      applyBrandToDom(title, brandState.logo || '');
 
-    function updateThemeRadius(val) {
-      document.documentElement.style.setProperty('--ev-radius', val);
-    }
-
-    function saveThemeToStorage() {
       var cfg = {
         navy: document.getElementById('themeNavyPicker').value,
         blue: document.getElementById('themeBluePicker').value,
@@ -1266,8 +820,8 @@
         preset: 'custom'
       };
       localStorage.setItem(THEME_KEY, JSON.stringify(cfg));
-      appendActivityLog('Theme Saved', 'Saved custom colors & radius to localStorage');
-      showToast('Custom UI theme saved in localStorage');
+      closeThemeStudio();
+      showToast('Brand & custom theme saved in localStorage');
     }
 
     function resetThemeAndLogo() {
@@ -1280,62 +834,12 @@
       showToast('Reset logo & theme to defaults');
     }
 
-    /* Interactive Demo Page Helpers */
-    function filterUserTable(q) {
-      var term = (q || '').trim().toLowerCase();
-      var rows = document.querySelectorAll('#cpUsersTable tbody tr');
-      for (var i = 0; i < rows.length; i++) {
-        rows[i].classList.toggle('is-hidden', term && rows[i].textContent.toLowerCase().indexOf(term) === -1);
-      }
+    function updateCustomColor(varName, val) {
+      document.documentElement.style.setProperty(varName, val);
     }
 
-    function selectRoleDemo(btn, roleName) {
-      var items = document.querySelectorAll('.cp-role-btn');
-      for (var i = 0; i < items.length; i++) { items[i].classList.toggle('active', items[i] === btn); }
-      document.getElementById('cpRoleMatrixTitle').textContent = 'Permission Matrix — ' + roleName;
-      showToast('Loaded permissions for ' + roleName);
-    }
-
-    function triggerCronRun() {
-      var track = document.getElementById('cronProgressTrack');
-      var state = document.getElementById('cronRunState');
-      track.classList.add('is-running');
-      state.textContent = 'Running job...';
-      setTimeout(function () {
-        track.classList.remove('is-running');
-        state.textContent = 'Completed just now';
-        showToast('Cron job executed cleanly');
-      }, 1500);
-    }
-
-    function triggerBackupDemo() {
-      var track = document.getElementById('backupProgressTrack');
-      var state = document.getElementById('backupStateText');
-      track.classList.add('is-running');
-      state.textContent = 'Creating snapshot...';
-      setTimeout(function () {
-        track.classList.remove('is-running');
-        state.textContent = 'Snapshot created just now';
-        showToast('Manual database snapshot completed');
-      }, 1600);
-    }
-
-    function filterActivityLogs(mod) {
-      var rows = document.querySelectorAll('#cpActivityTable tbody tr');
-      for (var i = 0; i < rows.length; i++) {
-        var modText = rows[i].children[2].textContent.trim();
-        rows[i].classList.toggle('is-hidden', mod !== 'All' && modText !== mod);
-      }
-    }
-
-    function appendActivityLog(action, details) {
-      var tbody = document.querySelector('#cpActivityTable tbody');
-      if (!tbody) return;
-      var tr = document.createElement('tr');
-      tr.innerHTML = '<td>Just now</td><td>Admin User</td><td><span class="jstatus-pill pill-navy">Control Panel</span></td><td></td><td></td><td>127.0.0.1</td>';
-      tr.children[3].textContent = action;
-      tr.children[4].textContent = details;
-      tbody.insertBefore(tr, tbody.firstChild);
+    function updateThemeRadius(val) {
+      document.documentElement.style.setProperty('--ev-radius', val);
     }
 
     (function initPersistedBrandAndTheme() {

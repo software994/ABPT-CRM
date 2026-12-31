@@ -741,8 +741,8 @@ body.login-body { background: #062B5B; min-height: 100vh; font-family: 'Commissi
 .ev-vnav-sub-l2-item:hover { background: var(--ev-sky-500); color: #fff; }
 
 /* Compact ERP Topbar Tabs + Right-Edge Alignment + Utility Widgets */
-.ev-head-nav-main { margin-left: 10px; gap: 1px; }
-.ev-head-nav-main .ev-menu-btn { padding: 0 7.5px; font-size: 12px; gap: 3px; }
+.ev-head-nav-main { margin-left: 8px; gap: 0; }
+.ev-head-nav-main .ev-menu-btn { padding: 0 6.5px; font-size: 11.8px; gap: 3px; }
 .ev-head-dropdown.align-right,
 .ev-menu-wrap-right > .ev-head-dropdown { left: auto; right: 0; }
 .ev-menu-wrap-right .ev-submenu-wrap > .ev-head-sub-dropdown,
@@ -806,7 +806,7 @@ body.login-body { background: #062B5B; min-height: 100vh; font-family: 'Commissi
 .ev-quick-search-label { font-size: 12px; font-weight: 600; color: var(--ev-ink-900); }
 .ev-quick-search-path { font-size: 10.5px; font-weight: 600; color: var(--ev-blue-700); background: #edf5fd; padding: 2px 7px; border-radius: 999px; }
 
-@media (max-width: 1220px) {
+@media (max-width: 1360px) {
   .ev-head-nav-main .ev-menu-btn { padding: 0 5.5px; font-size: 11.5px; }
   .ev-quick-search-label-txt, .ev-quick-search-kbd { display: none; }
   .ev-quick-search-btn { padding: 0 7px; }

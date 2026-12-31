@@ -647,10 +647,48 @@
                 <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Reports', 'Custom Report Builder')">Custom Report Builder</button>
               </div>
             </div>
+
+            <div class="ev-menu-wrap ev-menu-wrap-right">
+              <button type="button" class="ev-menu-btn" onclick="toggleSubMenu(event, this)">
+                <span>Control Panel</span>
+                <svg class="icon-svg ev-menu-caret" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="ev-head-dropdown">
+                <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Company &amp; Branch Master')">Company &amp; Branch Master</button>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Control Panel', 'Users &amp; Access')">Users &amp; Access</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'User Management')">User Management</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Role Management')">Role Management</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Approval Matrix')">Approval Matrix</button>
+                  </div>
+                </div>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Control Panel', 'System Setup')">System Setup</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Workflows')">Workflows</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Number Series / Prefixes')">Number Series / Prefixes</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Document Management')">Document Management</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Notification Settings')">Notification Settings</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Email Configuration')">Email Configuration</button>
+                  </div>
+                </div>
+                <div class="ev-submenu-wrap">
+                  <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Control Panel', 'Automation &amp; Logs')">Automation &amp; Logs</button>
+                  <div class="ev-head-sub-dropdown">
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Cron Jobs')">Cron Jobs</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Activity Logs')">Activity Logs</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Login History')">Login History</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'API Management')">API Management</button>
+                    <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Backup Management')">Backup Management</button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </nav>
         </div>
 
-        <!-- Right Utility Icons (Quick Search, Quick Create, Notifications, Control Panel Gear, Switch Layout, Refresh, Profile) -->
+        <!-- Right Utility Icons (Quick Search, Quick Create, Notifications, Switch Layout, Refresh, Profile) -->
         <div class="ev-topbar-right">
           <button type="button" class="ev-quick-search-btn" title="Quick Search (Ctrl+K)" onclick="openQuickSearch()">
             <svg class="icon-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -694,44 +732,6 @@
                 <span class="ev-notif-title">BOM Revision Rev-02 submitted</span>
                 <span class="ev-notif-meta">Engineering &bull; Today</span>
               </button>
-            </div>
-          </div>
-
-          <!-- Control Panel (Settings Gear) -->
-          <div class="ev-menu-wrap ev-menu-wrap-right">
-            <button type="button" class="ev-head-icon" title="Control Panel" onclick="toggleSubMenu(event, this)">
-              <svg class="icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-            <div class="ev-head-dropdown">
-              <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Company &amp; Branch Master')">Company &amp; Branch Master</button>
-              <div class="ev-submenu-wrap">
-                <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Control Panel', 'Users &amp; Access')">Users &amp; Access</button>
-                <div class="ev-head-sub-dropdown">
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'User Management')">User Management</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Role Management')">Role Management</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Approval Matrix')">Approval Matrix</button>
-                </div>
-              </div>
-              <div class="ev-submenu-wrap">
-                <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Control Panel', 'System Setup')">System Setup</button>
-                <div class="ev-head-sub-dropdown">
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Workflows')">Workflows</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Number Series / Prefixes')">Number Series / Prefixes</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Document Management')">Document Management</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Notification Settings')">Notification Settings</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Email Configuration')">Email Configuration</button>
-                </div>
-              </div>
-              <div class="ev-submenu-wrap">
-                <button type="button" class="ev-submenu-item has-sub" onclick="selectSubMenu('Control Panel', 'Automation &amp; Logs')">Automation &amp; Logs</button>
-                <div class="ev-head-sub-dropdown">
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Cron Jobs')">Cron Jobs</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Activity Logs')">Activity Logs</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Login History')">Login History</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'API Management')">API Management</button>
-                  <button type="button" class="ev-submenu-item" onclick="selectSubMenu('Control Panel', 'Backup Management')">Backup Management</button>
-                </div>
-              </div>
             </div>
           </div>
 
